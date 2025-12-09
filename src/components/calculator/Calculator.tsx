@@ -12,6 +12,7 @@ import { CurrencyConverter } from "./CurrencyConverter";
 import { DailyChallenge } from "./DailyChallenge";
 import { ThemePicker } from "./ThemePicker";
 import { VoiceInput, useSpeakResult } from "./VoiceInput";
+import { CameraScanner } from "./CameraScanner";
 import { useCalculator } from "@/hooks/useCalculator";
 import { cn } from "@/lib/utils";
 import { History, X, Volume2 } from "lucide-react";
@@ -47,6 +48,19 @@ export function Calculator() {
       if (/[0-9.]/.test(char)) inputNumber(char);
       else if (["+", "-", "×", "÷"].includes(char)) inputOperator(char);
       else if (char === "=") performEquals();
+    });
+  };
+
+  const handleCameraEquation = (equation: string) => {
+    // Clear current and input the scanned equation
+    clear();
+    const chars = equation.replace(/\s/g, "").split("");
+    chars.forEach((char) => {
+      if (/[0-9.]/.test(char)) inputNumber(char);
+      else if (char === "+") inputOperator("+");
+      else if (char === "-") inputOperator("-");
+      else if (char === "×" || char === "*" || char === "x") inputOperator("×");
+      else if (char === "÷" || char === "/") inputOperator("÷");
     });
   };
 
@@ -101,6 +115,7 @@ export function Calculator() {
             <>
               <div className="flex items-center gap-2">
                 <VoiceInput onResult={handleVoiceInput} />
+                <CameraScanner onEquationDetected={handleCameraEquation} />
                 <button
                   onClick={() => speak(`The result is ${display}`)}
                   className="p-2 rounded-lg bg-secondary/50 hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"

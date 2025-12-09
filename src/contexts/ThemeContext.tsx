@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 
-export type ThemeName = "coral" | "ocean" | "neon" | "sunset" | "forest" | "lavender";
+export type ThemeName = "coral" | "ocean" | "neon" | "sunset" | "forest" | "lavender" | "midnight" | "rose" | "cyber";
+export type SkinName = "glass" | "solid" | "gradient" | "neon-glow" | "minimal";
 
 interface ThemeColors {
   primary: string;
@@ -8,6 +9,13 @@ interface ThemeColors {
   calcOperator: string;
   calcEquals: string;
   gradientPrimary: string;
+}
+
+interface SkinStyles {
+  background: string;
+  buttonBg: string;
+  panelBg: string;
+  glowEffect: boolean;
 }
 
 const themes: Record<ThemeName, ThemeColors> = {
@@ -53,12 +61,69 @@ const themes: Record<ThemeName, ThemeColors> = {
     calcEquals: "260 60% 65%",
     gradientPrimary: "linear-gradient(135deg, hsl(260 60% 60%), hsl(290 50% 65%))",
   },
+  midnight: {
+    primary: "230 70% 50%",
+    primaryForeground: "0 0% 100%",
+    calcOperator: "230 70% 45%",
+    calcEquals: "230 70% 50%",
+    gradientPrimary: "linear-gradient(135deg, hsl(230 70% 45%), hsl(250 60% 55%))",
+  },
+  rose: {
+    primary: "340 80% 60%",
+    primaryForeground: "0 0% 100%",
+    calcOperator: "340 80% 55%",
+    calcEquals: "340 80% 60%",
+    gradientPrimary: "linear-gradient(135deg, hsl(340 80% 55%), hsl(320 70% 60%))",
+  },
+  cyber: {
+    primary: "170 100% 50%",
+    primaryForeground: "222 47% 6%",
+    calcOperator: "170 100% 45%",
+    calcEquals: "170 100% 50%",
+    gradientPrimary: "linear-gradient(135deg, hsl(170 100% 45%), hsl(190 90% 50%))",
+  },
+};
+
+const skins: Record<SkinName, SkinStyles> = {
+  glass: {
+    background: "rgba(0, 0, 0, 0.4)",
+    buttonBg: "rgba(255, 255, 255, 0.1)",
+    panelBg: "rgba(255, 255, 255, 0.05)",
+    glowEffect: false,
+  },
+  solid: {
+    background: "hsl(222 47% 8%)",
+    buttonBg: "hsl(222 47% 15%)",
+    panelBg: "hsl(222 47% 12%)",
+    glowEffect: false,
+  },
+  gradient: {
+    background: "linear-gradient(145deg, hsl(222 47% 6%), hsl(222 47% 12%))",
+    buttonBg: "linear-gradient(145deg, hsl(222 47% 18%), hsl(222 47% 12%))",
+    panelBg: "linear-gradient(145deg, hsl(222 47% 10%), hsl(222 47% 8%))",
+    glowEffect: false,
+  },
+  "neon-glow": {
+    background: "hsl(222 47% 4%)",
+    buttonBg: "hsl(222 47% 10%)",
+    panelBg: "hsl(222 47% 6%)",
+    glowEffect: true,
+  },
+  minimal: {
+    background: "hsl(222 20% 10%)",
+    buttonBg: "transparent",
+    panelBg: "transparent",
+    glowEffect: false,
+  },
 };
 
 interface ThemeContextType {
   theme: ThemeName;
+  skin: SkinName;
   setTheme: (theme: ThemeName) => void;
+  setSkin: (skin: SkinName) => void;
   themes: typeof themes;
+  skins: typeof skins;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
@@ -67,6 +132,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<ThemeName>(() => {
     const saved = localStorage.getItem("novacalc-theme");
     return (saved as ThemeName) || "coral";
+  });
+  
+  const [skin, setSkin] = useState<SkinName>(() => {
+    const saved = localStorage.getItem("novacalc-skin");
+    return (saved as SkinName) || "glass";
   });
 
   useEffect(() => {
@@ -82,8 +152,19 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     root.style.setProperty("--gradient-primary", colors.gradientPrimary);
   }, [theme]);
 
+  useEffect(() => {
+    localStorage.setItem("novacalc-skin", skin);
+    const skinStyles = skins[skin];
+    const root = document.documentElement;
+    
+    root.style.setProperty("--skin-background", skinStyles.background);
+    root.style.setProperty("--skin-button-bg", skinStyles.buttonBg);
+    root.style.setProperty("--skin-panel-bg", skinStyles.panelBg);
+    root.style.setProperty("--skin-glow", skinStyles.glowEffect ? "1" : "0");
+  }, [skin]);
+
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, themes }}>
+    <ThemeContext.Provider value={{ theme, skin, setTheme, setSkin, themes, skins }}>
       {children}
     </ThemeContext.Provider>
   );
