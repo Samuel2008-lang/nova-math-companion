@@ -157,6 +157,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const skinStyles = skins[skin];
     const root = document.documentElement;
     
+    // Apply skin class to body for CSS styling
+    document.body.className = `skin-${skin}`;
+    
     root.style.setProperty("--skin-background", skinStyles.background);
     root.style.setProperty("--skin-button-bg", skinStyles.buttonBg);
     root.style.setProperty("--skin-panel-bg", skinStyles.panelBg);

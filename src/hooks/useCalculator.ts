@@ -28,16 +28,31 @@ const factorial = (n: number): number => {
 };
 
 export function useCalculator() {
-  const [state, setState] = useState<CalculatorState>({
-    display: "0",
-    expression: "",
-    memory: 0,
-    history: [],
-    steps: [],
-    waitingForOperand: false,
-    pendingOperator: null,
-    pendingValue: null,
+  const [state, setState] = useState<CalculatorState>(() => {
+    // Load history from localStorage
+    const savedHistory = localStorage.getItem("novacalc-history");
+    const savedMemory = localStorage.getItem("novacalc-memory");
+    
+    return {
+      display: "0",
+      expression: "",
+      memory: savedMemory ? parseFloat(savedMemory) : 0,
+      history: savedHistory ? JSON.parse(savedHistory) : [],
+      steps: [],
+      waitingForOperand: false,
+      pendingOperator: null,
+      pendingValue: null,
+    };
   });
+
+  // Save history to localStorage whenever it changes
+  const saveHistory = (history: HistoryItem[]) => {
+    localStorage.setItem("novacalc-history", JSON.stringify(history.slice(0, 100)));
+  };
+
+  const saveMemory = (memory: number) => {
+    localStorage.setItem("novacalc-memory", String(memory));
+  };
 
   const calculate = useCallback((left: number, operator: string, right: number): { result: number; steps: Step[] } => {
     const steps: Step[] = [];
@@ -261,13 +276,16 @@ export function useCalculator() {
         isFavorite: false,
       };
 
+      const newHistory = [historyItem, ...prev.history].slice(0, 100);
+      saveHistory(newHistory);
+
       return {
         ...prev,
         display: resultStr,
         expression: `${fullExpression} =`,
         pendingOperator: null,
         pendingValue: null,
-        history: [historyItem, ...prev.history].slice(0, 50),
+        history: newHistory,
         steps,
         waitingForOperand: true,
       };

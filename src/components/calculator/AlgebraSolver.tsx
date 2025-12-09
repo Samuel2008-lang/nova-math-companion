@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { Calculator, ChevronRight, Sparkles } from "lucide-react";
+import { Calculator, Sparkles } from "lucide-react";
 
 interface Step {
   description: string;
   equation: string;
+  explanation?: string;
 }
 
 interface AlgebraSolverProps {
@@ -17,6 +18,9 @@ const EXAMPLES = [
   { eq: "3x - 9 = 0", label: "Simple" },
   { eq: "x^2 + 4x + 4 = 0", label: "Perfect Square" },
   { eq: "x^2 - 16 = 0", label: "Difference of Squares" },
+  { eq: "5x + 3 = 2x + 15", label: "Both Sides" },
+  { eq: "-2x + 8 = 0", label: "Negative Coefficient" },
+  { eq: "x^2 - 2x - 15 = 0", label: "Factoring" },
 ];
 
 export function AlgebraSolver({ className }: AlgebraSolverProps) {
@@ -26,120 +30,262 @@ export function AlgebraSolver({ className }: AlgebraSolverProps) {
   const [error, setError] = useState<string | null>(null);
 
   const parseEquation = (eq: string) => {
-    // Remove spaces
-    eq = eq.replace(/\s/g, "");
+    // Remove all spaces
+    eq = eq.replace(/\s+/g, "");
     
-    // Check if it's a linear equation (ax + b = c)
-    const linearMatch = eq.match(/^(-?\d*)x([+-]\d+)?=(-?\d+)$/);
-    if (linearMatch) {
-      return { type: "linear" as const, match: linearMatch };
+    // Check for equation with = sign
+    if (!eq.includes("=")) {
+      return null;
     }
 
-    // Check if it's a quadratic (ax^2 + bx + c = 0)
-    const quadraticMatch = eq.match(/^(-?\d*)x\^2([+-]\d*x)?([+-]\d+)?=0$/);
-    if (quadraticMatch) {
-      return { type: "quadratic" as const, match: quadraticMatch };
+    const [left, right] = eq.split("=");
+    
+    // Check for linear equation: ax + b = cx + d or variations
+    // Pattern: coefficients and constants on both sides
+    const linearPattern = /^(-?\d*)x([+-]\d+)?$/;
+    const constantPattern = /^-?\d+$/;
+    const xOnlyPattern = /^(-?\d*)x$/;
+    
+    const leftHasX = left.includes("x");
+    const rightHasX = right.includes("x");
+    
+    // Quadratic check: contains x^2
+    if (eq.includes("x^2") || eq.includes("x²")) {
+      return { type: "quadratic", left, right };
     }
-
-    // Try more flexible quadratic parsing
-    const flexQuadMatch = eq.match(/^(-?\d*)x\^2([+-]\d*)x([+-]\d+)=0$/);
-    if (flexQuadMatch) {
-      return { type: "quadratic-flex" as const, match: flexQuadMatch };
+    
+    // Linear equation
+    if (leftHasX || rightHasX) {
+      return { type: "linear", left, right };
     }
-
+    
     return null;
   };
 
-  const solveLinear = (match: RegExpMatchArray) => {
-    const newSteps: Step[] = [];
+  const parseLinearSide = (side: string): { coefficient: number; constant: number } => {
+    let coefficient = 0;
+    let constant = 0;
     
-    // Parse coefficients
-    let a = match[1] === "" || match[1] === "+" ? 1 : match[1] === "-" ? -1 : parseInt(match[1]);
-    let b = match[2] ? parseInt(match[2]) : 0;
-    let c = parseInt(match[3]);
-
-    newSteps.push({
-      description: "Start with the original equation",
-      equation: `${a}x ${b >= 0 ? "+" : ""} ${b} = ${c}`,
-    });
-
-    // Move constant to right side
-    const rightSide = c - b;
-    newSteps.push({
-      description: `Subtract ${b} from both sides`,
-      equation: `${a}x = ${c} ${b >= 0 ? "-" : "+"} ${Math.abs(b)} = ${rightSide}`,
-    });
-
-    // Divide by coefficient
-    const result = rightSide / a;
-    newSteps.push({
-      description: `Divide both sides by ${a}`,
-      equation: `x = ${rightSide} ÷ ${a} = ${result}`,
-    });
-
-    return { steps: newSteps, solution: `x = ${result}` };
+    // Handle empty or just a number
+    if (!side.includes("x")) {
+      return { coefficient: 0, constant: parseFloat(side) || 0 };
+    }
+    
+    // Split by + and - while keeping the operators
+    const terms = side.match(/[+-]?[^+-]+/g) || [];
+    
+    for (const term of terms) {
+      const trimmed = term.trim();
+      if (trimmed.includes("x")) {
+        // This is a term with x
+        const coef = trimmed.replace("x", "").replace(/\s/g, "");
+        if (coef === "" || coef === "+") {
+          coefficient += 1;
+        } else if (coef === "-") {
+          coefficient -= 1;
+        } else {
+          coefficient += parseFloat(coef) || 0;
+        }
+      } else {
+        // This is a constant term
+        constant += parseFloat(trimmed) || 0;
+      }
+    }
+    
+    return { coefficient, constant };
   };
 
-  const solveQuadratic = (a: number, b: number, c: number) => {
+  const solveLinear = (left: string, right: string) => {
     const newSteps: Step[] = [];
+    
+    const leftParsed = parseLinearSide(left);
+    const rightParsed = parseLinearSide(right);
+    
+    newSteps.push({
+      description: "Start with the original equation",
+      equation: `${left} = ${right}`,
+      explanation: "First, let's identify all terms on each side of the equation.",
+    });
+    
+    newSteps.push({
+      description: "Identify the terms",
+      equation: `Left side: ${leftParsed.coefficient}x + ${leftParsed.constant}\nRight side: ${rightParsed.coefficient}x + ${rightParsed.constant}`,
+      explanation: "We separate the variable terms (with x) from the constant terms (numbers only).",
+    });
+    
+    // Move all x terms to left, constants to right
+    const totalXCoef = leftParsed.coefficient - rightParsed.coefficient;
+    const totalConstant = rightParsed.constant - leftParsed.constant;
+    
+    newSteps.push({
+      description: "Move all x terms to left side, constants to right",
+      equation: `${totalXCoef}x = ${totalConstant}`,
+      explanation: `Subtract ${rightParsed.coefficient}x from both sides and add ${leftParsed.constant} to both sides.`,
+    });
+    
+    if (totalXCoef === 0) {
+      if (totalConstant === 0) {
+        return { steps: newSteps, solution: "Infinitely many solutions (identity)" };
+      } else {
+        return { steps: newSteps, solution: "No solution (contradiction)" };
+      }
+    }
+    
+    const result = totalConstant / totalXCoef;
+    
+    newSteps.push({
+      description: `Divide both sides by ${totalXCoef}`,
+      equation: `x = ${totalConstant} ÷ ${totalXCoef}`,
+      explanation: `To isolate x, we divide both sides by the coefficient of x, which is ${totalXCoef}.`,
+    });
+    
+    const finalResult = Number.isInteger(result) ? result : result.toFixed(4);
+    
+    newSteps.push({
+      description: "Final solution",
+      equation: `x = ${finalResult}`,
+      explanation: `Simplifying ${totalConstant} ÷ ${totalXCoef} gives us the answer.`,
+    });
+    
+    // Verification step
+    const verification = leftParsed.coefficient * result + leftParsed.constant;
+    const rightVerify = rightParsed.coefficient * result + rightParsed.constant;
+    
+    newSteps.push({
+      description: "✓ Verification",
+      equation: `Substituting x = ${finalResult}:\nLeft: ${verification.toFixed(4)}\nRight: ${rightVerify.toFixed(4)}`,
+      explanation: "Always verify by substituting the answer back into the original equation.",
+    });
+    
+    return { steps: newSteps, solution: `x = ${finalResult}` };
+  };
+
+  const parseQuadratic = (left: string, right: string): { a: number; b: number; c: number } | null => {
+    // Normalize: move everything to left side (= 0)
+    // Parse ax^2 + bx + c = d form
+    let a = 0, b = 0, c = 0;
+    
+    // Replace x^2 with standardized form
+    let expr = left.replace(/x²/g, "x^2").replace(/x\^2/g, "X");
+    const rightVal = parseFloat(right) || 0;
+    
+    // Find coefficient of X (x^2)
+    const x2Match = expr.match(/([+-]?\d*)X/);
+    if (x2Match) {
+      const coef = x2Match[1];
+      a = coef === "" || coef === "+" ? 1 : coef === "-" ? -1 : parseFloat(coef);
+      expr = expr.replace(/[+-]?\d*X/, "");
+    }
+    
+    // Find coefficient of x
+    const xMatch = expr.match(/([+-]?\d*)x/);
+    if (xMatch) {
+      const coef = xMatch[1];
+      b = coef === "" || coef === "+" ? 1 : coef === "-" ? -1 : parseFloat(coef);
+      expr = expr.replace(/[+-]?\d*x/, "");
+    }
+    
+    // Remaining is the constant
+    c = parseFloat(expr) || 0;
+    c -= rightVal; // Move right side to left
+    
+    return { a, b, c };
+  };
+
+  const solveQuadratic = (left: string, right: string) => {
+    const newSteps: Step[] = [];
+    const parsed = parseQuadratic(left, right);
+    
+    if (!parsed || parsed.a === 0) {
+      return { steps: [], solution: "Invalid quadratic equation" };
+    }
+    
+    const { a, b, c } = parsed;
 
     newSteps.push({
       description: "Identify the quadratic equation in standard form",
       equation: `${a}x² ${b >= 0 ? "+" : ""}${b}x ${c >= 0 ? "+" : ""}${c} = 0`,
+      explanation: "A quadratic equation has the form ax² + bx + c = 0, where a ≠ 0.",
     });
 
     newSteps.push({
-      description: "Use the quadratic formula: x = (-b ± √(b²-4ac)) / 2a",
+      description: "Identify the coefficients",
       equation: `a = ${a}, b = ${b}, c = ${c}`,
-    });
-
-    // Calculate discriminant
-    const discriminant = b * b - 4 * a * c;
-    newSteps.push({
-      description: "Calculate the discriminant (b² - 4ac)",
-      equation: `Δ = ${b}² - 4(${a})(${c}) = ${b * b} - ${4 * a * c} = ${discriminant}`,
-    });
-
-    if (discriminant < 0) {
-      newSteps.push({
-        description: "Since discriminant < 0, there are no real solutions",
-        equation: "No real roots (complex solutions exist)",
-      });
-      return { steps: newSteps, solution: "No real solutions" };
-    }
-
-    if (discriminant === 0) {
-      const x = -b / (2 * a);
-      newSteps.push({
-        description: "Since discriminant = 0, there is one repeated root",
-        equation: `x = -${b} / (2 × ${a}) = ${x}`,
-      });
-      return { steps: newSteps, solution: `x = ${x}` };
-    }
-
-    const sqrtDiscriminant = Math.sqrt(discriminant);
-    const x1 = (-b + sqrtDiscriminant) / (2 * a);
-    const x2 = (-b - sqrtDiscriminant) / (2 * a);
-
-    newSteps.push({
-      description: "Calculate √Δ",
-      equation: `√${discriminant} ≈ ${sqrtDiscriminant.toFixed(4)}`,
+      explanation: "These values will be used in the quadratic formula.",
     });
 
     newSteps.push({
       description: "Apply the quadratic formula",
-      equation: `x = (${-b} ± ${sqrtDiscriminant.toFixed(4)}) / ${2 * a}`,
+      equation: `x = (-b ± √(b² - 4ac)) / (2a)`,
+      explanation: "The quadratic formula always works for any quadratic equation.",
     });
+
+    // Calculate discriminant
+    const discriminant = b * b - 4 * a * c;
+    
+    newSteps.push({
+      description: "Calculate the discriminant (Δ = b² - 4ac)",
+      equation: `Δ = (${b})² - 4(${a})(${c})\nΔ = ${b * b} - ${4 * a * c}\nΔ = ${discriminant}`,
+      explanation: discriminant > 0 
+        ? "Δ > 0 means two distinct real solutions exist."
+        : discriminant === 0 
+          ? "Δ = 0 means one repeated real solution exists."
+          : "Δ < 0 means no real solutions exist (only complex solutions).",
+    });
+
+    if (discriminant < 0) {
+      newSteps.push({
+        description: "Since Δ < 0, find complex solutions",
+        equation: `x = (${-b} ± i√${Math.abs(discriminant)}) / ${2 * a}`,
+        explanation: "When the discriminant is negative, solutions involve imaginary numbers.",
+      });
+      
+      const realPart = -b / (2 * a);
+      const imagPart = Math.sqrt(Math.abs(discriminant)) / (2 * a);
+      
+      return { 
+        steps: newSteps, 
+        solution: `x = ${realPart.toFixed(4)} ± ${imagPart.toFixed(4)}i (complex)` 
+      };
+    }
+
+    const sqrtDiscriminant = Math.sqrt(discriminant);
+    
+    newSteps.push({
+      description: "Calculate √Δ",
+      equation: `√${discriminant} = ${sqrtDiscriminant.toFixed(4)}`,
+    });
+
+    const x1 = (-b + sqrtDiscriminant) / (2 * a);
+    const x2 = (-b - sqrtDiscriminant) / (2 * a);
 
     newSteps.push({
-      description: "Calculate both solutions",
-      equation: `x₁ = ${x1.toFixed(4)}, x₂ = ${x2.toFixed(4)}`,
+      description: "Apply the formula with both ± values",
+      equation: `x₁ = (${-b} + ${sqrtDiscriminant.toFixed(4)}) / ${2 * a} = ${x1.toFixed(4)}\nx₂ = (${-b} - ${sqrtDiscriminant.toFixed(4)}) / ${2 * a} = ${x2.toFixed(4)}`,
+      explanation: "We calculate both solutions using + and - of the square root.",
     });
 
-    const x1Clean = Number.isInteger(x1) ? x1 : x1.toFixed(4);
-    const x2Clean = Number.isInteger(x2) ? x2 : x2.toFixed(4);
+    const formatNumber = (n: number) => Number.isInteger(n) ? n.toString() : n.toFixed(4);
 
-    return { steps: newSteps, solution: `x = ${x1Clean} or x = ${x2Clean}` };
+    if (discriminant === 0) {
+      newSteps.push({
+        description: "✓ Final solution (repeated root)",
+        equation: `x = ${formatNumber(x1)}`,
+        explanation: "Since the discriminant is 0, both solutions are the same.",
+      });
+      return { steps: newSteps, solution: `x = ${formatNumber(x1)}` };
+    }
+
+    newSteps.push({
+      description: "✓ Final solutions",
+      equation: `x₁ = ${formatNumber(x1)}\nx₂ = ${formatNumber(x2)}`,
+      explanation: "The quadratic equation has two distinct real solutions.",
+    });
+
+    return { 
+      steps: newSteps, 
+      solution: `x = ${formatNumber(x1)} or x = ${formatNumber(x2)}` 
+    };
   };
 
   const solve = () => {
@@ -155,32 +301,16 @@ export function AlgebraSolver({ className }: AlgebraSolverProps) {
     const parsed = parseEquation(equation);
 
     if (!parsed) {
-      setError("Cannot parse equation. Try formats like: 2x + 4 = 10 or x^2 - 5x + 6 = 0");
+      setError("Cannot parse equation. Try formats like:\n• 2x + 4 = 10\n• x^2 - 5x + 6 = 0\n• 3x - 9 = 2x + 3");
       return;
     }
 
     if (parsed.type === "linear") {
-      const result = solveLinear(parsed.match);
+      const result = solveLinear(parsed.left, parsed.right);
       setSteps(result.steps);
       setSolution(result.solution);
-    } else if (parsed.type === "quadratic" || parsed.type === "quadratic-flex") {
-      const match = parsed.match;
-      let a = match[1] === "" || match[1] === "+" ? 1 : match[1] === "-" ? -1 : parseInt(match[1]);
-      let b = 0;
-      let c = 0;
-
-      if (parsed.type === "quadratic") {
-        if (match[2]) {
-          const bStr = match[2].replace("x", "");
-          b = bStr === "+" || bStr === "" ? 1 : bStr === "-" ? -1 : parseInt(bStr);
-        }
-        c = match[3] ? parseInt(match[3]) : 0;
-      } else {
-        b = match[2] === "+" || match[2] === "" ? 1 : match[2] === "-" ? -1 : parseInt(match[2]);
-        c = parseInt(match[3]);
-      }
-
-      const result = solveQuadratic(a, b, c);
+    } else if (parsed.type === "quadratic") {
+      const result = solveQuadratic(parsed.left, parsed.right);
       setSteps(result.steps);
       setSolution(result.solution);
     }
@@ -220,26 +350,37 @@ export function AlgebraSolver({ className }: AlgebraSolverProps) {
       </div>
 
       {error && (
-        <div className="text-destructive text-sm bg-destructive/10 px-4 py-3 rounded-lg">
+        <div className="text-destructive text-sm bg-destructive/10 px-4 py-3 rounded-lg whitespace-pre-line">
           {error}
         </div>
       )}
 
       {/* Steps */}
       {steps.length > 0 && (
-        <div className="glass-panel p-4 space-y-3">
+        <div className="glass-panel p-4 space-y-4">
           <p className="text-sm font-medium text-primary flex items-center gap-2">
             <Sparkles className="w-4 h-4" />
             Step-by-Step Solution
           </p>
           {steps.map((step, index) => (
-            <div key={index} className="flex gap-3 animate-fade-in" style={{ animationDelay: `${index * 100}ms` }}>
-              <div className="flex-shrink-0 w-6 h-6 rounded-full bg-primary/20 text-primary text-xs font-bold flex items-center justify-center">
+            <div 
+              key={index} 
+              className="flex gap-3 animate-fade-in border-b border-border/20 pb-3 last:border-0 last:pb-0" 
+              style={{ animationDelay: `${index * 100}ms` }}
+            >
+              <div className="flex-shrink-0 w-7 h-7 rounded-full bg-primary/20 text-primary text-sm font-bold flex items-center justify-center">
                 {index + 1}
               </div>
-              <div className="flex-1">
-                <p className="text-sm text-muted-foreground">{step.description}</p>
-                <p className="font-mono text-foreground">{step.equation}</p>
+              <div className="flex-1 space-y-1">
+                <p className="text-sm font-medium text-foreground">{step.description}</p>
+                <p className="font-mono text-foreground whitespace-pre-line bg-secondary/30 px-3 py-2 rounded-lg">
+                  {step.equation}
+                </p>
+                {step.explanation && (
+                  <p className="text-xs text-muted-foreground italic">
+                    💡 {step.explanation}
+                  </p>
+                )}
               </div>
             </div>
           ))}
@@ -249,7 +390,7 @@ export function AlgebraSolver({ className }: AlgebraSolverProps) {
       {/* Final solution */}
       {solution && (
         <div className="glass-panel p-4 bg-primary/10 animate-fade-in">
-          <p className="text-sm text-muted-foreground mb-1">Solution:</p>
+          <p className="text-sm text-muted-foreground mb-1">✅ Solution:</p>
           <p className="text-2xl font-mono font-bold text-primary">{solution}</p>
         </div>
       )}
