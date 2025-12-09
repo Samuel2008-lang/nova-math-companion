@@ -36,12 +36,12 @@ export function BasicKeypad({
         M-
       </CalcButton>
 
-      {/* Clear row */}
+      {/* Clear row with backspace */}
       <CalcButton variant="clear" onClick={onClear}>
         AC
       </CalcButton>
-      <CalcButton variant="function" onClick={() => onFunction("±")}>
-        ±
+      <CalcButton variant="function" onClick={onBackspace}>
+        <Delete className="w-5 h-5" />
       </CalcButton>
       <CalcButton variant="function" onClick={() => onFunction("%")}>
         <Percent className="w-5 h-5" />
@@ -72,21 +72,12 @@ export function BasicKeypad({
         <Plus className="w-5 h-5" />
       </CalcButton>
 
-      <CalcButton wide onClick={() => onNumber("0")}>
-        0
-      </CalcButton>
+      <CalcButton onClick={() => onFunction("±")}>±</CalcButton>
+      <CalcButton onClick={() => onNumber("0")}>0</CalcButton>
       <CalcButton onClick={() => onNumber(".")}>.</CalcButton>
       <CalcButton variant="equals" onClick={onEquals}>
         <Equal className="w-5 h-5" />
       </CalcButton>
-
-      {/* Backspace - floating */}
-      <button
-        onClick={onBackspace}
-        className="absolute -right-12 top-1/2 -translate-y-1/2 p-3 rounded-xl bg-secondary/50 hover:bg-secondary text-muted-foreground hover:text-foreground transition-all hidden lg:flex"
-      >
-        <Delete className="w-5 h-5" />
-      </button>
     </div>
   );
 }

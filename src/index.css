@@ -91,6 +91,29 @@
     @apply bg-card/60 backdrop-blur-xl border border-border/30 rounded-2xl;
   }
 
+  /* Skin variations */
+  .skin-solid .glass-panel {
+    @apply bg-card backdrop-blur-none border-border/50;
+  }
+
+  .skin-gradient .glass-panel {
+    background: linear-gradient(145deg, hsl(var(--card)), hsl(var(--background)));
+    @apply backdrop-blur-none;
+  }
+
+  .skin-neon-glow .glass-panel {
+    @apply bg-card/80 backdrop-blur-xl;
+    box-shadow: 0 0 30px hsl(var(--primary) / 0.2), inset 0 0 30px hsl(var(--primary) / 0.05);
+  }
+
+  .skin-minimal .glass-panel {
+    @apply bg-transparent border-border/10 backdrop-blur-none;
+  }
+
+  .skin-neon-glow .calc-btn {
+    box-shadow: 0 0 10px hsl(var(--primary) / 0.3);
+  }
+
   .calc-display {
     background: var(--gradient-display);
     @apply rounded-2xl p-6;
