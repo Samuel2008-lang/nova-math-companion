@@ -8,7 +8,6 @@ interface VoiceInputProps {
   className?: string;
 }
 
-// Declare SpeechRecognition types
 interface SpeechRecognitionEvent extends Event {
   results: SpeechRecognitionResultList;
   resultIndex: number;
@@ -37,22 +36,29 @@ declare global {
   }
 }
 
-// Safe calculation function
+// Improved calculation function
 const safeCalculate = (expression: string): string | null => {
   try {
-    // Parse and calculate safely
-    const sanitized = expression
+    let sanitized = expression
       .replace(/×/g, "*")
       .replace(/÷/g, "/")
+      .replace(/\^/g, "**")
+      .replace(/√(\d+)/g, "Math.sqrt($1)")
+      .replace(/(\d+)\s*squared/gi, "($1**2)")
+      .replace(/(\d+)\s*cubed/gi, "($1**3)")
       .replace(/[^0-9+\-*/.()%\s]/g, "");
     
     if (!sanitized.trim()) return null;
     
-    // Use Function for safer evaluation
+    // Handle percentage: "20% of 100" -> 0.2 * 100
+    sanitized = sanitized.replace(/(\d+(?:\.\d+)?)\s*%\s*\*?\s*(\d+(?:\.\d+)?)/g, (_, pct, val) => {
+      return `(${pct}/100*${val})`;
+    });
+    
     const result = new Function(`return ${sanitized}`)();
     
     if (typeof result === "number" && isFinite(result)) {
-      return result.toString();
+      return Number.isInteger(result) ? String(result) : result.toFixed(6).replace(/\.?0+$/, "");
     }
     return null;
   } catch {
@@ -73,108 +79,90 @@ export function VoiceInput({ onResult, className }: VoiceInputProps) {
   const parseSpokenMath = (text: string): string => {
     let parsed = text.toLowerCase()
       // Handle "what is" questions
-      .replace(/what is\s*/gi, "")
+      .replace(/what\s+is\s*/gi, "")
       .replace(/calculate\s*/gi, "")
       .replace(/compute\s*/gi, "")
       .replace(/solve\s*/gi, "")
-      // Operators
-      .replace(/\bplus\b/g, "+")
-      .replace(/\badd\b/g, "+")
-      .replace(/\baddition\b/g, "+")
-      .replace(/\bminus\b/g, "-")
-      .replace(/\bsubtract\b/g, "-")
-      .replace(/\bsubtracted by\b/g, "-")
-      .replace(/\btake away\b/g, "-")
-      .replace(/\btimes\b/g, "×")
-      .replace(/\bmultiplied by\b/g, "×")
-      .replace(/\bmultiply\b/g, "×")
-      .replace(/\bdivided by\b/g, "÷")
-      .replace(/\bdivide\b/g, "÷")
-      .replace(/\bover\b/g, "÷")
-      .replace(/\bequals\b/g, "=")
-      .replace(/\bpoint\b/g, ".")
-      .replace(/\bdecimal\b/g, ".")
-      .replace(/\bpercent\b/g, "%")
-      .replace(/\bpercentage\b/g, "%")
-      // Numbers - order matters (longer words first)
-      .replace(/\btwenty[\s-]?one\b/g, "21")
-      .replace(/\btwenty[\s-]?two\b/g, "22")
-      .replace(/\btwenty[\s-]?three\b/g, "23")
-      .replace(/\btwenty[\s-]?four\b/g, "24")
-      .replace(/\btwenty[\s-]?five\b/g, "25")
-      .replace(/\btwenty[\s-]?six\b/g, "26")
-      .replace(/\btwenty[\s-]?seven\b/g, "27")
-      .replace(/\btwenty[\s-]?eight\b/g, "28")
-      .replace(/\btwenty[\s-]?nine\b/g, "29")
-      .replace(/\bthirty[\s-]?one\b/g, "31")
-      .replace(/\bthirty[\s-]?two\b/g, "32")
-      .replace(/\bthirty[\s-]?three\b/g, "33")
-      .replace(/\bthirty[\s-]?four\b/g, "34")
-      .replace(/\bthirty[\s-]?five\b/g, "35")
-      .replace(/\bthirty[\s-]?six\b/g, "36")
-      .replace(/\bthirty[\s-]?seven\b/g, "37")
-      .replace(/\bthirty[\s-]?eight\b/g, "38")
-      .replace(/\bthirty[\s-]?nine\b/g, "39")
-      .replace(/\bforty[\s-]?one\b/g, "41")
-      .replace(/\bforty[\s-]?two\b/g, "42")
-      .replace(/\bforty[\s-]?three\b/g, "43")
-      .replace(/\bforty[\s-]?four\b/g, "44")
-      .replace(/\bforty[\s-]?five\b/g, "45")
-      .replace(/\bforty[\s-]?six\b/g, "46")
-      .replace(/\bforty[\s-]?seven\b/g, "47")
-      .replace(/\bforty[\s-]?eight\b/g, "48")
-      .replace(/\bforty[\s-]?nine\b/g, "49")
-      .replace(/\bfifty[\s-]?one\b/g, "51")
-      .replace(/\bhundred\b/g, "00")
-      .replace(/\bthousand\b/g, "000")
-      .replace(/\bmillion\b/g, "000000")
-      .replace(/\bninety\b/g, "90")
-      .replace(/\beighty\b/g, "80")
-      .replace(/\bseventy\b/g, "70")
-      .replace(/\bsixty\b/g, "60")
-      .replace(/\bfifty\b/g, "50")
-      .replace(/\bforty\b/g, "40")
-      .replace(/\bthirty\b/g, "30")
-      .replace(/\btwenty\b/g, "20")
-      .replace(/\bnineteen\b/g, "19")
-      .replace(/\beighteen\b/g, "18")
-      .replace(/\bseventeen\b/g, "17")
-      .replace(/\bsixteen\b/g, "16")
-      .replace(/\bfifteen\b/g, "15")
-      .replace(/\bfourteen\b/g, "14")
-      .replace(/\bthirteen\b/g, "13")
-      .replace(/\btwelve\b/g, "12")
-      .replace(/\beleven\b/g, "11")
-      .replace(/\bten\b/g, "10")
-      .replace(/\bnine\b/g, "9")
-      .replace(/\beight\b/g, "8")
-      .replace(/\bseven\b/g, "7")
-      .replace(/\bsix\b/g, "6")
-      .replace(/\bfive\b/g, "5")
-      .replace(/\bfour\b/g, "4")
-      .replace(/\bthree\b/g, "3")
-      .replace(/\btwo\b/g, "2")
-      .replace(/\bone\b/g, "1")
-      .replace(/\bzero\b/g, "0")
+      .replace(/the\s+result\s+of\s*/gi, "")
+      // Percentage patterns - handle these first
+      .replace(/(\d+)\s*percent\s*of\s*(\d+)/gi, "$1%*$2")
+      .replace(/(\d+)\s*%\s*of\s*(\d+)/gi, "$1%*$2")
+      // Handle composite numbers (spoken as words)
+      .replace(/\bhundred\s*and\s*/gi, "")
+      .replace(/\bthousand\s*and\s*/gi, "")
+      // Operators - be specific about word boundaries
+      .replace(/\bplus\b/gi, "+")
+      .replace(/\badded\s*to\b/gi, "+")
+      .replace(/\badd\b/gi, "+")
+      .replace(/\bminus\b/gi, "-")
+      .replace(/\bsubtract\b/gi, "-")
+      .replace(/\bsubtracted\s*(from|by)\b/gi, "-")
+      .replace(/\btake\s*away\b/gi, "-")
+      .replace(/\btimes\b/gi, "×")
+      .replace(/\bmultiplied\s*by\b/gi, "×")
+      .replace(/\bmultiply\s*by\b/gi, "×")
+      .replace(/\bmultiply\b/gi, "×")
+      .replace(/\bdivided\s*by\b/gi, "÷")
+      .replace(/\bdivide\s*by\b/gi, "÷")
+      .replace(/\bdivide\b/gi, "÷")
+      .replace(/\bover\b/gi, "÷")
+      .replace(/\binto\b/gi, "÷")
+      .replace(/\bequals?\b/gi, "=")
+      .replace(/\bpoint\b/gi, ".")
+      .replace(/\bdecimal\b/gi, ".")
+      .replace(/\bpercent\b/gi, "%")
+      // Numbers - largest first
+      .replace(/\bone\s*thousand\b/gi, "1000")
+      .replace(/\btwo\s*thousand\b/gi, "2000")
+      .replace(/\bthree\s*thousand\b/gi, "3000")
+      .replace(/\bfour\s*thousand\b/gi, "4000")
+      .replace(/\bfive\s*thousand\b/gi, "5000")
+      .replace(/\bone\s*hundred\b/gi, "100")
+      .replace(/\btwo\s*hundred\b/gi, "200")
+      .replace(/\bthree\s*hundred\b/gi, "300")
+      .replace(/\bfour\s*hundred\b/gi, "400")
+      .replace(/\bfive\s*hundred\b/gi, "500")
+      .replace(/\bninety/gi, "90")
+      .replace(/\beighty/gi, "80")
+      .replace(/\bseventy/gi, "70")
+      .replace(/\bsixty/gi, "60")
+      .replace(/\bfifty/gi, "50")
+      .replace(/\bforty/gi, "40")
+      .replace(/\bthirty/gi, "30")
+      .replace(/\btwenty/gi, "20")
+      .replace(/\bnineteen\b/gi, "19")
+      .replace(/\beighteen\b/gi, "18")
+      .replace(/\bseventeen\b/gi, "17")
+      .replace(/\bsixteen\b/gi, "16")
+      .replace(/\bfifteen\b/gi, "15")
+      .replace(/\bfourteen\b/gi, "14")
+      .replace(/\bthirteen\b/gi, "13")
+      .replace(/\btwelve\b/gi, "12")
+      .replace(/\beleven\b/gi, "11")
+      .replace(/\bten\b/gi, "10")
+      .replace(/\bnine\b/gi, "9")
+      .replace(/\beight\b/gi, "8")
+      .replace(/\bseven\b/gi, "7")
+      .replace(/\bsix\b/gi, "6")
+      .replace(/\bfive\b/gi, "5")
+      .replace(/\bfour\b/gi, "4")
+      .replace(/\bthree\b/gi, "3")
+      .replace(/\btwo\b/gi, "2")
+      .replace(/\bone\b/gi, "1")
+      .replace(/\bzero\b/gi, "0")
       // Scientific
-      .replace(/\bsquared\b/g, "^2")
-      .replace(/\bcubed\b/g, "^3")
-      .replace(/\bto the power of\b/g, "^")
-      .replace(/\bsquare root of\b/g, "√")
-      .replace(/\bsqrt\b/g, "√")
-      .replace(/\bpi\b/g, "π")
-      .replace(/\bsine of\b/g, "sin")
-      .replace(/\bsine\b/g, "sin")
-      .replace(/\bcosine of\b/g, "cos")
-      .replace(/\bcosine\b/g, "cos")
-      .replace(/\btangent of\b/g, "tan")
-      .replace(/\btangent\b/g, "tan")
-      .replace(/\blogarithm of\b/g, "log")
-      .replace(/\blog\b/g, "log")
-      .replace(/\bnatural log of\b/g, "ln")
-      .replace(/\bln\b/g, "ln")
+      .replace(/\bsquared\b/gi, "^2")
+      .replace(/\bcubed\b/gi, "^3")
+      .replace(/\bto\s*the\s*power\s*of\b/gi, "^")
+      .replace(/\bsquare\s*root\s*of\b/gi, "√")
+      .replace(/\bsqrt\s*of\b/gi, "√")
+      .replace(/\bsqrt\b/gi, "√")
+      .replace(/\bpi\b/gi, "π")
+      // Combine adjacent numbers that should be together (like "20 5" -> "25")
+      .replace(/(\d)0\s+(\d)\b/g, (_, tens, ones) => `${parseInt(tens) * 10 + parseInt(ones)}`)
       // Clean up
       .replace(/\s+/g, " ")
+      .replace(/\s*([+\-×÷^=])\s*/g, "$1")
       .trim();
 
     return parsed;
@@ -195,24 +183,22 @@ export function VoiceInput({ onResult, className }: VoiceInputProps) {
 
     recognition.onresult = (event: SpeechRecognitionEvent) => {
       const current = event.resultIndex;
-      const transcript = event.results[current][0].transcript;
-      setTranscript(transcript);
+      const transcriptText = event.results[current][0].transcript;
+      setTranscript(transcriptText);
 
       if (event.results[current].isFinal) {
-        const parsed = parseSpokenMath(transcript);
+        const parsed = parseSpokenMath(transcriptText);
         
-        // Try to calculate if it's a complete expression
+        // Try to calculate
         const calculationResult = safeCalculate(parsed);
         
         if (calculationResult) {
-          toast.success(`"${transcript}" = ${calculationResult}`);
-          // Send the parsed expression to calculator
-          onResult(parsed);
+          toast.success(`"${transcriptText}" = ${calculationResult}`);
         } else {
           toast.success(`Recognized: ${parsed}`);
-          onResult(parsed);
         }
         
+        onResult(parsed);
         setTranscript("");
       }
     };
@@ -246,7 +232,7 @@ export function VoiceInput({ onResult, className }: VoiceInputProps) {
         onClick={startListening}
         disabled={isListening}
         className={cn(
-          "p-3 rounded-full transition-all",
+          "p-2.5 sm:p-3 rounded-full transition-all",
           isListening
             ? "bg-destructive text-destructive-foreground animate-pulse"
             : "bg-primary/20 text-primary hover:bg-primary/30"
@@ -254,14 +240,14 @@ export function VoiceInput({ onResult, className }: VoiceInputProps) {
         title={isListening ? "Listening..." : "Voice input"}
       >
         {isListening ? (
-          <MicOff className="w-5 h-5" />
+          <MicOff className="w-4 h-4 sm:w-5 sm:h-5" />
         ) : (
-          <Mic className="w-5 h-5" />
+          <Mic className="w-4 h-4 sm:w-5 sm:h-5" />
         )}
       </button>
 
       {transcript && (
-        <div className="text-sm text-muted-foreground animate-pulse max-w-[200px] truncate">
+        <div className="text-sm text-muted-foreground animate-pulse max-w-[150px] sm:max-w-[200px] truncate">
           {transcript}
         </div>
       )}

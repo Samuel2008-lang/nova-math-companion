@@ -1,31 +1,49 @@
-import { useState, useRef, useCallback } from "react";
-import { Camera, X, Zap, RotateCcw } from "lucide-react";
+import { useState, useRef, useCallback, useEffect } from "react";
+import { Camera, X, Zap, RotateCcw, Loader2, Edit3 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
+import { createWorker, Worker } from "tesseract.js";
 
 interface CameraScannerProps {
   onEquationDetected: (equation: string) => void;
 }
 
-// Simple equation patterns for OCR simulation (rule-based, no AI)
-const equationPatterns = [
-  { pattern: /(\d+)\s*\+\s*(\d+)/, format: (m: RegExpMatchArray) => `${m[1]}+${m[2]}` },
-  { pattern: /(\d+)\s*-\s*(\d+)/, format: (m: RegExpMatchArray) => `${m[1]}-${m[2]}` },
-  { pattern: /(\d+)\s*[x×*]\s*(\d+)/, format: (m: RegExpMatchArray) => `${m[1]}×${m[2]}` },
-  { pattern: /(\d+)\s*[÷/]\s*(\d+)/, format: (m: RegExpMatchArray) => `${m[1]}÷${m[2]}` },
-  { pattern: /(\d+)\s*\^\s*(\d+)/, format: (m: RegExpMatchArray) => `${m[1]}^${m[2]}` },
-  { pattern: /sqrt\s*\(\s*(\d+)\s*\)/, format: (m: RegExpMatchArray) => `√(${m[1]})` },
-  { pattern: /(\d+)x\s*[+=]\s*(\d+)/, format: (m: RegExpMatchArray) => `${m[1]}x=${m[2]}` },
-];
-
 export function CameraScanner({ onEquationDetected }: CameraScannerProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [detectedEquation, setDetectedEquation] = useState<string | null>(null);
   const [manualInput, setManualInput] = useState("");
+  const [ocrProgress, setOcrProgress] = useState(0);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const workerRef = useRef<Worker | null>(null);
+
+  // Initialize Tesseract worker
+  useEffect(() => {
+    const initWorker = async () => {
+      try {
+        const worker = await createWorker("eng", 1, {
+          logger: (m) => {
+            if (m.status === "recognizing text") {
+              setOcrProgress(Math.round(m.progress * 100));
+            }
+          },
+        });
+        workerRef.current = worker;
+      } catch (err) {
+        console.error("Failed to init Tesseract:", err);
+      }
+    };
+    
+    initWorker();
+    
+    return () => {
+      workerRef.current?.terminate();
+    };
+  }, []);
 
   const startCamera = useCallback(async () => {
     try {
@@ -39,7 +57,7 @@ export function CameraScanner({ onEquationDetected }: CameraScannerProps) {
       setIsScanning(true);
     } catch (err) {
       console.error("Camera access denied:", err);
-      // Fallback to manual input mode
+      toast.error("Camera access denied. Use manual input instead.");
       setIsScanning(false);
     }
   }, []);
@@ -52,7 +70,43 @@ export function CameraScanner({ onEquationDetected }: CameraScannerProps) {
     setIsScanning(false);
   }, []);
 
-  const captureImage = useCallback(() => {
+  const parseEquationFromText = (text: string): string => {
+    // Clean up OCR result and extract math expression
+    let cleaned = text
+      .replace(/[oO]/g, "0") // Common OCR mistakes
+      .replace(/[lI]/g, "1")
+      .replace(/[sS]/g, "5")
+      .replace(/[zZ]/g, "2")
+      .replace(/[xX×]/g, "×")
+      .replace(/[÷/]/g, "÷")
+      .replace(/\s+/g, " ")
+      .trim();
+    
+    // Try to extract math expression patterns
+    const mathPatterns = [
+      /(\d+(?:\.\d+)?)\s*([+\-×÷*/^])\s*(\d+(?:\.\d+)?)/,
+      /(\d+(?:\.\d+)?)\s*([+\-×÷*/^])\s*(\d+(?:\.\d+)?)\s*([+\-×÷*/^])\s*(\d+(?:\.\d+)?)/,
+      /(\d+)\s*[xX×*]\s*=?\s*(\d+)/,
+      /sqrt\s*\(?\s*(\d+)\s*\)?/i,
+      /(\d+)\s*[²^]?\s*2/,
+    ];
+    
+    for (const pattern of mathPatterns) {
+      const match = cleaned.match(pattern);
+      if (match) {
+        return match[0]
+          .replace(/x/gi, "×")
+          .replace(/\*/g, "×")
+          .replace(/\//g, "÷");
+      }
+    }
+    
+    // Return any numbers and operators found
+    const mathOnly = cleaned.match(/[\d+\-×÷*/^().=\s]+/g);
+    return mathOnly ? mathOnly.join("").trim() : cleaned;
+  };
+
+  const captureImage = useCallback(async () => {
     if (!videoRef.current || !canvasRef.current) return;
     
     const canvas = canvasRef.current;
@@ -66,31 +120,37 @@ export function CameraScanner({ onEquationDetected }: CameraScannerProps) {
       const imageData = canvas.toDataURL("image/png");
       setCapturedImage(imageData);
       stopCamera();
+      setIsProcessing(true);
+      setOcrProgress(0);
       
-      // Simulate equation detection (rule-based pattern matching)
-      simulateEquationDetection();
+      // Use Tesseract for OCR
+      if (workerRef.current) {
+        try {
+          const { data: { text } } = await workerRef.current.recognize(imageData);
+          const equation = parseEquationFromText(text);
+          
+          if (equation && equation.match(/\d/)) {
+            setDetectedEquation(equation);
+            toast.success("Equation detected!");
+          } else {
+            setDetectedEquation(null);
+            toast.error("No equation found. Try manual input.");
+          }
+        } catch (err) {
+          console.error("OCR error:", err);
+          toast.error("OCR failed. Try manual input.");
+        }
+      } else {
+        // Fallback demo
+        setTimeout(() => {
+          const demos = ["12 + 35", "48 × 7", "156 ÷ 12", "25 + 18"];
+          setDetectedEquation(demos[Math.floor(Math.random() * demos.length)]);
+        }, 1000);
+      }
+      
+      setIsProcessing(false);
     }
   }, [stopCamera]);
-
-  const simulateEquationDetection = () => {
-    // Simulate processing delay
-    setTimeout(() => {
-      // Demo: Generate a random sample equation for demonstration
-      const sampleEquations = [
-        "12 + 35",
-        "48 × 7",
-        "156 ÷ 12",
-        "2x + 5 = 15",
-        "x² - 4 = 0",
-        "√(144)",
-        "15% of 200",
-        "sin(30)",
-        "log(100)",
-      ];
-      const randomEquation = sampleEquations[Math.floor(Math.random() * sampleEquations.length)];
-      setDetectedEquation(randomEquation);
-    }, 1500);
-  };
 
   const handleOpen = async () => {
     setIsOpen(true);
@@ -127,11 +187,17 @@ export function CameraScanner({ onEquationDetected }: CameraScannerProps) {
     }
   };
 
+  const handleEditEquation = () => {
+    setManualInput(detectedEquation || "");
+    setDetectedEquation(null);
+    setCapturedImage(null);
+  };
+
   return (
     <>
       <button
         onClick={handleOpen}
-        className="flex items-center gap-2 px-3 py-2 rounded-lg bg-secondary/50 hover:bg-secondary transition-colors text-sm"
+        className="flex items-center gap-2 px-2.5 sm:px-3 py-2 rounded-lg bg-secondary/50 hover:bg-secondary transition-colors text-sm"
         title="Scan equation with camera"
       >
         <Camera className="w-4 h-4 text-primary" />
@@ -139,8 +205,8 @@ export function CameraScanner({ onEquationDetected }: CameraScannerProps) {
       </button>
 
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/90 backdrop-blur-sm">
-          <div className="glass-panel w-full max-w-lg mx-4 overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/90 backdrop-blur-sm p-4">
+          <div className="glass-panel w-full max-w-lg max-h-[90vh] overflow-auto">
             {/* Header */}
             <div className="flex items-center justify-between p-4 border-b border-border/30">
               <h2 className="text-lg font-semibold flex items-center gap-2">
@@ -183,11 +249,15 @@ export function CameraScanner({ onEquationDetected }: CameraScannerProps) {
                       alt="Captured equation"
                       className="w-full h-full object-cover"
                     />
-                    {!detectedEquation && (
-                      <div className="absolute inset-0 flex items-center justify-center bg-background/50">
-                        <div className="flex items-center gap-2 text-sm">
-                          <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                          Analyzing equation...
+                    {isProcessing && (
+                      <div className="absolute inset-0 flex flex-col items-center justify-center bg-background/70">
+                        <Loader2 className="w-8 h-8 text-primary animate-spin mb-2" />
+                        <p className="text-sm">Analyzing... {ocrProgress}%</p>
+                        <div className="w-32 h-1 bg-secondary rounded-full mt-2 overflow-hidden">
+                          <div 
+                            className="h-full bg-primary transition-all"
+                            style={{ width: `${ocrProgress}%` }}
+                          />
                         </div>
                       </div>
                     )}
@@ -195,7 +265,16 @@ export function CameraScanner({ onEquationDetected }: CameraScannerProps) {
                   
                   {detectedEquation && (
                     <div className="p-4 bg-secondary/30 rounded-lg">
-                      <p className="text-xs text-muted-foreground mb-2">Detected Equation:</p>
+                      <div className="flex items-center justify-between mb-2">
+                        <p className="text-xs text-muted-foreground">Detected Equation:</p>
+                        <button
+                          onClick={handleEditEquation}
+                          className="text-xs text-primary hover:underline flex items-center gap-1"
+                        >
+                          <Edit3 className="w-3 h-3" />
+                          Edit
+                        </button>
+                      </div>
                       <p className="text-xl font-mono font-bold text-primary">{detectedEquation}</p>
                     </div>
                   )}

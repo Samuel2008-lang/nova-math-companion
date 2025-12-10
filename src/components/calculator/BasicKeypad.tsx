@@ -21,7 +21,7 @@ export function BasicKeypad({
   onMemory,
 }: BasicKeypadProps) {
   return (
-    <div className="grid grid-cols-4 gap-2">
+    <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
       {/* Memory row */}
       <CalcButton variant="memory" onClick={() => onMemory("MC")}>
         MC
@@ -40,14 +40,14 @@ export function BasicKeypad({
       <CalcButton variant="clear" onClick={onClear}>
         AC
       </CalcButton>
-      <CalcButton variant="function" onClick={onBackspace}>
-        <Delete className="w-5 h-5" />
+      <CalcButton variant="function" onClick={() => onFunction("±")}>
+        ±
       </CalcButton>
       <CalcButton variant="function" onClick={() => onFunction("%")}>
-        <Percent className="w-5 h-5" />
+        <Percent className="w-4 h-4 sm:w-5 sm:h-5" />
       </CalcButton>
       <CalcButton variant="operator" onClick={() => onOperator("÷")}>
-        <Divide className="w-5 h-5" />
+        <Divide className="w-4 h-4 sm:w-5 sm:h-5" />
       </CalcButton>
 
       {/* Numbers and operators */}
@@ -55,28 +55,30 @@ export function BasicKeypad({
       <CalcButton onClick={() => onNumber("8")}>8</CalcButton>
       <CalcButton onClick={() => onNumber("9")}>9</CalcButton>
       <CalcButton variant="operator" onClick={() => onOperator("×")}>
-        <X className="w-5 h-5" />
+        <X className="w-4 h-4 sm:w-5 sm:h-5" />
       </CalcButton>
 
       <CalcButton onClick={() => onNumber("4")}>4</CalcButton>
       <CalcButton onClick={() => onNumber("5")}>5</CalcButton>
       <CalcButton onClick={() => onNumber("6")}>6</CalcButton>
       <CalcButton variant="operator" onClick={() => onOperator("-")}>
-        <Minus className="w-5 h-5" />
+        <Minus className="w-4 h-4 sm:w-5 sm:h-5" />
       </CalcButton>
 
       <CalcButton onClick={() => onNumber("1")}>1</CalcButton>
       <CalcButton onClick={() => onNumber("2")}>2</CalcButton>
       <CalcButton onClick={() => onNumber("3")}>3</CalcButton>
       <CalcButton variant="operator" onClick={() => onOperator("+")}>
-        <Plus className="w-5 h-5" />
+        <Plus className="w-4 h-4 sm:w-5 sm:h-5" />
       </CalcButton>
 
-      <CalcButton onClick={() => onFunction("±")}>±</CalcButton>
+      <CalcButton variant="function" onClick={onBackspace}>
+        <Delete className="w-4 h-4 sm:w-5 sm:h-5" />
+      </CalcButton>
       <CalcButton onClick={() => onNumber("0")}>0</CalcButton>
       <CalcButton onClick={() => onNumber(".")}>.</CalcButton>
       <CalcButton variant="equals" onClick={onEquals}>
-        <Equal className="w-5 h-5" />
+        <Equal className="w-4 h-4 sm:w-5 sm:h-5" />
       </CalcButton>
     </div>
   );
