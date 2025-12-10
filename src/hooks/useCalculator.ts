@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { HistoryItem } from "@/components/calculator/HistoryPanel";
 
 interface Step {
@@ -17,6 +17,8 @@ interface CalculatorState {
   pendingValue: number | null;
 }
 
+const MAX_HISTORY = 100;
+
 const factorial = (n: number): number => {
   if (n < 0) return NaN;
   if (n === 0 || n === 1) return 1;
@@ -29,15 +31,27 @@ const factorial = (n: number): number => {
 
 export function useCalculator() {
   const [state, setState] = useState<CalculatorState>(() => {
-    // Load history from localStorage
     const savedHistory = localStorage.getItem("novacalc-history");
     const savedMemory = localStorage.getItem("novacalc-memory");
+    
+    let history: HistoryItem[] = [];
+    if (savedHistory) {
+      try {
+        const parsed = JSON.parse(savedHistory);
+        // Ensure history is an array and limit to MAX_HISTORY
+        if (Array.isArray(parsed)) {
+          history = parsed.slice(0, MAX_HISTORY);
+        }
+      } catch {
+        history = [];
+      }
+    }
     
     return {
       display: "0",
       expression: "",
       memory: savedMemory ? parseFloat(savedMemory) : 0,
-      history: savedHistory ? JSON.parse(savedHistory) : [],
+      history,
       steps: [],
       waitingForOperand: false,
       pendingOperator: null,
@@ -46,9 +60,9 @@ export function useCalculator() {
   });
 
   // Save history to localStorage whenever it changes
-  const saveHistory = (history: HistoryItem[]) => {
-    localStorage.setItem("novacalc-history", JSON.stringify(history.slice(0, 100)));
-  };
+  useEffect(() => {
+    localStorage.setItem("novacalc-history", JSON.stringify(state.history.slice(0, MAX_HISTORY)));
+  }, [state.history]);
 
   const saveMemory = (memory: number) => {
     localStorage.setItem("novacalc-memory", String(memory));
@@ -239,7 +253,6 @@ export function useCalculator() {
           };
         case "(":
         case ")":
-          // For now, just append to display (simplified)
           return prev;
         default:
           return prev;
@@ -276,8 +289,8 @@ export function useCalculator() {
         isFavorite: false,
       };
 
-      const newHistory = [historyItem, ...prev.history].slice(0, 100);
-      saveHistory(newHistory);
+      // Add to history (prepend) and keep max limit
+      const newHistory = [historyItem, ...prev.history].slice(0, MAX_HISTORY);
 
       return {
         ...prev,
@@ -319,19 +332,26 @@ export function useCalculator() {
   const handleMemory = useCallback((action: string) => {
     setState((prev) => {
       const currentValue = parseFloat(prev.display);
+      let newMemory = prev.memory;
 
       switch (action) {
         case "MC":
-          return { ...prev, memory: 0 };
+          newMemory = 0;
+          break;
         case "MR":
           return { ...prev, display: String(prev.memory), waitingForOperand: true };
         case "M+":
-          return { ...prev, memory: prev.memory + currentValue };
+          newMemory = prev.memory + currentValue;
+          break;
         case "M-":
-          return { ...prev, memory: prev.memory - currentValue };
+          newMemory = prev.memory - currentValue;
+          break;
         default:
           return prev;
       }
+
+      saveMemory(newMemory);
+      return { ...prev, memory: newMemory };
     });
   }, []);
 
@@ -345,19 +365,25 @@ export function useCalculator() {
   }, []);
 
   const deleteHistoryItem = useCallback((id: string) => {
-    setState((prev) => ({
-      ...prev,
-      history: prev.history.filter((h) => h.id !== id),
-    }));
+    setState((prev) => {
+      const newHistory = prev.history.filter((h) => h.id !== id);
+      return {
+        ...prev,
+        history: newHistory,
+      };
+    });
   }, []);
 
   const toggleHistoryFavorite = useCallback((id: string) => {
-    setState((prev) => ({
-      ...prev,
-      history: prev.history.map((h) =>
+    setState((prev) => {
+      const newHistory = prev.history.map((h) =>
         h.id === id ? { ...h, isFavorite: !h.isFavorite } : h
-      ),
-    }));
+      );
+      return {
+        ...prev,
+        history: newHistory,
+      };
+    });
   }, []);
 
   const clearHistory = useCallback(() => {
@@ -365,6 +391,7 @@ export function useCalculator() {
       ...prev,
       history: [],
     }));
+    localStorage.removeItem("novacalc-history");
   }, []);
 
   return {
