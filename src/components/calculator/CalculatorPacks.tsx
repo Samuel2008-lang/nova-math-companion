@@ -321,9 +321,10 @@ const packs: Pack[] = [
 
 interface CalculatorPacksProps {
   className?: string;
+  onCalculationDone?: (expression: string, result: string) => void;
 }
 
-export function CalculatorPacks({ className }: CalculatorPacksProps) {
+export function CalculatorPacks({ className, onCalculationDone }: CalculatorPacksProps) {
   const [enabledPacks, setEnabledPacks] = useState<string[]>(() => {
     const saved = localStorage.getItem("novacalc-packs");
     return saved ? JSON.parse(saved) : [];
