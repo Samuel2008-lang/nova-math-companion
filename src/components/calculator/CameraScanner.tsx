@@ -16,6 +16,7 @@ export function CameraScanner({ onEquationDetected }: CameraScannerProps) {
   const [detectedEquation, setDetectedEquation] = useState<string | null>(null);
   const [manualInput, setManualInput] = useState("");
   const [ocrProgress, setOcrProgress] = useState(0);
+  const [cameraReady, setCameraReady] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -47,18 +48,36 @@ export function CameraScanner({ onEquationDetected }: CameraScannerProps) {
 
   const startCamera = useCallback(async () => {
     try {
+      setCameraReady(false);
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "environment", width: 1280, height: 720 }
+        video: { 
+          facingMode: "environment", 
+          width: { ideal: 1280 },
+          height: { ideal: 720 }
+        }
       });
       streamRef.current = stream;
+      
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
+        // Wait for video to be ready
+        videoRef.current.onloadedmetadata = () => {
+          videoRef.current?.play()
+            .then(() => {
+              setCameraReady(true);
+              setIsScanning(true);
+            })
+            .catch(err => {
+              console.error("Video play failed:", err);
+              toast.error("Could not start camera preview");
+            });
+        };
       }
-      setIsScanning(true);
     } catch (err) {
       console.error("Camera access denied:", err);
       toast.error("Camera access denied. Use manual input instead.");
       setIsScanning(false);
+      setCameraReady(false);
     }
   }, []);
 
@@ -67,7 +86,11 @@ export function CameraScanner({ onEquationDetected }: CameraScannerProps) {
       streamRef.current.getTracks().forEach(track => track.stop());
       streamRef.current = null;
     }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
     setIsScanning(false);
+    setCameraReady(false);
   }, []);
 
   const parseEquationFromText = (text: string): string => {
@@ -103,16 +126,19 @@ export function CameraScanner({ onEquationDetected }: CameraScannerProps) {
     
     // Return any numbers and operators found
     const mathOnly = cleaned.match(/[\d+\-×÷*/^().=\s]+/g);
-    return mathOnly ? mathOnly.join("").trim() : cleaned;
+    return mathOnly ? mathOnly.join("").trim() : "";
   };
 
   const captureImage = useCallback(async () => {
-    if (!videoRef.current || !canvasRef.current) return;
+    if (!videoRef.current || !canvasRef.current || !cameraReady) {
+      toast.error("Camera not ready. Please wait.");
+      return;
+    }
     
     const canvas = canvasRef.current;
     const video = videoRef.current;
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
+    canvas.width = video.videoWidth || 640;
+    canvas.height = video.videoHeight || 480;
     
     const ctx = canvas.getContext("2d");
     if (ctx) {
@@ -134,30 +160,32 @@ export function CameraScanner({ onEquationDetected }: CameraScannerProps) {
             toast.success("Equation detected!");
           } else {
             setDetectedEquation(null);
-            toast.error("No equation found. Try manual input.");
+            toast.error("No equation found. Try manual input or retake.");
           }
         } catch (err) {
           console.error("OCR error:", err);
           toast.error("OCR failed. Try manual input.");
+          setDetectedEquation(null);
         }
       } else {
-        // Fallback demo
-        setTimeout(() => {
-          const demos = ["12 + 35", "48 × 7", "156 ÷ 12", "25 + 18"];
-          setDetectedEquation(demos[Math.floor(Math.random() * demos.length)]);
-        }, 1000);
+        toast.error("OCR engine not ready. Use manual input.");
+        setDetectedEquation(null);
       }
       
       setIsProcessing(false);
     }
-  }, [stopCamera]);
+  }, [stopCamera, cameraReady]);
 
   const handleOpen = async () => {
     setIsOpen(true);
     setCapturedImage(null);
     setDetectedEquation(null);
     setManualInput("");
-    await startCamera();
+    setCameraReady(false);
+    // Small delay to ensure modal is rendered
+    setTimeout(() => {
+      startCamera();
+    }, 100);
   };
 
   const handleClose = () => {
@@ -170,6 +198,7 @@ export function CameraScanner({ onEquationDetected }: CameraScannerProps) {
   const handleRetake = async () => {
     setCapturedImage(null);
     setDetectedEquation(null);
+    setCameraReady(false);
     await startCamera();
   };
 
@@ -223,23 +252,34 @@ export function CameraScanner({ onEquationDetected }: CameraScannerProps) {
 
             {/* Content */}
             <div className="p-4">
-              {isScanning ? (
+              {isScanning || (!capturedImage && !detectedEquation && isOpen) ? (
                 <div className="relative aspect-[4/3] bg-black rounded-lg overflow-hidden">
                   <video
                     ref={videoRef}
                     autoPlay
                     playsInline
+                    muted
                     className="w-full h-full object-cover"
                   />
+                  {!cameraReady && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/80">
+                      <div className="text-center">
+                        <Loader2 className="w-8 h-8 text-primary animate-spin mx-auto mb-2" />
+                        <p className="text-sm text-muted-foreground">Starting camera...</p>
+                      </div>
+                    </div>
+                  )}
                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                     <div className="w-3/4 h-1/2 border-2 border-primary rounded-lg border-dashed opacity-50" />
                   </div>
-                  <button
-                    onClick={captureImage}
-                    className="absolute bottom-4 left-1/2 -translate-x-1/2 p-4 rounded-full bg-primary text-primary-foreground hover:opacity-90 transition-opacity"
-                  >
-                    <Zap className="w-6 h-6" />
-                  </button>
+                  {cameraReady && (
+                    <button
+                      onClick={captureImage}
+                      className="absolute bottom-4 left-1/2 -translate-x-1/2 p-4 rounded-full bg-primary text-primary-foreground hover:opacity-90 transition-opacity"
+                    >
+                      <Zap className="w-6 h-6" />
+                    </button>
+                  )}
                 </div>
               ) : capturedImage ? (
                 <div className="space-y-4">
@@ -316,29 +356,30 @@ export function CameraScanner({ onEquationDetected }: CameraScannerProps) {
                       Enable Camera
                     </button>
                   </div>
-                  
-                  <div className="space-y-2">
-                    <p className="text-xs text-muted-foreground">Or enter manually:</p>
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        value={manualInput}
-                        onChange={(e) => setManualInput(e.target.value)}
-                        placeholder="e.g., 2x + 5 = 15"
-                        className="flex-1 px-3 py-2 rounded-lg bg-secondary/30 border border-border/30 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-                        onKeyDown={(e) => e.key === "Enter" && handleManualSubmit()}
-                      />
-                      <button
-                        onClick={handleManualSubmit}
-                        disabled={!manualInput.trim()}
-                        className="px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50"
-                      >
-                        Go
-                      </button>
-                    </div>
-                  </div>
                 </div>
               )}
+              
+              {/* Manual input - always visible */}
+              <div className="mt-4 space-y-2">
+                <p className="text-xs text-muted-foreground">Or enter manually:</p>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={manualInput}
+                    onChange={(e) => setManualInput(e.target.value)}
+                    placeholder="e.g., 25 + 18 or 2x + 5 = 15"
+                    className="flex-1 px-3 py-2 rounded-lg bg-secondary/30 border border-border/30 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                    onKeyDown={(e) => e.key === "Enter" && handleManualSubmit()}
+                  />
+                  <button
+                    onClick={handleManualSubmit}
+                    disabled={!manualInput.trim()}
+                    className="px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50"
+                  >
+                    Go
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
           <canvas ref={canvasRef} className="hidden" />
