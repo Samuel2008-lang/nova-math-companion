@@ -4,7 +4,7 @@ import { Mic, MicOff } from "lucide-react";
 import { toast } from "sonner";
 
 interface VoiceInputProps {
-  onResult: (text: string, calculatedResult?: string) => void;
+  onResult: (text: string) => void;
   className?: string;
 }
 
@@ -76,7 +76,7 @@ export function VoiceInput({ onResult, className }: VoiceInputProps) {
     setIsSupported(supported);
   }, []);
 
-  const parseSpokenMath = (text: string): { expression: string; displayExpression: string } => {
+  const parseSpokenMath = (text: string): string => {
     let parsed = text.toLowerCase()
       // Handle "what is" questions
       .replace(/what\s+is\s*/gi, "")
@@ -165,13 +165,7 @@ export function VoiceInput({ onResult, className }: VoiceInputProps) {
       .replace(/\s*([+\-×÷^=])\s*/g, "$1")
       .trim();
 
-    // Create display version (keeps × and ÷)
-    const displayExpression = parsed.replace(/\s*([+\-×÷^=])\s*/g, " $1 ").trim();
-    
-    // Create calculation version
-    const expression = parsed.replace(/\s*([+\-×÷^=])\s*/g, "$1");
-
-    return { expression, displayExpression };
+    return parsed;
   };
 
   const startListening = useCallback(() => {
@@ -193,20 +187,18 @@ export function VoiceInput({ onResult, className }: VoiceInputProps) {
       setTranscript(transcriptText);
 
       if (event.results[current].isFinal) {
-        const { expression, displayExpression } = parseSpokenMath(transcriptText);
+        const parsed = parseSpokenMath(transcriptText);
         
         // Try to calculate
-        const calculationResult = safeCalculate(expression);
+        const calculationResult = safeCalculate(parsed);
         
         if (calculationResult) {
           toast.success(`"${transcriptText}" = ${calculationResult}`);
-          // Pass both the display expression and the calculated result
-          onResult(displayExpression, calculationResult);
         } else {
-          toast.success(`Recognized: ${displayExpression}`);
-          onResult(displayExpression);
+          toast.success(`Recognized: ${parsed}`);
         }
         
+        onResult(parsed);
         setTranscript("");
       }
     };

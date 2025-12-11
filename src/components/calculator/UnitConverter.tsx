@@ -72,10 +72,9 @@ const categoryIcons: Record<ConversionCategory, typeof Ruler> = {
 
 interface UnitConverterProps {
   className?: string;
-  onCalculationDone?: (expression: string, result: string) => void;
 }
 
-export function UnitConverter({ className, onCalculationDone }: UnitConverterProps) {
+export function UnitConverter({ className }: UnitConverterProps) {
   const [category, setCategory] = useState<ConversionCategory>("length");
   const [fromUnit, setFromUnit] = useState(conversionConfigs[category].units[0].value);
   const [toUnit, setToUnit] = useState(conversionConfigs[category].units[1].value);
@@ -105,12 +104,8 @@ export function UnitConverter({ className, onCalculationDone }: UnitConverterPro
 
     const baseValue = fromConfig.toBase(value);
     const result = toConfig.fromBase(baseValue);
-    const resultStr = result.toLocaleString(undefined, { maximumFractionDigits: 6 });
-    
-    // Report calculation for sharing
-    onCalculationDone?.(`${value} ${fromConfig.label}`, `${resultStr} ${toConfig.label}`);
 
-    return resultStr;
+    return result.toLocaleString(undefined, { maximumFractionDigits: 6 });
   };
 
   return (

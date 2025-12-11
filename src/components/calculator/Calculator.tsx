@@ -27,7 +27,6 @@ export function Calculator() {
   const [showHistory, setShowHistory] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
   const [eli5Mode, setEli5Mode] = useState(false);
-  const [currentScreenData, setCurrentScreenData] = useState<{ expression: string; result: string }>({ expression: "", result: "0" });
   const speak = useSpeakResult();
 
   const {
@@ -49,34 +48,13 @@ export function Calculator() {
     clearHistory,
   } = useCalculator();
 
-  // Update current screen data for sharing
-  useEffect(() => {
-    if (mode === "basic" || mode === "scientific") {
-      setCurrentScreenData({ expression, result: display });
-    }
-  }, [mode, expression, display]);
-
-  const handleVoiceInput = (text: string, calculatedResult?: string) => {
-    if (calculatedResult) {
-      // If we have a calculated result, show the expression and result directly
-      clear();
-      // Set the display to show the result
-      const chars = calculatedResult.split("");
-      chars.forEach((char) => {
-        if (/[0-9.]/.test(char)) inputNumber(char);
-      });
-    } else {
-      // Parse and input the expression character by character
-      clear();
-      const chars = text.replace(/\s/g, "").split("");
-      chars.forEach((char) => {
-        if (/[0-9.]/.test(char)) inputNumber(char);
-        else if (char === "+") inputOperator("+");
-        else if (char === "-") inputOperator("-");
-        else if (char === "×") inputOperator("×");
-        else if (char === "÷") inputOperator("÷");
-      });
-    }
+  const handleVoiceInput = (text: string) => {
+    const chars = text.split("");
+    chars.forEach((char) => {
+      if (/[0-9.]/.test(char)) inputNumber(char);
+      else if (["+", "-", "×", "÷"].includes(char)) inputOperator(char);
+      else if (char === "=") performEquals();
+    });
   };
 
   const handleCameraEquation = (equation: string) => {
@@ -135,11 +113,7 @@ export function Calculator() {
               >
                 ELI5
               </button>
-              <ExportShare 
-                history={history} 
-                currentExpression={currentScreenData.expression} 
-                currentResult={currentScreenData.result} 
-              />
+              <ExportShare history={history} currentExpression={expression} currentResult={display} />
               <ThemePicker />
               <button
                 onClick={() => setShowHistory(!showHistory)}
@@ -156,7 +130,7 @@ export function Calculator() {
           <ModeToggle mode={mode} onModeChange={setMode} />
 
           {/* Calculator Body */}
-          <div className="glass-panel p-3 sm:p-4 space-y-3 sm:space-y-4 overflow-hidden">
+          <div className="glass-panel p-3 sm:p-4 space-y-3 sm:space-y-4">
             {showCalculator && (
               <>
                 <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
@@ -179,13 +153,13 @@ export function Calculator() {
                 )}
               </>
             )}
-            {mode === "converter" && <UnitConverter onCalculationDone={(expr, res) => setCurrentScreenData({ expression: expr, result: res })} />}
-            {mode === "graphing" && <GraphingCalculator onCalculationDone={(expr, res) => setCurrentScreenData({ expression: expr, result: res })} />}
-            {mode === "algebra" && <AlgebraSolver eli5Mode={eli5Mode} onCalculationDone={(expr, res) => setCurrentScreenData({ expression: expr, result: res })} />}
-            {mode === "currency" && <CurrencyConverter onCalculationDone={(expr, res) => setCurrentScreenData({ expression: expr, result: res })} />}
-            {mode === "challenge" && <DailyChallenge eli5Mode={eli5Mode} onCalculationDone={(expr, res) => setCurrentScreenData({ expression: expr, result: res })} />}
-            {mode === "assistant" && <NovaAssistant eli5Mode={eli5Mode} onCalculationDone={(expr, res) => setCurrentScreenData({ expression: expr, result: res })} />}
-            {mode === "packs" && <CalculatorPacks onCalculationDone={(expr, res) => setCurrentScreenData({ expression: expr, result: res })} />}
+            {mode === "converter" && <UnitConverter />}
+            {mode === "graphing" && <GraphingCalculator />}
+            {mode === "algebra" && <AlgebraSolver />}
+            {mode === "currency" && <CurrencyConverter />}
+            {mode === "challenge" && <DailyChallenge />}
+            {mode === "assistant" && <NovaAssistant eli5Mode={eli5Mode} />}
+            {mode === "packs" && <CalculatorPacks />}
           </div>
 
           {showCalculator && steps.length > 0 && <StepByStep steps={steps} />}

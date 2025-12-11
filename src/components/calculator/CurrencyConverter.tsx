@@ -5,7 +5,6 @@ import { toast } from "sonner";
 
 interface CurrencyConverterProps {
   className?: string;
-  onCalculationDone?: (expression: string, result: string) => void;
 }
 
 interface ExchangeRates {
@@ -105,7 +104,7 @@ const FALLBACK_RATES: ExchangeRates = {
   JOD: 0.71,
 };
 
-export function CurrencyConverter({ className, onCalculationDone }: CurrencyConverterProps) {
+export function CurrencyConverter({ className }: CurrencyConverterProps) {
   const [fromCurrency, setFromCurrency] = useState("USD");
   const [toCurrency, setToCurrency] = useState("EUR");
   const [amount, setAmount] = useState("");

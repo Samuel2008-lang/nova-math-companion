@@ -5,8 +5,6 @@ import { toast } from "sonner";
 
 interface DailyChallengeProps {
   className?: string;
-  eli5Mode?: boolean;
-  onCalculationDone?: (expression: string, result: string) => void;
 }
 
 interface Challenge {
@@ -167,7 +165,7 @@ const generateDailyChallenge = (date: Date, offset: number = 0): Challenge => {
   return ALL_CHALLENGES[idx](seed);
 };
 
-export function DailyChallenge({ className, eli5Mode, onCalculationDone }: DailyChallengeProps) {
+export function DailyChallenge({ className }: DailyChallengeProps) {
   const [challengeIndex, setChallengeIndex] = useState(0);
   const [challenge, setChallenge] = useState<Challenge | null>(null);
   const [userAnswer, setUserAnswer] = useState("");

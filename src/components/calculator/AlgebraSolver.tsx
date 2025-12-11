@@ -10,8 +10,6 @@ interface Step {
 
 interface AlgebraSolverProps {
   className?: string;
-  eli5Mode?: boolean;
-  onCalculationDone?: (expression: string, result: string) => void;
 }
 
 const EXAMPLES = [
@@ -25,7 +23,7 @@ const EXAMPLES = [
   { eq: "x^2 - 2x - 15 = 0", label: "Factoring" },
 ];
 
-export function AlgebraSolver({ className, eli5Mode, onCalculationDone }: AlgebraSolverProps) {
+export function AlgebraSolver({ className }: AlgebraSolverProps) {
   const [equation, setEquation] = useState("");
   const [steps, setSteps] = useState<Step[]>([]);
   const [solution, setSolution] = useState<string | null>(null);
@@ -319,23 +317,22 @@ export function AlgebraSolver({ className, eli5Mode, onCalculationDone }: Algebr
   };
 
   return (
-    <div className={cn("space-y-4 w-full", className)}>
-      {/* Input area - stacks on mobile */}
-      <div className="flex flex-col sm:flex-row gap-2 w-full">
+    <div className={cn("space-y-4", className)}>
+      <div className="flex gap-2">
         <input
           type="text"
           value={equation}
           onChange={(e) => setEquation(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && solve()}
           placeholder="Enter equation (e.g., 2x + 4 = 10)"
-          className="flex-1 min-w-0 bg-secondary/50 border-0 rounded-lg px-4 py-3 font-mono text-base sm:text-lg focus:ring-2 focus:ring-primary focus:outline-none"
+          className="flex-1 bg-secondary/50 border-0 rounded-lg px-4 py-3 font-mono text-lg focus:ring-2 focus:ring-primary focus:outline-none"
         />
         <button
           onClick={solve}
-          className="w-full sm:w-auto px-4 py-3 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-medium transition-colors flex items-center justify-center gap-2 flex-shrink-0"
+          className="px-4 py-3 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-medium transition-colors flex items-center gap-2"
         >
           <Calculator className="w-5 h-5" />
-          <span>Solve</span>
+          Solve
         </button>
       </div>
 

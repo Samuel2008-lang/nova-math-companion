@@ -5,7 +5,6 @@ import { Sparkles, Send, HelpCircle, Calculator, Percent, Split, TrendingUp, Sca
 interface NovaAssistantProps {
   className?: string;
   eli5Mode?: boolean;
-  onCalculationDone?: (expression: string, result: string) => void;
 }
 
 interface AssistantResult {
@@ -230,7 +229,7 @@ const suggestions = [
   { icon: Scale, text: "BMI for 70kg and 175cm", category: "health" },
 ];
 
-export function NovaAssistant({ className, eli5Mode = false, onCalculationDone }: NovaAssistantProps) {
+export function NovaAssistant({ className, eli5Mode = false }: NovaAssistantProps) {
   const [query, setQuery] = useState("");
   const [result, setResult] = useState<AssistantResult | null>(null);
   const [showHelp, setShowHelp] = useState(false);

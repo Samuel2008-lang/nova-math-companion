@@ -16,9 +16,7 @@ export type CalculatorMode =
   | "graphing" 
   | "algebra" 
   | "currency" 
-  | "challenge"
-  | "assistant"
-  | "packs";
+  | "challenge";
 
 interface ModeToggleProps {
   mode: CalculatorMode;
