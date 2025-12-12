@@ -31,26 +31,35 @@ const factorial = (n: number): number => {
 
 export function useCalculator() {
   const [state, setState] = useState<CalculatorState>(() => {
-    const savedHistory = localStorage.getItem("novacalc-history");
-    const savedMemory = localStorage.getItem("novacalc-memory");
-    
+    // Load history from localStorage
     let history: HistoryItem[] = [];
-    if (savedHistory) {
-      try {
+    try {
+      const savedHistory = localStorage.getItem("novacalc-history");
+      if (savedHistory) {
         const parsed = JSON.parse(savedHistory);
-        // Ensure history is an array and limit to MAX_HISTORY
         if (Array.isArray(parsed)) {
           history = parsed.slice(0, MAX_HISTORY);
         }
-      } catch {
-        history = [];
       }
+    } catch {
+      history = [];
+    }
+    
+    // Load memory
+    let memory = 0;
+    try {
+      const savedMemory = localStorage.getItem("novacalc-memory");
+      if (savedMemory) {
+        memory = parseFloat(savedMemory) || 0;
+      }
+    } catch {
+      memory = 0;
     }
     
     return {
       display: "0",
       expression: "",
-      memory: savedMemory ? parseFloat(savedMemory) : 0,
+      memory,
       history,
       steps: [],
       waitingForOperand: false,
@@ -61,7 +70,11 @@ export function useCalculator() {
 
   // Save history to localStorage whenever it changes
   useEffect(() => {
-    localStorage.setItem("novacalc-history", JSON.stringify(state.history.slice(0, MAX_HISTORY)));
+    try {
+      localStorage.setItem("novacalc-history", JSON.stringify(state.history.slice(0, MAX_HISTORY)));
+    } catch (err) {
+      console.error("Failed to save history:", err);
+    }
   }, [state.history]);
 
   const saveMemory = (memory: number) => {
@@ -394,6 +407,16 @@ export function useCalculator() {
     localStorage.removeItem("novacalc-history");
   }, []);
 
+  // Set display value directly (for voice input)
+  const setDisplayValue = useCallback((value: string, expr: string = "") => {
+    setState((prev) => ({
+      ...prev,
+      display: value,
+      expression: expr,
+      waitingForOperand: true,
+    }));
+  }, []);
+
   return {
     display: state.display,
     expression: state.expression,
@@ -411,5 +434,6 @@ export function useCalculator() {
     deleteHistoryItem,
     toggleHistoryFavorite,
     clearHistory,
+    setDisplayValue,
   };
 }

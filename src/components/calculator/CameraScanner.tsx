@@ -1,8 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from "react";
-import { Camera, X, Zap, RotateCcw, Loader2, Edit3 } from "lucide-react";
+import { Camera, X, Zap, RotateCcw, Loader2, Edit3, ImagePlus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { createWorker, Worker } from "tesseract.js";
 
 interface CameraScannerProps {
   onEquationDetected: (equation: string) => void;
@@ -15,96 +14,33 @@ export function CameraScanner({ onEquationDetected }: CameraScannerProps) {
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [detectedEquation, setDetectedEquation] = useState<string | null>(null);
   const [manualInput, setManualInput] = useState("");
-  const [ocrProgress, setOcrProgress] = useState(0);
+  const [cameraError, setCameraError] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const workerRef = useRef<Worker | null>(null);
-
-  // Initialize Tesseract worker
-  useEffect(() => {
-    const initWorker = async () => {
-      try {
-        const worker = await createWorker("eng", 1, {
-          logger: (m) => {
-            if (m.status === "recognizing text") {
-              setOcrProgress(Math.round(m.progress * 100));
-            }
-          },
-        });
-        workerRef.current = worker;
-      } catch (err) {
-        console.error("Failed to init Tesseract:", err);
-      }
-    };
-    
-    initWorker();
-    
-    return () => {
-      workerRef.current?.terminate();
-    };
-  }, []);
-
-  const startCamera = useCallback(async () => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { 
-          facingMode: "environment", 
-          width: { ideal: 1280 }, 
-          height: { ideal: 720 } 
-        }
-      });
-      streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        // Wait for video to be ready
-        await new Promise<void>((resolve, reject) => {
-          if (videoRef.current) {
-            videoRef.current.onloadedmetadata = () => {
-              videoRef.current?.play()
-                .then(() => resolve())
-                .catch(reject);
-            };
-            videoRef.current.onerror = () => reject(new Error("Video error"));
-          }
-        });
-      }
-      setIsScanning(true);
-      toast.success("Camera ready! Point at an equation.");
-    } catch (err) {
-      console.error("Camera access denied:", err);
-      toast.error("Camera access denied. Use manual input instead.");
-      setIsScanning(false);
-    }
-  }, []);
-
-  const stopCamera = useCallback(() => {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach(track => track.stop());
-      streamRef.current = null;
-    }
-    setIsScanning(false);
-  }, []);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const parseEquationFromText = (text: string): string => {
-    // Clean up OCR result and extract math expression
+    // Clean up and extract math expression
     let cleaned = text
       .replace(/[oO]/g, "0") // Common OCR mistakes
       .replace(/[lI]/g, "1")
       .replace(/[sS]/g, "5")
       .replace(/[zZ]/g, "2")
+      .replace(/[B]/g, "8")
       .replace(/[xX×]/g, "×")
-      .replace(/[÷/]/g, "÷")
+      .replace(/[÷/\\]/g, "÷")
       .replace(/\s+/g, " ")
       .trim();
     
     // Try to extract math expression patterns
     const mathPatterns = [
-      /(\d+(?:\.\d+)?)\s*([+\-×÷*/^])\s*(\d+(?:\.\d+)?)/,
       /(\d+(?:\.\d+)?)\s*([+\-×÷*/^])\s*(\d+(?:\.\d+)?)\s*([+\-×÷*/^])\s*(\d+(?:\.\d+)?)/,
+      /(\d+(?:\.\d+)?)\s*([+\-×÷*/^])\s*(\d+(?:\.\d+)?)/,
       /(\d+)\s*[xX×*]\s*=?\s*(\d+)/,
       /sqrt\s*\(?\s*(\d+)\s*\)?/i,
       /(\d+)\s*[²^]?\s*2/,
+      /(\d+(?:\.\d+)?)/,
     ];
     
     for (const pattern of mathPatterns) {
@@ -119,7 +55,105 @@ export function CameraScanner({ onEquationDetected }: CameraScannerProps) {
     
     // Return any numbers and operators found
     const mathOnly = cleaned.match(/[\d+\-×÷*/^().=\s]+/g);
-    return mathOnly ? mathOnly.join("").trim() : cleaned;
+    return mathOnly ? mathOnly.join("").trim() : "";
+  };
+
+  const startCamera = useCallback(async () => {
+    setCameraError(false);
+    try {
+      const constraints = {
+        video: { 
+          facingMode: { ideal: "environment" },
+          width: { ideal: 1280 }, 
+          height: { ideal: 720 } 
+        }
+      };
+      
+      const stream = await navigator.mediaDevices.getUserMedia(constraints);
+      streamRef.current = stream;
+      
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        
+        // Wait for video to be ready
+        await new Promise<void>((resolve, reject) => {
+          const video = videoRef.current;
+          if (!video) return reject(new Error("No video element"));
+          
+          const handleCanPlay = () => {
+            video.removeEventListener("canplay", handleCanPlay);
+            video.play()
+              .then(() => resolve())
+              .catch(reject);
+          };
+          
+          video.addEventListener("canplay", handleCanPlay);
+          
+          // Timeout fallback
+          setTimeout(() => {
+            video.play().then(resolve).catch(reject);
+          }, 1000);
+        });
+        
+        setIsScanning(true);
+        toast.success("Camera ready! Point at an equation.");
+      }
+    } catch (err) {
+      console.error("Camera access denied:", err);
+      setCameraError(true);
+      setIsScanning(false);
+      toast.error("Camera not available. Use image upload or manual input.");
+    }
+  }, []);
+
+  const stopCamera = useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(track => track.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+    setIsScanning(false);
+  }, []);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      stopCamera();
+    };
+  }, [stopCamera]);
+
+  const processImage = async (imageData: string) => {
+    setIsProcessing(true);
+    
+    try {
+      // Dynamically import Tesseract only when needed
+      const Tesseract = await import("tesseract.js");
+      
+      const result = await Tesseract.recognize(imageData, "eng", {
+        logger: (m) => {
+          console.log("Tesseract:", m);
+        }
+      });
+      
+      const text = result.data.text;
+      const equation = parseEquationFromText(text);
+      
+      if (equation && equation.match(/\d/)) {
+        setDetectedEquation(equation);
+        toast.success("Equation detected!");
+      } else {
+        setDetectedEquation(null);
+        toast.info("No equation found. Try manual input or a clearer image.");
+      }
+    } catch (err) {
+      console.error("OCR error:", err);
+      toast.error("OCR processing failed. Try manual input.");
+      setDetectedEquation(null);
+    }
+    
+    setIsProcessing(false);
   };
 
   const captureImage = useCallback(async () => {
@@ -127,6 +161,13 @@ export function CameraScanner({ onEquationDetected }: CameraScannerProps) {
     
     const canvas = canvasRef.current;
     const video = videoRef.current;
+    
+    // Make sure video has valid dimensions
+    if (video.videoWidth === 0 || video.videoHeight === 0) {
+      toast.error("Camera not ready. Please wait.");
+      return;
+    }
+    
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
     
@@ -136,39 +177,29 @@ export function CameraScanner({ onEquationDetected }: CameraScannerProps) {
       const imageData = canvas.toDataURL("image/png");
       setCapturedImage(imageData);
       stopCamera();
-      setIsProcessing(true);
-      setOcrProgress(0);
-      
-      // Use Tesseract for OCR
-      if (workerRef.current) {
-        try {
-          const { data: { text } } = await workerRef.current.recognize(imageData);
-          const equation = parseEquationFromText(text);
-          
-          if (equation && equation.match(/\d/)) {
-            setDetectedEquation(equation);
-            toast.success("Equation detected!");
-          } else {
-            setDetectedEquation(null);
-            toast.error("No equation found. Try manual input.");
-          }
-        } catch (err) {
-          console.error("OCR error:", err);
-          toast.error("OCR failed. Try manual input.");
-        }
-      } else {
-        toast.error("OCR not initialized. Please try again or use manual input.");
-      }
-      
-      setIsProcessing(false);
+      await processImage(imageData);
     }
   }, [stopCamera]);
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    const reader = new FileReader();
+    reader.onload = async (event) => {
+      const imageData = event.target?.result as string;
+      setCapturedImage(imageData);
+      await processImage(imageData);
+    };
+    reader.readAsDataURL(file);
+  };
 
   const handleOpen = async () => {
     setIsOpen(true);
     setCapturedImage(null);
     setDetectedEquation(null);
     setManualInput("");
+    setCameraError(false);
     await startCamera();
   };
 
@@ -216,6 +247,15 @@ export function CameraScanner({ onEquationDetected }: CameraScannerProps) {
         <span className="hidden sm:inline">Scan</span>
       </button>
 
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        onChange={handleFileUpload}
+        className="hidden"
+      />
+
       {isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/90 backdrop-blur-sm p-4">
           <div className="glass-panel w-full max-w-lg max-h-[90vh] overflow-auto">
@@ -235,12 +275,13 @@ export function CameraScanner({ onEquationDetected }: CameraScannerProps) {
 
             {/* Content */}
             <div className="p-4">
-              {isScanning ? (
+              {isScanning && !cameraError ? (
                 <div className="relative aspect-[4/3] bg-black rounded-lg overflow-hidden">
                   <video
                     ref={videoRef}
                     autoPlay
                     playsInline
+                    muted
                     className="w-full h-full object-cover"
                   />
                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
@@ -264,13 +305,7 @@ export function CameraScanner({ onEquationDetected }: CameraScannerProps) {
                     {isProcessing && (
                       <div className="absolute inset-0 flex flex-col items-center justify-center bg-background/70">
                         <Loader2 className="w-8 h-8 text-primary animate-spin mb-2" />
-                        <p className="text-sm">Analyzing... {ocrProgress}%</p>
-                        <div className="w-32 h-1 bg-secondary rounded-full mt-2 overflow-hidden">
-                          <div 
-                            className="h-full bg-primary transition-all"
-                            style={{ width: `${ocrProgress}%` }}
-                          />
-                        </div>
+                        <p className="text-sm">Analyzing equation...</p>
                       </div>
                     )}
                   </div>
@@ -315,18 +350,30 @@ export function CameraScanner({ onEquationDetected }: CameraScannerProps) {
                 </div>
               ) : (
                 <div className="space-y-4">
-                  <div className="aspect-[4/3] bg-secondary/20 rounded-lg flex flex-col items-center justify-center gap-4">
+                  <div className="aspect-[4/3] bg-secondary/20 rounded-lg flex flex-col items-center justify-center gap-4 p-4">
                     <Camera className="w-12 h-12 text-muted-foreground" />
                     <p className="text-sm text-muted-foreground text-center">
-                      Camera access required.<br />
-                      Or enter equation manually below.
+                      {cameraError 
+                        ? "Camera not available on this device."
+                        : "Camera access required."}
                     </p>
-                    <button
-                      onClick={startCamera}
-                      className="px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:opacity-90 transition-opacity"
-                    >
-                      Enable Camera
-                    </button>
+                    <div className="flex gap-2 flex-wrap justify-center">
+                      {!cameraError && (
+                        <button
+                          onClick={startCamera}
+                          className="px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:opacity-90 transition-opacity"
+                        >
+                          Enable Camera
+                        </button>
+                      )}
+                      <button
+                        onClick={() => fileInputRef.current?.click()}
+                        className="px-4 py-2 rounded-lg bg-secondary hover:bg-secondary/80 transition-opacity flex items-center gap-2"
+                      >
+                        <ImagePlus className="w-4 h-4" />
+                        Upload Image
+                      </button>
+                    </div>
                   </div>
                   
                   <div className="space-y-2">
@@ -336,7 +383,7 @@ export function CameraScanner({ onEquationDetected }: CameraScannerProps) {
                         type="text"
                         value={manualInput}
                         onChange={(e) => setManualInput(e.target.value)}
-                        placeholder="e.g., 2x + 5 = 15"
+                        placeholder="e.g., 25 + 17 × 3"
                         className="flex-1 px-3 py-2 rounded-lg bg-secondary/30 border border-border/30 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                         onKeyDown={(e) => e.key === "Enter" && handleManualSubmit()}
                       />
