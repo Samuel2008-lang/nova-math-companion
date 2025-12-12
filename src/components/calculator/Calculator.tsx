@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Display } from "./Display";
 import { BasicKeypad } from "./BasicKeypad";
 import { ScientificKeypad } from "./ScientificKeypad";
@@ -27,8 +27,16 @@ export function Calculator() {
   const [mode, setMode] = useState<CalculatorMode>("basic");
   const [showHistory, setShowHistory] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
-  const [eli5Mode, setEli5Mode] = useState(false);
+  const [eli5Mode, setEli5Mode] = useState(() => {
+    const saved = localStorage.getItem("novacalc-eli5");
+    return saved === "true";
+  });
   const speak = useSpeakResult();
+
+  // Save ELI5 preference
+  useEffect(() => {
+    localStorage.setItem("novacalc-eli5", String(eli5Mode));
+  }, [eli5Mode]);
 
   const {
     display,
@@ -47,32 +55,17 @@ export function Calculator() {
     deleteHistoryItem,
     toggleHistoryFavorite,
     clearHistory,
+    setDisplayValue,
   } = useCalculator();
 
-  const handleVoiceInput = (text: string) => {
-    // Parse the expression properly
-    // The text now comes with proper spacing around operators like "5 × 7"
+  // Handle voice input - receives calculated result directly
+  const handleVoiceInput = useCallback((result: string, expressionText?: string) => {
     clear();
-    
-    // Split by spaces and process each token
-    const tokens = text.split(/\s+/);
-    
-    tokens.forEach((token) => {
-      if (/^[0-9.]+$/.test(token)) {
-        // It's a number, input each digit
-        token.split("").forEach(char => inputNumber(char));
-      } else if (["+", "-", "×", "÷", "*", "/", "x", "X"].includes(token)) {
-        // It's an operator
-        if (token === "*" || token === "x" || token === "X") inputOperator("×");
-        else if (token === "/") inputOperator("÷");
-        else inputOperator(token);
-      } else if (token === "=") {
-        performEquals();
-      }
-    });
-  };
+    // Set display to the calculated result
+    setDisplayValue(result, expressionText || "");
+  }, [clear, setDisplayValue]);
 
-  const handleCameraEquation = (equation: string) => {
+  const handleCameraEquation = useCallback((equation: string) => {
     clear();
     const chars = equation.replace(/\s/g, "").split("");
     chars.forEach((char) => {
@@ -82,7 +75,7 @@ export function Calculator() {
       else if (char === "×" || char === "*" || char === "x") inputOperator("×");
       else if (char === "÷" || char === "/") inputOperator("÷");
     });
-  };
+  }, [clear, inputNumber, inputOperator]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -103,16 +96,26 @@ export function Calculator() {
 
   const showCalculator = mode === "basic" || mode === "scientific";
 
+  // Get current mode's calculation for sharing
+  const getCurrentCalculation = useCallback(() => {
+    if (showCalculator) {
+      return { expression, result: display };
+    }
+    return { expression: "", result: "" };
+  }, [showCalculator, expression, display]);
+
   if (showSplash) {
     return <SplashScreen onComplete={() => setShowSplash(false)} />;
   }
 
+  const currentCalc = getCurrentCalculation();
+
   return (
     <div className="app-container safe-top safe-bottom">
       <div className="calculator-wrapper flex flex-col lg:flex-row gap-3 sm:gap-4 w-full max-w-5xl mx-auto p-3 sm:p-4">
-        <div className="flex-1 space-y-3 sm:space-y-4 min-w-0">
+        <div className="flex-1 flex flex-col space-y-3 sm:space-y-4 min-w-0 overflow-hidden">
           {/* Header */}
-          <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center justify-between gap-2 flex-wrap flex-shrink-0">
             <div>
               <h1 className="text-xl sm:text-2xl font-bold text-gradient">NovaCalc</h1>
               <p className="text-xs text-muted-foreground">Smart Calculator</p>
@@ -129,7 +132,11 @@ export function Calculator() {
                 ELI5
               </button>
               <SmartNotifications />
-              <ExportShare history={history} currentExpression={expression} currentResult={display} />
+              <ExportShare 
+                history={history} 
+                currentExpression={currentCalc.expression} 
+                currentResult={currentCalc.result}
+              />
               <ThemePicker />
               <button
                 onClick={() => setShowHistory(!showHistory)}
@@ -143,10 +150,12 @@ export function Calculator() {
             </div>
           </div>
 
-          <ModeToggle mode={mode} onModeChange={setMode} />
+          <div className="flex-shrink-0">
+            <ModeToggle mode={mode} onModeChange={setMode} />
+          </div>
 
-          {/* Calculator Body */}
-          <div className="glass-panel p-3 sm:p-4 space-y-3 sm:space-y-4">
+          {/* Calculator Body - flex-1 to fill remaining space */}
+          <div className="glass-panel p-3 sm:p-4 space-y-3 sm:space-y-4 flex-1 overflow-auto">
             {showCalculator && (
               <>
                 <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
@@ -178,10 +187,14 @@ export function Calculator() {
             {mode === "packs" && <CalculatorPacks />}
           </div>
 
-          {showCalculator && steps.length > 0 && <StepByStep steps={steps} />}
+          {showCalculator && steps.length > 0 && (
+            <div className="flex-shrink-0">
+              <StepByStep steps={steps} />
+            </div>
+          )}
 
           {showHistory && (
-            <div className="lg:hidden animate-fade-in">
+            <div className="lg:hidden animate-fade-in flex-shrink-0">
               <HistoryPanel history={history} onSelect={(item) => { selectHistoryItem(item); setShowHistory(false); }} onDelete={deleteHistoryItem} onToggleFavorite={toggleHistoryFavorite} onClearAll={clearHistory} />
             </div>
           )}
