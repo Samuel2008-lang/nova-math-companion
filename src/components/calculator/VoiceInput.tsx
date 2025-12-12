@@ -70,6 +70,7 @@ export function VoiceInput({ onResult, className }: VoiceInputProps) {
   const [isListening, setIsListening] = useState(false);
   const [isSupported, setIsSupported] = useState(false);
   const [transcript, setTranscript] = useState("");
+  const [calculatedResult, setCalculatedResult] = useState<string | null>(null);
 
   useEffect(() => {
     const supported = "SpeechRecognition" in window || "webkitSpeechRecognition" in window;
@@ -90,24 +91,24 @@ export function VoiceInput({ onResult, className }: VoiceInputProps) {
       // Handle composite numbers (spoken as words)
       .replace(/\bhundred\s*and\s*/gi, "")
       .replace(/\bthousand\s*and\s*/gi, "")
-      // Operators - be specific about word boundaries
-      .replace(/\bplus\b/gi, "+")
-      .replace(/\badded\s*to\b/gi, "+")
-      .replace(/\badd\b/gi, "+")
-      .replace(/\bminus\b/gi, "-")
-      .replace(/\bsubtract\b/gi, "-")
-      .replace(/\bsubtracted\s*(from|by)\b/gi, "-")
-      .replace(/\btake\s*away\b/gi, "-")
-      .replace(/\btimes\b/gi, "×")
-      .replace(/\bmultiplied\s*by\b/gi, "×")
-      .replace(/\bmultiply\s*by\b/gi, "×")
-      .replace(/\bmultiply\b/gi, "×")
-      .replace(/\bdivided\s*by\b/gi, "÷")
-      .replace(/\bdivide\s*by\b/gi, "÷")
-      .replace(/\bdivide\b/gi, "÷")
-      .replace(/\bover\b/gi, "÷")
-      .replace(/\binto\b/gi, "÷")
-      .replace(/\bequals?\b/gi, "=")
+      // Operators - be specific about word boundaries - ADD SPACE AROUND OPERATORS
+      .replace(/\bplus\b/gi, " + ")
+      .replace(/\badded\s*to\b/gi, " + ")
+      .replace(/\badd\b/gi, " + ")
+      .replace(/\bminus\b/gi, " - ")
+      .replace(/\bsubtract\b/gi, " - ")
+      .replace(/\bsubtracted\s*(from|by)\b/gi, " - ")
+      .replace(/\btake\s*away\b/gi, " - ")
+      .replace(/\btimes\b/gi, " × ")
+      .replace(/\bmultiplied\s*by\b/gi, " × ")
+      .replace(/\bmultiply\s*by\b/gi, " × ")
+      .replace(/\bmultiply\b/gi, " × ")
+      .replace(/\bx\b/gi, " × ")  // "x" as multiplication
+      .replace(/\bdivided\s*by\b/gi, " ÷ ")
+      .replace(/\bdivide\s*by\b/gi, " ÷ ")
+      .replace(/\bdivide\b/gi, " ÷ ")
+      .replace(/\bover\b/gi, " ÷ ")
+      .replace(/\bequals?\b/gi, " = ")
       .replace(/\bpoint\b/gi, ".")
       .replace(/\bdecimal\b/gi, ".")
       .replace(/\bpercent\b/gi, "%")
@@ -160,9 +161,8 @@ export function VoiceInput({ onResult, className }: VoiceInputProps) {
       .replace(/\bpi\b/gi, "π")
       // Combine adjacent numbers that should be together (like "20 5" -> "25")
       .replace(/(\d)0\s+(\d)\b/g, (_, tens, ones) => `${parseInt(tens) * 10 + parseInt(ones)}`)
-      // Clean up
+      // Clean up multiple spaces but keep single spaces around operators
       .replace(/\s+/g, " ")
-      .replace(/\s*([+\-×÷^=])\s*/g, "$1")
       .trim();
 
     return parsed;
@@ -173,6 +173,8 @@ export function VoiceInput({ onResult, className }: VoiceInputProps) {
       toast.error("Voice input is not supported in your browser");
       return;
     }
+
+    setCalculatedResult(null);
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     const recognition = new SpeechRecognition();
@@ -193,11 +195,13 @@ export function VoiceInput({ onResult, className }: VoiceInputProps) {
         const calculationResult = safeCalculate(parsed);
         
         if (calculationResult) {
-          toast.success(`"${transcriptText}" = ${calculationResult}`);
+          setCalculatedResult(calculationResult);
+          toast.success(`${parsed} = ${calculationResult}`);
         } else {
           toast.success(`Recognized: ${parsed}`);
         }
         
+        // Pass the EXPRESSION (with operators), not just concatenated digits
         onResult(parsed);
         setTranscript("");
       }
@@ -219,7 +223,7 @@ export function VoiceInput({ onResult, className }: VoiceInputProps) {
 
     recognition.start();
     setIsListening(true);
-    toast.info("Listening... Say something like 'twenty plus thirty'");
+    toast.info("Listening... Say something like 'five times seven'");
   }, [isSupported, onResult]);
 
   if (!isSupported) {
@@ -246,9 +250,14 @@ export function VoiceInput({ onResult, className }: VoiceInputProps) {
         )}
       </button>
 
-      {transcript && (
-        <div className="text-sm text-muted-foreground animate-pulse max-w-[150px] sm:max-w-[200px] truncate">
-          {transcript}
+      {(transcript || calculatedResult) && (
+        <div className="flex flex-col text-sm max-w-[150px] sm:max-w-[200px]">
+          {transcript && (
+            <span className="text-muted-foreground animate-pulse truncate">{transcript}</span>
+          )}
+          {calculatedResult && (
+            <span className="text-primary font-mono font-bold">= {calculatedResult}</span>
+          )}
         </div>
       )}
     </div>

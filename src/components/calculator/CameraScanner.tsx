@@ -48,13 +48,29 @@ export function CameraScanner({ onEquationDetected }: CameraScannerProps) {
   const startCamera = useCallback(async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "environment", width: 1280, height: 720 }
+        video: { 
+          facingMode: "environment", 
+          width: { ideal: 1280 }, 
+          height: { ideal: 720 } 
+        }
       });
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
+        // Wait for video to be ready
+        await new Promise<void>((resolve, reject) => {
+          if (videoRef.current) {
+            videoRef.current.onloadedmetadata = () => {
+              videoRef.current?.play()
+                .then(() => resolve())
+                .catch(reject);
+            };
+            videoRef.current.onerror = () => reject(new Error("Video error"));
+          }
+        });
       }
       setIsScanning(true);
+      toast.success("Camera ready! Point at an equation.");
     } catch (err) {
       console.error("Camera access denied:", err);
       toast.error("Camera access denied. Use manual input instead.");
@@ -141,11 +157,7 @@ export function CameraScanner({ onEquationDetected }: CameraScannerProps) {
           toast.error("OCR failed. Try manual input.");
         }
       } else {
-        // Fallback demo
-        setTimeout(() => {
-          const demos = ["12 + 35", "48 × 7", "156 ÷ 12", "25 + 18"];
-          setDetectedEquation(demos[Math.floor(Math.random() * demos.length)]);
-        }, 1000);
+        toast.error("OCR not initialized. Please try again or use manual input.");
       }
       
       setIsProcessing(false);
