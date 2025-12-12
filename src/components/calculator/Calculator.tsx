@@ -18,9 +18,10 @@ import { CalculatorPacks } from "./CalculatorPacks";
 import { ExportShare } from "./ExportShare";
 import { MistakeDetector } from "./MistakeDetector";
 import { SplashScreen } from "./SplashScreen";
+import { SmartNotifications } from "./SmartNotifications";
 import { useCalculator } from "@/hooks/useCalculator";
 import { cn } from "@/lib/utils";
-import { History, X, Volume2, Sparkles, Package } from "lucide-react";
+import { History, X, Volume2 } from "lucide-react";
 
 export function Calculator() {
   const [mode, setMode] = useState<CalculatorMode>("basic");
@@ -49,11 +50,25 @@ export function Calculator() {
   } = useCalculator();
 
   const handleVoiceInput = (text: string) => {
-    const chars = text.split("");
-    chars.forEach((char) => {
-      if (/[0-9.]/.test(char)) inputNumber(char);
-      else if (["+", "-", "×", "÷"].includes(char)) inputOperator(char);
-      else if (char === "=") performEquals();
+    // Parse the expression properly
+    // The text now comes with proper spacing around operators like "5 × 7"
+    clear();
+    
+    // Split by spaces and process each token
+    const tokens = text.split(/\s+/);
+    
+    tokens.forEach((token) => {
+      if (/^[0-9.]+$/.test(token)) {
+        // It's a number, input each digit
+        token.split("").forEach(char => inputNumber(char));
+      } else if (["+", "-", "×", "÷", "*", "/", "x", "X"].includes(token)) {
+        // It's an operator
+        if (token === "*" || token === "x" || token === "X") inputOperator("×");
+        else if (token === "/") inputOperator("÷");
+        else inputOperator(token);
+      } else if (token === "=") {
+        performEquals();
+      }
     });
   };
 
@@ -102,7 +117,7 @@ export function Calculator() {
               <h1 className="text-xl sm:text-2xl font-bold text-gradient">NovaCalc</h1>
               <p className="text-xs text-muted-foreground">Smart Calculator</p>
             </div>
-            <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
               <button
                 onClick={() => setEli5Mode(!eli5Mode)}
                 className={cn(
@@ -113,6 +128,7 @@ export function Calculator() {
               >
                 ELI5
               </button>
+              <SmartNotifications />
               <ExportShare history={history} currentExpression={expression} currentResult={display} />
               <ThemePicker />
               <button
