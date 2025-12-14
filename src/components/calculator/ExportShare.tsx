@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { cn } from "@/lib/utils";
-import { Share2, Download, Copy, FileText, Image as ImageIcon, Check } from "lucide-react";
+import { Share2, Download, Copy, FileText, Image as ImageIcon, Check, FileDown } from "lucide-react";
 import { toast } from "sonner";
 import { HistoryItem } from "./HistoryPanel";
 
@@ -8,10 +8,19 @@ interface ExportShareProps {
   history: HistoryItem[];
   currentExpression?: string;
   currentResult?: string;
+  graphRef?: React.RefObject<HTMLDivElement>;
+  mode?: string;
   className?: string;
 }
 
-export function ExportShare({ history, currentExpression, currentResult, className }: ExportShareProps) {
+export function ExportShare({ 
+  history, 
+  currentExpression, 
+  currentResult, 
+  graphRef,
+  mode = "basic",
+  className 
+}: ExportShareProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -27,6 +36,10 @@ export function ExportShare({ history, currentExpression, currentResult, classNa
   };
 
   const copyToClipboard = async (text: string) => {
+    if (!text) {
+      toast.error("No calculation to copy");
+      return;
+    }
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
@@ -48,10 +61,10 @@ export function ExportShare({ history, currentExpression, currentResult, classNa
       try {
         await navigator.share({
           title: "NovaCalc Calculation",
-          text: text,
+          text: `NovaCalc Result:\n${text}`,
         });
       } catch (err) {
-        // User cancelled or share failed
+        // User cancelled or share failed - copy instead
         copyToClipboard(text);
       }
     } else {
@@ -60,13 +73,15 @@ export function ExportShare({ history, currentExpression, currentResult, classNa
   };
 
   const exportAsText = () => {
-    const content = `NovaCalc Calculation History
+    const calc = formatCalculation();
+    const historyText = formatHistoryText();
+    
+    const content = `NovaCalc Calculation Export
 ============================
 Exported: ${new Date().toLocaleString()}
+Mode: ${mode}
 
-${formatHistoryText() || "No calculations yet"}
-
-Current: ${formatCalculation() || "N/A"}
+${calc ? `Current Calculation:\n${calc}\n\n` : ""}${historyText ? `Recent History:\n${historyText}` : "No history yet"}
 `;
     
     const blob = new Blob([content], { type: "text/plain" });
@@ -77,15 +92,19 @@ Current: ${formatCalculation() || "N/A"}
     a.click();
     URL.revokeObjectURL(url);
     toast.success("Exported as text file");
+    setIsOpen(false);
   };
 
   const exportAsCSV = () => {
     const headers = "Expression,Result,Date\n";
+    const currentRow = currentExpression && currentResult 
+      ? `"${currentExpression}","${currentResult}","${new Date().toLocaleString()}"\n`
+      : "";
     const rows = history.map(h => 
       `"${h.expression}","${h.result}","${new Date(h.timestamp).toLocaleString()}"`
     ).join("\n");
     
-    const blob = new Blob([headers + rows], { type: "text/csv" });
+    const blob = new Blob([headers + currentRow + rows], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -93,81 +112,135 @@ Current: ${formatCalculation() || "N/A"}
     a.click();
     URL.revokeObjectURL(url);
     toast.success("Exported as CSV file");
+    setIsOpen(false);
   };
 
   const exportAsImage = async () => {
-    // Create a styled div with the calculation
-    const div = document.createElement("div");
-    div.style.cssText = `
-      background: linear-gradient(135deg, #1a1d2e, #0a0c14);
-      color: white;
-      padding: 40px;
-      border-radius: 20px;
-      font-family: 'JetBrains Mono', monospace;
-      min-width: 400px;
-      text-align: center;
-    `;
+    // Create a styled canvas with the calculation
+    const canvas = document.createElement("canvas");
+    const width = 600;
+    const height = 400;
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
     
-    div.innerHTML = `
-      <div style="font-size: 14px; color: #888; margin-bottom: 20px;">NovaCalc</div>
-      <div style="font-size: 24px; color: #f97316; margin-bottom: 10px;">${currentExpression || "No expression"}</div>
-      <div style="font-size: 48px; font-weight: bold;">= ${currentResult || "0"}</div>
-      <div style="font-size: 12px; color: #666; margin-top: 20px;">${new Date().toLocaleString()}</div>
-    `;
-    
-    document.body.appendChild(div);
-    
-    try {
-      // Use html2canvas if available, otherwise use a simpler approach
-      const canvas = document.createElement("canvas");
-      canvas.width = 500;
-      canvas.height = 300;
-      const ctx = canvas.getContext("2d");
-      
-      if (ctx) {
-        // Simple gradient background
-        const gradient = ctx.createLinearGradient(0, 0, 500, 300);
-        gradient.addColorStop(0, "#1a1d2e");
-        gradient.addColorStop(1, "#0a0c14");
-        ctx.fillStyle = gradient;
-        ctx.roundRect(0, 0, 500, 300, 20);
-        ctx.fill();
-        
-        // Text
-        ctx.fillStyle = "#888";
-        ctx.font = "14px sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText("NovaCalc", 250, 50);
-        
-        ctx.fillStyle = "#f97316";
-        ctx.font = "24px monospace";
-        ctx.fillText(currentExpression || "No expression", 250, 120);
-        
-        ctx.fillStyle = "white";
-        ctx.font = "bold 48px monospace";
-        ctx.fillText(`= ${currentResult || "0"}`, 250, 190);
-        
-        ctx.fillStyle = "#666";
-        ctx.font = "12px sans-serif";
-        ctx.fillText(new Date().toLocaleString(), 250, 260);
-        
-        canvas.toBlob((blob) => {
-          if (blob) {
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = `novacalc-${Date.now()}.png`;
-            a.click();
-            URL.revokeObjectURL(url);
-            toast.success("Exported as image");
-          }
-        });
+    if (!ctx) {
+      toast.error("Failed to create canvas");
+      return;
+    }
+
+    // Draw gradient background
+    const gradient = ctx.createLinearGradient(0, 0, width, height);
+    gradient.addColorStop(0, "#1a1d2e");
+    gradient.addColorStop(1, "#0a0c14");
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.roundRect(0, 0, width, height, 20);
+    ctx.fill();
+
+    // Draw border glow
+    ctx.strokeStyle = "rgba(249, 115, 22, 0.3)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // NovaCalc header
+    ctx.fillStyle = "#888";
+    ctx.font = "bold 18px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("NovaCalc", width / 2, 50);
+
+    // Mode indicator
+    ctx.fillStyle = "#666";
+    ctx.font = "14px system-ui, sans-serif";
+    ctx.fillText(mode.charAt(0).toUpperCase() + mode.slice(1) + " Mode", width / 2, 75);
+
+    // Expression
+    ctx.fillStyle = "#f97316";
+    ctx.font = "28px 'JetBrains Mono', monospace";
+    const expr = currentExpression || "No expression";
+    ctx.fillText(expr.length > 30 ? expr.slice(0, 30) + "..." : expr, width / 2, 160);
+
+    // Result
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 56px 'JetBrains Mono', monospace";
+    const res = `= ${currentResult || "0"}`;
+    ctx.fillText(res.length > 15 ? res.slice(0, 15) + "..." : res, width / 2, 240);
+
+    // Timestamp
+    ctx.fillStyle = "#555";
+    ctx.font = "12px system-ui, sans-serif";
+    ctx.fillText(new Date().toLocaleString(), width / 2, 340);
+
+    // Branding
+    ctx.fillStyle = "#444";
+    ctx.font = "11px system-ui, sans-serif";
+    ctx.fillText("Powered by NovaCalc - Smart Calculator", width / 2, 370);
+
+    // Download
+    canvas.toBlob((blob) => {
+      if (blob) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `novacalc-${Date.now()}.png`;
+        a.click();
+        URL.revokeObjectURL(url);
+        toast.success("Exported as image");
       }
-    } catch {
-      toast.error("Failed to export image");
+    }, "image/png");
+    
+    setIsOpen(false);
+  };
+
+  const exportAsPDF = () => {
+    // Create a printable HTML document
+    const calc = formatCalculation();
+    const historyText = formatHistoryText();
+    
+    const printWindow = window.open("", "_blank");
+    if (printWindow) {
+      printWindow.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <title>NovaCalc Export</title>
+          <style>
+            body { font-family: system-ui, sans-serif; padding: 40px; max-width: 800px; margin: 0 auto; }
+            h1 { color: #f97316; }
+            .calc { font-family: monospace; font-size: 24px; padding: 20px; background: #f5f5f5; border-radius: 8px; margin: 20px 0; }
+            .result { font-size: 36px; font-weight: bold; }
+            .history { margin-top: 30px; }
+            .history-item { padding: 10px; border-bottom: 1px solid #eee; font-family: monospace; }
+            .footer { margin-top: 40px; color: #888; font-size: 12px; text-align: center; }
+          </style>
+        </head>
+        <body>
+          <h1>NovaCalc Calculation</h1>
+          <p>Exported: ${new Date().toLocaleString()}</p>
+          ${calc ? `
+            <div class="calc">
+              <div>${currentExpression}</div>
+              <div class="result">= ${currentResult}</div>
+            </div>
+          ` : ""}
+          ${historyText ? `
+            <div class="history">
+              <h3>Recent History</h3>
+              ${history.slice(0, 20).map(h => `
+                <div class="history-item">${h.expression} = ${h.result}</div>
+              `).join("")}
+            </div>
+          ` : ""}
+          <div class="footer">Generated by NovaCalc - Smart Calculator</div>
+        </body>
+        </html>
+      `);
+      printWindow.document.close();
+      printWindow.print();
     }
     
-    document.body.removeChild(div);
+    toast.success("PDF ready to print");
+    setIsOpen(false);
   };
 
   return (
@@ -214,7 +287,7 @@ Current: ${formatCalculation() || "N/A"}
             <div className="border-t border-border/30 my-2" />
             
             <button
-              onClick={() => { exportAsText(); setIsOpen(false); }}
+              onClick={exportAsText}
               className="w-full flex items-center gap-3 p-2 rounded-lg hover:bg-secondary/50 transition-colors text-left"
             >
               <FileText className="w-4 h-4 text-primary" />
@@ -225,7 +298,7 @@ Current: ${formatCalculation() || "N/A"}
             </button>
             
             <button
-              onClick={() => { exportAsCSV(); setIsOpen(false); }}
+              onClick={exportAsCSV}
               className="w-full flex items-center gap-3 p-2 rounded-lg hover:bg-secondary/50 transition-colors text-left"
             >
               <Download className="w-4 h-4 text-primary" />
@@ -236,13 +309,24 @@ Current: ${formatCalculation() || "N/A"}
             </button>
             
             <button
-              onClick={() => { exportAsImage(); setIsOpen(false); }}
+              onClick={exportAsImage}
               className="w-full flex items-center gap-3 p-2 rounded-lg hover:bg-secondary/50 transition-colors text-left"
             >
               <ImageIcon className="w-4 h-4 text-primary" />
               <div>
                 <p className="text-sm font-medium">Export Image</p>
                 <p className="text-xs text-muted-foreground">Download as PNG</p>
+              </div>
+            </button>
+
+            <button
+              onClick={exportAsPDF}
+              className="w-full flex items-center gap-3 p-2 rounded-lg hover:bg-secondary/50 transition-colors text-left"
+            >
+              <FileDown className="w-4 h-4 text-primary" />
+              <div>
+                <p className="text-sm font-medium">Export PDF</p>
+                <p className="text-xs text-muted-foreground">Print or save as PDF</p>
               </div>
             </button>
           </div>

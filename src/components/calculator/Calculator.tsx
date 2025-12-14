@@ -58,10 +58,9 @@ export function Calculator() {
     setDisplayValue,
   } = useCalculator();
 
-  // Handle voice input - receives calculated result directly
+  // Handle voice input
   const handleVoiceInput = useCallback((result: string, expressionText?: string) => {
     clear();
-    // Set display to the calculated result
     setDisplayValue(result, expressionText || "");
   }, [clear, setDisplayValue]);
 
@@ -108,6 +107,21 @@ export function Calculator() {
     return <SplashScreen onComplete={() => setShowSplash(false)} />;
   }
 
+  // Full-screen history view
+  if (showHistory && window.innerWidth < 1024) {
+    return (
+      <HistoryPanel 
+        history={history} 
+        onSelect={(item) => { selectHistoryItem(item); setShowHistory(false); }} 
+        onDelete={deleteHistoryItem} 
+        onToggleFavorite={toggleHistoryFavorite} 
+        onClearAll={clearHistory}
+        onClose={() => setShowHistory(false)}
+        fullScreen={true}
+      />
+    );
+  }
+
   const currentCalc = getCurrentCalculation();
 
   return (
@@ -136,6 +150,7 @@ export function Calculator() {
                 history={history} 
                 currentExpression={currentCalc.expression} 
                 currentResult={currentCalc.result}
+                mode={mode}
               />
               <ThemePicker />
               <button
@@ -145,7 +160,7 @@ export function Calculator() {
                   showHistory ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground"
                 )}
               >
-                {showHistory ? <X className="w-4 h-4 sm:w-5 sm:h-5" /> : <History className="w-4 h-4 sm:w-5 sm:h-5" />}
+                <History className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             </div>
           </div>
@@ -154,8 +169,8 @@ export function Calculator() {
             <ModeToggle mode={mode} onModeChange={setMode} />
           </div>
 
-          {/* Calculator Body - flex-1 to fill remaining space */}
-          <div className="glass-panel p-3 sm:p-4 space-y-3 sm:space-y-4 flex-1 overflow-auto">
+          {/* Calculator Body */}
+          <div className="glass-panel p-3 sm:p-4 space-y-3 sm:space-y-4 flex-1 overflow-auto min-h-0">
             {showCalculator && (
               <>
                 <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
@@ -190,12 +205,6 @@ export function Calculator() {
           {showCalculator && steps.length > 0 && (
             <div className="flex-shrink-0">
               <StepByStep steps={steps} />
-            </div>
-          )}
-
-          {showHistory && (
-            <div className="lg:hidden animate-fade-in flex-shrink-0">
-              <HistoryPanel history={history} onSelect={(item) => { selectHistoryItem(item); setShowHistory(false); }} onDelete={deleteHistoryItem} onToggleFavorite={toggleHistoryFavorite} onClearAll={clearHistory} />
             </div>
           )}
         </div>

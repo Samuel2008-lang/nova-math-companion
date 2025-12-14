@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { cn } from "@/lib/utils";
-import { Mic, MicOff } from "lucide-react";
+import { Mic, MicOff, Edit2 } from "lucide-react";
 import { toast } from "sonner";
 
 interface VoiceInputProps {
@@ -45,8 +45,21 @@ const safeCalculate = (expression: string): string | null => {
       .replace(/÷/g, "/")
       .replace(/\^/g, "**")
       .replace(/√(\d+)/g, "Math.sqrt($1)")
-      .replace(/[^0-9+\-*/.()%\s]/g, "")
+      .replace(/[^0-9+\-*/.()%\sxX]/g, "")
       .trim();
+    
+    // Handle algebraic expressions (like 5x + 2x)
+    const algebraMatch = sanitized.match(/^(\d+)\s*[xX]\s*([+\-])\s*(\d+)\s*[xX]$/);
+    if (algebraMatch) {
+      const a = parseInt(algebraMatch[1]);
+      const op = algebraMatch[2];
+      const b = parseInt(algebraMatch[3]);
+      const result = op === '+' ? a + b : a - b;
+      return `${result}x`;
+    }
+    
+    // Remove x/X for pure numeric calculation
+    sanitized = sanitized.replace(/[xX]/g, "");
     
     if (!sanitized || !/\d/.test(sanitized)) return null;
     
@@ -72,6 +85,8 @@ export function VoiceInput({ onResult, className }: VoiceInputProps) {
   const [transcript, setTranscript] = useState("");
   const [displayExpression, setDisplayExpression] = useState("");
   const [calculatedResult, setCalculatedResult] = useState<string | null>(null);
+  const [showCorrection, setShowCorrection] = useState(false);
+  const [correctedExpression, setCorrectedExpression] = useState("");
 
   useEffect(() => {
     const supported = "SpeechRecognition" in window || "webkitSpeechRecognition" in window;
@@ -87,28 +102,30 @@ export function VoiceInput({ onResult, className }: VoiceInputProps) {
       .replace(/solve\s*/gi, "")
       .replace(/the\s+result\s+of\s*/gi, "")
       // Percentage patterns
-      .replace(/(\d+)\s*percent\s*of\s*(\d+)/gi, "$1%*$2")
-      .replace(/(\d+)\s*%\s*of\s*(\d+)/gi, "$1%*$2")
-      // Operators - with spaces around them for display
+      .replace(/(\d+)\s*percent\s*of\s*(\d+)/gi, "$1% × $2")
+      .replace(/(\d+)\s*%\s*of\s*(\d+)/gi, "$1% × $2")
+      // Operators - with proper symbols
       .replace(/\bplus\b/gi, " + ")
-      .replace(/\badded\s*to\b/gi, " + ")
+      .replace(/\badded?\s*to\b/gi, " + ")
       .replace(/\badd\b/gi, " + ")
+      .replace(/\band\b/gi, " + ")
       .replace(/\bminus\b/gi, " - ")
       .replace(/\bsubtract\b/gi, " - ")
       .replace(/\bsubtracted\s*(from|by)\b/gi, " - ")
       .replace(/\btake\s*away\b/gi, " - ")
       .replace(/\btimes\b/gi, " × ")
       .replace(/\bmultiplied\s*by\b/gi, " × ")
-      .replace(/\bmultiply\s*by\b/gi, " × ")
-      .replace(/\bmultiply\b/gi, " × ")
+      .replace(/\bmultiply\s*by?\b/gi, " × ")
       .replace(/\bdivided\s*by\b/gi, " ÷ ")
-      .replace(/\bdivide\s*by\b/gi, " ÷ ")
-      .replace(/\bdivide\b/gi, " ÷ ")
+      .replace(/\bdivide\s*by?\b/gi, " ÷ ")
       .replace(/\bover\b/gi, " ÷ ")
       .replace(/\bequals?\b/gi, " = ")
       .replace(/\bpoint\b/gi, ".")
       .replace(/\bdecimal\b/gi, ".")
       .replace(/\bpercent\b/gi, "%")
+      // Handle "x" as variable when preceded/followed by number
+      .replace(/(\d)\s*x\s*(\d)/gi, "$1x + $2")  // 5x2 -> 5x + 2
+      .replace(/(\d)\s*x\b/gi, "$1x")  // 5x -> 5x (keep as is for algebra)
       // Numbers - largest first
       .replace(/\bone\s*thousand\b/gi, "1000")
       .replace(/\btwo\s*thousand\b/gi, "2000")
@@ -149,22 +166,33 @@ export function VoiceInput({ onResult, className }: VoiceInputProps) {
       .replace(/\bone\b/gi, "1")
       .replace(/\bzero\b/gi, "0")
       // Scientific
-      .replace(/\bsquared\b/gi, "^2")
-      .replace(/\bcubed\b/gi, "^3")
+      .replace(/\bsquared\b/gi, "²")
+      .replace(/\bcubed\b/gi, "³")
       .replace(/\bto\s*the\s*power\s*of\b/gi, "^")
       .replace(/\bsquare\s*root\s*of\b/gi, "√")
       .replace(/\bsqrt\s*of\b/gi, "√")
       .replace(/\bsqrt\b/gi, "√")
       .replace(/\bpi\b/gi, "π")
-      // Handle standalone "x" as multiplication
-      .replace(/\s+x\s+/gi, " × ")
-      // Combine adjacent numbers
-      .replace(/(\d)0\s+(\d)\b/g, (_, tens, ones) => `${parseInt(tens) * 10 + parseInt(ones)}`)
       // Clean up multiple spaces
       .replace(/\s+/g, " ")
       .trim();
 
     return parsed;
+  };
+
+  const handleCorrection = () => {
+    if (correctedExpression) {
+      const result = safeCalculate(correctedExpression);
+      if (result) {
+        setDisplayExpression(correctedExpression);
+        setCalculatedResult(result);
+        toast.success(`${correctedExpression} = ${result}`);
+        onResult(result, correctedExpression);
+      } else {
+        toast.error("Could not calculate. Please check the expression.");
+      }
+    }
+    setShowCorrection(false);
   };
 
   const startListening = useCallback(() => {
@@ -175,6 +203,7 @@ export function VoiceInput({ onResult, className }: VoiceInputProps) {
 
     setCalculatedResult(null);
     setDisplayExpression("");
+    setShowCorrection(false);
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     const recognition = new SpeechRecognition();
@@ -191,6 +220,7 @@ export function VoiceInput({ onResult, className }: VoiceInputProps) {
       if (event.results[current].isFinal) {
         const parsed = parseSpokenMath(transcriptText);
         setDisplayExpression(parsed);
+        setCorrectedExpression(parsed);
         
         // Calculate the result
         const result = safeCalculate(parsed);
@@ -198,11 +228,9 @@ export function VoiceInput({ onResult, className }: VoiceInputProps) {
         if (result) {
           setCalculatedResult(result);
           toast.success(`${parsed} = ${result}`);
-          // Pass both expression and result to parent
           onResult(result, parsed);
         } else {
-          toast.success(`Recognized: ${parsed}`);
-          // Pass just the expression
+          toast.info(`Recognized: ${parsed}. Tap edit to correct if needed.`);
           onResult(parsed);
         }
         
@@ -226,7 +254,7 @@ export function VoiceInput({ onResult, className }: VoiceInputProps) {
 
     recognition.start();
     setIsListening(true);
-    toast.info("Listening... Say something like 'five times seven'");
+    toast.info("Listening... Say something like 'five times seven' or '5x plus 2x'");
   }, [isSupported, onResult]);
 
   if (!isSupported) {
@@ -259,12 +287,52 @@ export function VoiceInput({ onResult, className }: VoiceInputProps) {
             <span className="text-muted-foreground animate-pulse truncate">{transcript}</span>
           )}
           {displayExpression && !transcript && (
-            <span className="text-foreground font-mono truncate">{displayExpression}</span>
+            <div className="flex items-center gap-1">
+              <span className="text-foreground font-mono truncate">{displayExpression}</span>
+              <button
+                onClick={() => setShowCorrection(true)}
+                className="p-1 rounded hover:bg-secondary/50 text-muted-foreground hover:text-foreground"
+                title="Edit/Correct"
+              >
+                <Edit2 className="w-3 h-3" />
+              </button>
+            </div>
           )}
           {calculatedResult && (
             <span className="text-primary font-mono font-bold">= {calculatedResult}</span>
           )}
         </div>
+      )}
+
+      {/* Correction modal */}
+      {showCorrection && (
+        <>
+          <div className="fixed inset-0 bg-black/50 z-50" onClick={() => setShowCorrection(false)} />
+          <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 glass-panel p-4 w-[90vw] max-w-sm space-y-3">
+            <p className="text-sm font-medium">Correct the expression:</p>
+            <input
+              type="text"
+              value={correctedExpression}
+              onChange={(e) => setCorrectedExpression(e.target.value)}
+              className="w-full bg-secondary/50 border-0 rounded-lg px-3 py-2 font-mono focus:ring-2 focus:ring-primary focus:outline-none"
+              autoFocus
+            />
+            <div className="flex gap-2">
+              <button
+                onClick={() => setShowCorrection(false)}
+                className="flex-1 px-3 py-2 rounded-lg bg-secondary hover:bg-secondary/80 text-sm"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleCorrection}
+                className="flex-1 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-sm"
+              >
+                Calculate
+              </button>
+            </div>
+          </div>
+        </>
       )}
     </div>
   );
