@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
-import { Bell, BellOff, X, Trophy, Flame, Calculator, Clock } from "lucide-react";
+import { Bell, BellOff, X, Trophy, Flame, Calculator, Clock, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -12,22 +12,40 @@ interface Notification {
   read: boolean;
 }
 
+interface NotificationSettings {
+  dailyReminder: boolean;
+  reminderTime: string;
+  achievementAlerts: boolean;
+  mathTips: boolean;
+}
+
 export function useSmartNotifications() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [permission, setPermission] = useState<NotificationPermission>("default");
+  const [settings, setSettings] = useState<NotificationSettings>(() => {
+    const saved = localStorage.getItem("novacalc-notification-settings");
+    return saved ? JSON.parse(saved) : {
+      dailyReminder: true,
+      reminderTime: "09:00",
+      achievementAlerts: true,
+      mathTips: true,
+    };
+  });
 
   useEffect(() => {
-    // Check permission
     if ("Notification" in window) {
       setPermission(Notification.permission);
     }
 
-    // Load saved notifications
     const saved = localStorage.getItem("novacalc-notifications");
     if (saved) {
       setNotifications(JSON.parse(saved));
     }
   }, []);
+
+  useEffect(() => {
+    localStorage.setItem("novacalc-notification-settings", JSON.stringify(settings));
+  }, [settings]);
 
   const requestPermission = useCallback(async () => {
     if ("Notification" in window) {
@@ -35,6 +53,11 @@ export function useSmartNotifications() {
       setPermission(result);
       if (result === "granted") {
         toast.success("Notifications enabled!");
+        // Send a test notification
+        new Notification("NovaCalc", {
+          body: "You'll now receive reminders and achievement notifications!",
+          icon: "/favicon.ico",
+        });
       }
       return result;
     }
@@ -57,7 +80,6 @@ export function useSmartNotifications() {
       return updated;
     });
 
-    // Send browser notification if permitted
     if ("Notification" in window && Notification.permission === "granted") {
       new Notification(title, {
         body: message,
@@ -80,18 +102,26 @@ export function useSmartNotifications() {
     localStorage.removeItem("novacalc-notifications");
   }, []);
 
-  // Schedule daily challenge reminder
+  const updateSettings = useCallback((newSettings: Partial<NotificationSettings>) => {
+    setSettings(prev => ({ ...prev, ...newSettings }));
+  }, []);
+
+  // Daily challenge reminder
   useEffect(() => {
+    if (!settings.dailyReminder) return;
+    
     const checkDailyReminder = () => {
       const lastReminder = localStorage.getItem("novacalc-last-reminder");
       const today = new Date().toDateString();
-      const hour = new Date().getHours();
+      const now = new Date();
+      const [hours, minutes] = settings.reminderTime.split(":").map(Number);
+      
+      const reminderPassed = now.getHours() > hours || (now.getHours() === hours && now.getMinutes() >= minutes);
 
-      // Send reminder at 9 AM if not done today
-      if (lastReminder !== today && hour >= 9 && hour < 10) {
+      if (lastReminder !== today && reminderPassed) {
         const streak = localStorage.getItem("novacalc-streak") || "0";
         sendNotification(
-          "Daily Challenge Awaits!",
+          "Daily Challenge Awaits! 🧠",
           `Keep your ${streak}-day streak alive! Complete today's math challenge.`,
           "challenge"
         );
@@ -100,19 +130,51 @@ export function useSmartNotifications() {
     };
 
     checkDailyReminder();
-    const interval = setInterval(checkDailyReminder, 1000 * 60 * 30); // Check every 30 min
+    const interval = setInterval(checkDailyReminder, 1000 * 60 * 5); // Check every 5 min
 
     return () => clearInterval(interval);
-  }, [sendNotification]);
+  }, [sendNotification, settings.dailyReminder, settings.reminderTime]);
+
+  // Random math tips
+  useEffect(() => {
+    if (!settings.mathTips) return;
+    
+    const tips = [
+      "Tip: Use parentheses to control order of operations!",
+      "Tip: Swipe left on history items to delete them quickly!",
+      "Tip: The ELI5 mode explains solutions in simple terms!",
+      "Tip: Use voice input for hands-free calculations!",
+      "Tip: Snap a photo of equations to solve them!",
+      "Tip: Save frequently used calculations to favorites!",
+    ];
+
+    const sendRandomTip = () => {
+      const lastTip = localStorage.getItem("novacalc-last-tip");
+      const now = Date.now();
+      
+      // Send a tip once per day max
+      if (!lastTip || now - parseInt(lastTip) > 24 * 60 * 60 * 1000) {
+        const tip = tips[Math.floor(Math.random() * tips.length)];
+        sendNotification("💡 Math Tip", tip, "tip");
+        localStorage.setItem("novacalc-last-tip", String(now));
+      }
+    };
+
+    // Check after a delay
+    const timeout = setTimeout(sendRandomTip, 60000);
+    return () => clearTimeout(timeout);
+  }, [sendNotification, settings.mathTips]);
 
   return {
     notifications,
     permission,
+    settings,
     unreadCount: notifications.filter(n => !n.read).length,
     requestPermission,
     sendNotification,
     markAsRead,
     clearAll,
+    updateSettings,
   };
 }
 
@@ -122,13 +184,16 @@ interface SmartNotificationsProps {
 
 export function SmartNotifications({ className }: SmartNotificationsProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
   const { 
     notifications, 
     permission, 
+    settings,
     unreadCount, 
     requestPermission, 
     markAsRead, 
-    clearAll 
+    clearAll,
+    updateSettings,
   } = useSmartNotifications();
 
   const getIcon = (type: Notification["type"]) => {
@@ -171,16 +236,22 @@ export function SmartNotifications({ className }: SmartNotificationsProps) {
       {isOpen && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
-          <div className="absolute right-0 top-full mt-2 w-80 glass-panel max-h-96 overflow-auto z-50 animate-fade-in">
-            <div className="sticky top-0 bg-background/90 backdrop-blur p-3 border-b border-border/30 flex items-center justify-between">
+          <div className="absolute right-0 top-full mt-2 w-[calc(100vw-2rem)] sm:w-80 max-w-sm glass-panel max-h-[70vh] overflow-auto z-50 animate-fade-in">
+            <div className="sticky top-0 bg-background/95 backdrop-blur p-3 border-b border-border/30 flex items-center justify-between">
               <h3 className="font-semibold text-sm">Notifications</h3>
               <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setShowSettings(!showSettings)}
+                  className="p-1 hover:bg-secondary rounded text-muted-foreground hover:text-foreground"
+                >
+                  <Settings className="w-4 h-4" />
+                </button>
                 {notifications.length > 0 && (
                   <button
                     onClick={clearAll}
                     className="text-xs text-muted-foreground hover:text-foreground"
                   >
-                    Clear all
+                    Clear
                   </button>
                 )}
                 <button onClick={() => setIsOpen(false)} className="p-1 hover:bg-secondary rounded">
@@ -188,6 +259,55 @@ export function SmartNotifications({ className }: SmartNotificationsProps) {
                 </button>
               </div>
             </div>
+
+            {/* Settings panel */}
+            {showSettings && (
+              <div className="p-3 bg-secondary/30 border-b border-border/30 space-y-3">
+                <p className="text-xs font-medium">Notification Settings</p>
+                
+                <label className="flex items-center justify-between">
+                  <span className="text-xs">Daily Challenge Reminder</span>
+                  <input
+                    type="checkbox"
+                    checked={settings.dailyReminder}
+                    onChange={(e) => updateSettings({ dailyReminder: e.target.checked })}
+                    className="w-4 h-4 rounded accent-primary"
+                  />
+                </label>
+                
+                {settings.dailyReminder && (
+                  <label className="flex items-center justify-between">
+                    <span className="text-xs">Reminder Time</span>
+                    <input
+                      type="time"
+                      value={settings.reminderTime}
+                      onChange={(e) => updateSettings({ reminderTime: e.target.value })}
+                      className="bg-secondary/50 rounded px-2 py-1 text-xs"
+                    />
+                  </label>
+                )}
+                
+                <label className="flex items-center justify-between">
+                  <span className="text-xs">Achievement Alerts</span>
+                  <input
+                    type="checkbox"
+                    checked={settings.achievementAlerts}
+                    onChange={(e) => updateSettings({ achievementAlerts: e.target.checked })}
+                    className="w-4 h-4 rounded accent-primary"
+                  />
+                </label>
+                
+                <label className="flex items-center justify-between">
+                  <span className="text-xs">Math Tips</span>
+                  <input
+                    type="checkbox"
+                    checked={settings.mathTips}
+                    onChange={(e) => updateSettings({ mathTips: e.target.checked })}
+                    className="w-4 h-4 rounded accent-primary"
+                  />
+                </label>
+              </div>
+            )}
 
             {permission !== "granted" && (
               <div className="p-3 bg-primary/10 border-b border-border/30">
@@ -205,6 +325,7 @@ export function SmartNotifications({ className }: SmartNotificationsProps) {
 
             {notifications.length === 0 ? (
               <div className="p-6 text-center text-muted-foreground text-sm">
+                <Bell className="w-8 h-8 mx-auto mb-2 opacity-50" />
                 No notifications yet.
               </div>
             ) : (
@@ -221,7 +342,7 @@ export function SmartNotifications({ className }: SmartNotificationsProps) {
                       )}
                     >
                       <div className="flex items-start gap-3">
-                        <div className={cn("p-2 rounded-lg bg-secondary/50", getColor(n.type))}>
+                        <div className={cn("p-2 rounded-lg bg-secondary/50 flex-shrink-0", getColor(n.type))}>
                           <Icon className="w-4 h-4" />
                         </div>
                         <div className="flex-1 min-w-0">
