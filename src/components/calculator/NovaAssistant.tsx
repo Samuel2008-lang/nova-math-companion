@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { cn } from "@/lib/utils";
-import { Sparkles, Send, HelpCircle, Calculator, Percent, Split, TrendingUp, Scale, ThumbsUp, ThumbsDown } from "lucide-react";
+import { Sparkles, Send, HelpCircle, Calculator, Percent, Split, TrendingUp, Scale, ThumbsUp, ThumbsDown, Mic, MicOff } from "lucide-react";
 import { toast } from "sonner";
 
 interface NovaAssistantProps {
@@ -16,428 +16,310 @@ interface AssistantResult {
 }
 
 // Extensive rule-based pattern matching for natural language math
-const patterns = [
-  // Word problems - people and counting
+const patterns: { regex: RegExp; handler: (m: RegExpMatchArray, eli5: boolean) => { answer: string; formula?: string; steps?: string[] } }[] = [
+  // General counting / word problems with "how many" or "total"
   {
-    regex: /(?:a\s+)?(?:man|woman|person|boy|girl|someone)\s+(?:bought|buys|has|gets|purchases?)\s+(\d+|a|one|two|three|four|five)\s*(\w+)?\s*(?:today|yesterday|now)?\s*(?:and)?\s*(?:bought|buys|gets|purchases?)\s*(\d+|a|one|two|three|four|five)?\s*(?:\2)?\s*(?:more|another|tomorrow|later)?[^?]*(?:how\s+many|total|altogether)/i,
-    handler: (m: RegExpMatchArray, eli5: boolean) => {
-      const wordToNum = (w: string): number => {
-        const map: Record<string, number> = { a: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+    regex: /(?:bought|buys|has|gets|got|purchases?|picks?|takes?|eats?|gives?|receives?|finds?|collects?)\s+(\d+|a|an|one|two|three|four|five|six|seven|eight|nine|ten)\s*(\w+)?.*?(?:and|then|also|later|next|tomorrow|yesterday)\s*(?:bought|buys|has|gets|got|purchases?|picks?|takes?|eats?|gives?|receives?|finds?|collects?)\s*(\d+|a|an|one|two|three|four|five|six|seven|eight|nine|ten)?\s*(?:\w+)?.*?(?:how\s*many|total|altogether|in\s*all)/i,
+    handler: (m, eli5) => {
+      const w2n = (w: string): number => {
+        const map: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
         return map[w?.toLowerCase()] || parseInt(w) || 1;
       };
-      const first = wordToNum(m[1]);
-      const second = wordToNum(m[3] || "1");
-      const total = first + second;
+      const a = w2n(m[1]), b = w2n(m[3] || "1"), t = a + b;
       const item = m[2] || "items";
-      
       return {
-        answer: `${total} ${item}`,
-        formula: `${first} + ${second} = ${total}`,
-        steps: eli5 ? [
-          `Let's count! 🧮`,
-          `First purchase: ${first} ${item}`,
-          `Second purchase: ${second} ${item}`,
-          `Total: ${first} + ${second} = ${total} ${item}! 🎉`
-        ] : [
-          `First amount: ${first}`,
-          `Second amount: ${second}`,
-          `Total: ${first} + ${second} = ${total}`
-        ]
+        answer: `${t} ${item}`,
+        formula: `${a} + ${b} = ${t}`,
+        steps: eli5
+          ? [`Let's count! 🧮`, `First: ${a} ${item}`, `Then: ${b} more ${item}`, `Total: ${a} + ${b} = ${t} ${item}! 🎉`]
+          : [`${a} + ${b} = ${t}`]
+      };
+    }
+  },
+  // Simultaneous equations: ax + by = c and dx + ey = f
+  {
+    regex: /(\d*)x\s*([+\-])\s*(\d*)y\s*=\s*(-?\d+)\s*(?:and|,)\s*(\d*)x\s*([+\-])\s*(\d*)y\s*=\s*(-?\d+)/i,
+    handler: (m, eli5) => {
+      const a1 = parseInt(m[1] || "1"), b1 = (m[2] === '-' ? -1 : 1) * parseInt(m[3] || "1");
+      const c1 = parseInt(m[4]);
+      const a2 = parseInt(m[5] || "1"), b2 = (m[6] === '-' ? -1 : 1) * parseInt(m[7] || "1");
+      const c2 = parseInt(m[8]);
+      const det = a1 * b2 - a2 * b1;
+      if (det === 0) return { answer: "No unique solution (parallel lines or identical)", steps: ["The determinant is 0, so no unique solution exists."] };
+      const x = (c1 * b2 - c2 * b1) / det;
+      const y = (a1 * c2 - a2 * c1) / det;
+      return {
+        answer: `x = ${x}, y = ${y}`,
+        formula: `Using elimination/Cramer's rule`,
+        steps: eli5
+          ? [`We have two equations with two unknowns! 🧩`, `Equation 1: ${a1}x ${b1 >= 0 ? '+' : ''}${b1}y = ${c1}`, `Equation 2: ${a2}x ${b2 >= 0 ? '+' : ''}${b2}y = ${c2}`, `We use Cramer's Rule (a clever shortcut)!`, `Determinant = (${a1})(${b2}) - (${a2})(${b1}) = ${det}`, `x = ((${c1})(${b2}) - (${c2})(${b1})) / ${det} = ${x}`, `y = ((${a1})(${c2}) - (${a2})(${c1})) / ${det} = ${y}`, `Answer: x = ${x}, y = ${y} ✅`]
+          : [`D = ${a1}×${b2} - ${a2}×${b1} = ${det}`, `x = (${c1}×${b2} - ${c2}×${b1}) / ${det} = ${x}`, `y = (${a1}×${c2} - ${a2}×${c1}) / ${det} = ${y}`]
+      };
+    }
+  },
+  // Logarithm: log base b of n
+  {
+    regex: /log\s*(?:base\s*)?(\d+)?\s*(?:of\s*)?(\d+(?:\.\d+)?)/i,
+    handler: (m, eli5) => {
+      const base = parseInt(m[1] || "10");
+      const n = parseFloat(m[2]);
+      const result = Math.log(n) / Math.log(base);
+      return {
+        answer: result.toFixed(6),
+        formula: `log${base}(${n}) = ${result.toFixed(6)}`,
+        steps: eli5
+          ? [`Logarithms answer: "${base} to what power gives ${n}?" 🤔`, `log base ${base} of ${n}`, `= ln(${n}) / ln(${base})`, `= ${Math.log(n).toFixed(4)} / ${Math.log(base).toFixed(4)}`, `= ${result.toFixed(6)} ✅`]
+          : [`log${base}(${n}) = ln(${n})/ln(${base}) = ${result.toFixed(6)}`]
+      };
+    }
+  },
+  // Indices / powers: a^b or a to the power of b
+  {
+    regex: /(\d+(?:\.\d+)?)\s*(?:\^|to\s*the\s*power\s*(?:of)?|raised\s*to)\s*(\d+(?:\.\d+)?)/i,
+    handler: (m, eli5) => {
+      const base = parseFloat(m[1]), exp = parseFloat(m[2]);
+      const result = Math.pow(base, exp);
+      return {
+        answer: String(result),
+        formula: `${base}^${exp} = ${result}`,
+        steps: eli5
+          ? [`Powers mean multiplying a number by itself! 💪`, `${base}^${exp} means multiply ${base} by itself ${exp} times`, `= ${result}`, `That's it! 🎯`]
+          : [`${base}^${exp} = ${result}`]
+      };
+    }
+  },
+  // Square root
+  {
+    regex: /(?:square\s*root|sqrt|√)\s*(?:of\s*)?(\d+(?:\.\d+)?)/i,
+    handler: (m, eli5) => {
+      const n = parseFloat(m[1]);
+      const result = Math.sqrt(n);
+      return {
+        answer: result.toFixed(6),
+        formula: `√${n} = ${result.toFixed(6)}`,
+        steps: eli5
+          ? [`Square root asks: "What number times itself gives ${n}?" 🔢`, `√${n} = ${result.toFixed(6)}`, `Check: ${result.toFixed(3)} × ${result.toFixed(3)} ≈ ${n} ✅`]
+          : [`√${n} = ${result.toFixed(6)}`]
+      };
+    }
+  },
+  // Factorial
+  {
+    regex: /(\d+)\s*(?:factorial|!)/i,
+    handler: (m, eli5) => {
+      const n = parseInt(m[1]);
+      if (n > 20) return { answer: "Too large to compute exactly", steps: ["Factorials grow very fast! Try a smaller number."] };
+      let result = 1;
+      for (let i = 2; i <= n; i++) result *= i;
+      return {
+        answer: String(result),
+        formula: `${n}! = ${result}`,
+        steps: eli5
+          ? [`Factorial means multiply all numbers from 1 to ${n}! 🎲`, `${n}! = ${Array.from({ length: n }, (_, i) => n - i).join(" × ")}`, `= ${result}`, `That's a big number! 🤩`]
+          : [`${n}! = ${result}`]
       };
     }
   },
   // Age problems
   {
-    regex: /(?:if|when)\s+(?:\w+)\s+is\s+(\d+)\s*(?:years?\s*old)?\s*(?:and|,)?\s*(?:\w+)\s+is\s+(\d+)\s*(?:years?\s*old)?[^?]*(?:how\s+old|age|difference|older|younger)/i,
-    handler: (m: RegExpMatchArray, eli5: boolean) => {
-      const age1 = parseInt(m[1]);
-      const age2 = parseInt(m[2]);
-      const diff = Math.abs(age1 - age2);
-      const older = age1 > age2 ? "first person" : "second person";
-      
+    regex: /(?:if|when)\s+\w+\s+is\s+(\d+)\s*(?:years?\s*old)?\s*(?:and|,)?\s*\w+\s+is\s+(\d+)\s*(?:years?\s*old)?[^?]*(?:how\s+old|age|difference|older|younger)/i,
+    handler: (m, eli5) => {
+      const a1 = parseInt(m[1]), a2 = parseInt(m[2]);
+      const diff = Math.abs(a1 - a2);
       return {
-        answer: `Difference: ${diff} years. The ${older} is older.`,
-        formula: `|${age1} - ${age2}| = ${diff}`,
-        steps: eli5 ? [
-          `Let's find the age difference! 👶👴`,
-          `First person: ${age1} years old`,
-          `Second person: ${age2} years old`,
-          `Difference: ${age1} - ${age2} = ${diff} years`,
-          `The ${older} is older by ${diff} years!`
-        ] : [
-          `Age 1: ${age1}`,
-          `Age 2: ${age2}`,
-          `Difference: |${age1} - ${age2}| = ${diff}`
-        ]
+        answer: `Difference: ${diff} years`,
+        formula: `|${a1} - ${a2}| = ${diff}`,
+        steps: eli5 ? [`Ages: ${a1} and ${a2}`, `Difference: ${diff} years`] : [`|${a1} - ${a2}| = ${diff}`]
       };
     }
   },
   // Division word problems
   {
-    regex: /(\d+)\s*(?:apples?|oranges?|candies?|cookies?|items?|things?|books?|pencils?|dollars?|pieces?)\s*(?:are|were|is)?\s*(?:shared|divided|split|distributed)\s*(?:equally|evenly)?\s*(?:among|between|by)\s*(\d+)\s*(?:people|children|kids|students?|friends?|groups?)?/i,
-    handler: (m: RegExpMatchArray, eli5: boolean) => {
-      const total = parseInt(m[1]);
-      const people = parseInt(m[2]);
-      const each = total / people;
-      const remainder = total % people;
-      
+    regex: /(\d+)\s*(?:\w+)\s*(?:are|were|is)?\s*(?:shared|divided|split|distributed)\s*(?:equally|evenly)?\s*(?:among|between|by)\s*(\d+)/i,
+    handler: (m, eli5) => {
+      const total = parseInt(m[1]), people = parseInt(m[2]);
+      const each = total / people, rem = total % people;
       return {
-        answer: remainder === 0 ? `${each} each` : `${Math.floor(each)} each with ${remainder} remaining`,
+        answer: rem === 0 ? `${each} each` : `${Math.floor(each)} each with ${rem} remaining`,
         formula: `${total} ÷ ${people} = ${each}`,
-        steps: eli5 ? [
-          `Time to share fairly! 🍪`,
-          `Total items: ${total}`,
-          `Number of people: ${people}`,
-          `${total} ÷ ${people} = ${each}`,
-          remainder === 0 
-            ? `Each person gets exactly ${each}! Fair and square! ✨` 
-            : `Each person gets ${Math.floor(each)}, with ${remainder} left over!`
-        ] : [
-          `Total: ${total}`,
-          `Number of groups: ${people}`,
-          `Each gets: ${total} ÷ ${people} = ${each}`
-        ]
+        steps: eli5 ? [`Share ${total} among ${people}`, `${total} ÷ ${people} = ${each}`, rem ? `Remainder: ${rem}` : `Everyone gets exactly ${each}! ✨`] : [`${total} ÷ ${people} = ${each}`]
       };
     }
   },
-  // Percentage of a number
+  // Percentage of
   {
     regex: /what\s*is\s*(\d+(?:\.\d+)?)\s*%\s*(?:of)\s*(\d+(?:\.\d+)?)/i,
-    handler: (m: RegExpMatchArray, eli5: boolean) => {
-      const pct = parseFloat(m[1]);
-      const val = parseFloat(m[2]);
+    handler: (m, eli5) => {
+      const pct = parseFloat(m[1]), val = parseFloat(m[2]);
       const result = (pct / 100) * val;
       return {
         answer: result.toFixed(2),
         formula: `${pct}% × ${val} = ${result.toFixed(2)}`,
-        steps: eli5 ? [
-          `Let's find ${pct}% of ${val}! 🔢`,
-          `Percent means "out of 100"`,
-          `So ${pct}% = ${pct}/100 = ${pct / 100}`,
-          `Now multiply: ${pct / 100} × ${val} = ${result.toFixed(2)}`,
-          `Answer: ${result.toFixed(2)}! 🎯`
-        ] : [
-          `Convert percentage to decimal: ${pct}% = ${pct / 100}`,
-          `Multiply: ${pct / 100} × ${val} = ${result.toFixed(2)}`
-        ]
+        steps: eli5 ? [`${pct}% means ${pct}/100 = ${pct / 100}`, `${pct / 100} × ${val} = ${result.toFixed(2)} 🎯`] : [`${pct / 100} × ${val} = ${result.toFixed(2)}`]
       };
     }
   },
   // Percentage off/discount
   {
     regex: /(\d+(?:\.\d+)?)\s*%\s*(?:off|discount)\s*(?:of|on)?\s*(\d+(?:\.\d+)?)/i,
-    handler: (m: RegExpMatchArray, eli5: boolean) => {
-      const pct = parseFloat(m[1]);
-      const val = parseFloat(m[2]);
-      const discount = (pct / 100) * val;
-      const finalPrice = val - discount;
+    handler: (m, eli5) => {
+      const pct = parseFloat(m[1]), val = parseFloat(m[2]);
+      const discount = (pct / 100) * val, final_ = val - discount;
       return {
-        answer: `Discount: ${discount.toFixed(2)}, Final: ${finalPrice.toFixed(2)}`,
-        formula: `${val} - (${pct}% × ${val}) = ${finalPrice.toFixed(2)}`,
-        steps: eli5 ? [
-          `Let's calculate the discount! 🏷️`,
-          `Original price: ${val}`,
-          `Discount: ${pct}% of ${val}`,
-          `= ${pct}/100 × ${val} = ${discount.toFixed(2)} off!`,
-          `Final price: ${val} - ${discount.toFixed(2)} = ${finalPrice.toFixed(2)}`,
-          `You save ${discount.toFixed(2)}! 💰`
-        ] : [
-          `Original: ${val}`,
-          `Discount: ${pct}% = ${discount.toFixed(2)}`,
-          `Final: ${val} - ${discount.toFixed(2)} = ${finalPrice.toFixed(2)}`
-        ]
+        answer: `Discount: ${discount.toFixed(2)}, Final: ${final_.toFixed(2)}`,
+        formula: `${val} - ${pct}% = ${final_.toFixed(2)}`,
+        steps: eli5 ? [`Original: ${val}`, `Discount: ${pct}% = ${discount.toFixed(2)}`, `Final: ${final_.toFixed(2)} 💰`] : [`${val} - ${discount.toFixed(2)} = ${final_.toFixed(2)}`]
       };
     }
   },
-  // Splitting money/items
+  // Split money
   {
-    regex: /(?:split|divide)\s*(\d+(?:\.\d+)?)\s*(?:between|among|by)\s*(\d+)\s*(?:people|parts|ways)?/i,
-    handler: (m: RegExpMatchArray, eli5: boolean) => {
-      const total = parseFloat(m[1]);
-      const parts = parseInt(m[2]);
+    regex: /(?:split|divide)\s*(\d+(?:\.\d+)?)\s*(?:between|among|by)\s*(\d+)/i,
+    handler: (m, eli5) => {
+      const total = parseFloat(m[1]), parts = parseInt(m[2]);
       const result = total / parts;
       return {
         answer: result.toFixed(2),
         formula: `${total} ÷ ${parts} = ${result.toFixed(2)}`,
-        steps: eli5 ? [
-          `Let's share ${total} among ${parts} people! 👥`,
-          `We divide equally: ${total} ÷ ${parts}`,
-          `Each person gets: ${result.toFixed(2)}`,
-          `Everyone gets the same fair share! ⚖️`
-        ] : [
-          `Total amount: ${total}`,
-          `Number of parts: ${parts}`,
-          `Each part: ${total} ÷ ${parts} = ${result.toFixed(2)}`
-        ]
+        steps: eli5 ? [`${total} shared among ${parts}`, `Each gets: ${result.toFixed(2)} ⚖️`] : [`${total} / ${parts} = ${result.toFixed(2)}`]
       };
     }
   },
-  // Profit calculation
+  // Profit
   {
     regex: /profit\s*(?:if|when)?\s*cost\s*(?:price)?\s*(?:is)?\s*(\d+(?:\.\d+)?)\s*(?:and)?\s*sell(?:ing)?\s*(?:price)?\s*(?:is)?\s*(\d+(?:\.\d+)?)/i,
-    handler: (m: RegExpMatchArray, eli5: boolean) => {
-      const cost = parseFloat(m[1]);
-      const sell = parseFloat(m[2]);
-      const profit = sell - cost;
-      const profitPct = ((profit / cost) * 100).toFixed(2);
+    handler: (m, eli5) => {
+      const cost = parseFloat(m[1]), sell = parseFloat(m[2]);
+      const profit = sell - cost, pct = ((profit / cost) * 100).toFixed(2);
       return {
-        answer: `Profit: ${profit.toFixed(2)} (${profitPct}%)`,
-        formula: `Profit = Selling Price - Cost Price`,
-        steps: eli5 ? [
-          `Let's calculate your profit! 💵`,
-          `You bought it for: ${cost}`,
-          `You sold it for: ${sell}`,
-          `Profit = Selling Price - Cost Price`,
-          `= ${sell} - ${cost} = ${profit.toFixed(2)}`,
-          profit > 0 ? `Great! You made ${profit.toFixed(2)}! 🎉` : `Oops, you lost ${Math.abs(profit).toFixed(2)}! 😢`
-        ] : [
-          `Cost Price (CP): ${cost}`,
-          `Selling Price (SP): ${sell}`,
-          `Profit = SP - CP = ${sell} - ${cost} = ${profit.toFixed(2)}`,
-          `Profit % = (Profit / CP) × 100 = ${profitPct}%`
-        ]
+        answer: `Profit: ${profit.toFixed(2)} (${pct}%)`,
+        formula: `SP - CP = ${profit.toFixed(2)}`,
+        steps: eli5 ? [`Bought for: ${cost}`, `Sold for: ${sell}`, `Profit: ${sell} - ${cost} = ${profit.toFixed(2)}`, profit > 0 ? `Made ${profit.toFixed(2)}! 🎉` : `Lost ${Math.abs(profit).toFixed(2)} 😢`] : [`Profit = ${sell} - ${cost} = ${profit.toFixed(2)} (${pct}%)`]
       };
     }
   },
-  // Loss calculation
-  {
-    regex: /loss\s*(?:if|when)?\s*cost\s*(?:price)?\s*(?:is)?\s*(\d+(?:\.\d+)?)\s*(?:and)?\s*sell(?:ing)?\s*(?:price)?\s*(?:is)?\s*(\d+(?:\.\d+)?)/i,
-    handler: (m: RegExpMatchArray, eli5: boolean) => {
-      const cost = parseFloat(m[1]);
-      const sell = parseFloat(m[2]);
-      const loss = cost - sell;
-      const lossPct = ((loss / cost) * 100).toFixed(2);
-      return {
-        answer: `Loss: ${loss.toFixed(2)} (${lossPct}%)`,
-        formula: `Loss = Cost Price - Selling Price`,
-        steps: eli5 ? [
-          `Let's see the loss... 📉`,
-          `You bought it for: ${cost}`,
-          `You sold it for only: ${sell}`,
-          `Loss = Cost Price - Selling Price`,
-          `= ${cost} - ${sell} = ${loss.toFixed(2)}`,
-          `You lost ${loss.toFixed(2)} (${lossPct}% of what you paid) 😢`
-        ] : [
-          `Cost Price (CP): ${cost}`,
-          `Selling Price (SP): ${sell}`,
-          `Loss = CP - SP = ${cost} - ${sell} = ${loss.toFixed(2)}`,
-          `Loss % = (Loss / CP) × 100 = ${lossPct}%`
-        ]
-      };
-    }
-  },
-  // Tip calculation
+  // Tip
   {
     regex: /tip\s*(?:of)?\s*(\d+(?:\.\d+)?)\s*%?\s*(?:on|for)\s*(\d+(?:\.\d+)?)/i,
-    handler: (m: RegExpMatchArray, eli5: boolean) => {
-      const tipPct = parseFloat(m[1]);
-      const bill = parseFloat(m[2]);
-      const tip = (tipPct / 100) * bill;
-      const total = bill + tip;
+    handler: (m, eli5) => {
+      const pct = parseFloat(m[1]), bill = parseFloat(m[2]);
+      const tip = (pct / 100) * bill, total = bill + tip;
       return {
         answer: `Tip: ${tip.toFixed(2)}, Total: ${total.toFixed(2)}`,
-        formula: `Tip = Bill × Tip% / 100`,
-        steps: eli5 ? [
-          `Let's calculate the tip! 🍽️`,
-          `Your bill is: ${bill}`,
-          `Tip percentage: ${tipPct}%`,
-          `Tip = ${bill} × ${tipPct}% = ${tip.toFixed(2)}`,
-          `Total to pay: ${bill} + ${tip.toFixed(2)} = ${total.toFixed(2)}`,
-          `Be a great tipper! 💝`
-        ] : [
-          `Bill amount: ${bill}`,
-          `Tip percentage: ${tipPct}%`,
-          `Tip = ${bill} × ${tipPct / 100} = ${tip.toFixed(2)}`,
-          `Total = ${bill} + ${tip.toFixed(2)} = ${total.toFixed(2)}`
-        ]
+        formula: `${bill} × ${pct}% = ${tip.toFixed(2)}`,
+        steps: eli5 ? [`Bill: ${bill}`, `Tip (${pct}%): ${tip.toFixed(2)}`, `Total: ${total.toFixed(2)} 🍽️`] : [`Tip = ${tip.toFixed(2)}, Total = ${total.toFixed(2)}`]
       };
     }
   },
-  // BMI calculation
+  // BMI
   {
-    regex: /bmi\s*(?:for)?\s*(\d+(?:\.\d+)?)\s*(?:kg|kilos?)?\s*(?:and)?\s*(\d+(?:\.\d+)?)\s*(?:m|meters?|cm)?/i,
-    handler: (m: RegExpMatchArray, eli5: boolean) => {
-      const weight = parseFloat(m[1]);
-      let height = parseFloat(m[2]);
-      if (height > 3) height = height / 100;
-      const bmi = weight / (height * height);
-      let category = "";
-      let emoji = "";
-      if (bmi < 18.5) { category = "Underweight"; emoji = "🍃"; }
-      else if (bmi < 25) { category = "Normal weight"; emoji = "💪"; }
-      else if (bmi < 30) { category = "Overweight"; emoji = "⚖️"; }
-      else { category = "Obese"; emoji = "🏥"; }
-      
+    regex: /bmi\s*(?:for)?\s*(\d+(?:\.\d+)?)\s*(?:kg)?\s*(?:and)?\s*(\d+(?:\.\d+)?)\s*(?:cm|m)?/i,
+    handler: (m, eli5) => {
+      const w = parseFloat(m[1]);
+      let h = parseFloat(m[2]);
+      if (h > 3) h /= 100;
+      const bmi = w / (h * h);
+      const cat = bmi < 18.5 ? "Underweight" : bmi < 25 ? "Normal" : bmi < 30 ? "Overweight" : "Obese";
       return {
-        answer: `BMI: ${bmi.toFixed(1)} (${category})`,
-        formula: `BMI = weight(kg) / height(m)²`,
-        steps: eli5 ? [
-          `Let's check your BMI! ${emoji}`,
-          `Your weight: ${weight} kg`,
-          `Your height: ${height} m`,
-          `BMI = weight ÷ (height × height)`,
-          `= ${weight} ÷ (${height} × ${height})`,
-          `= ${weight} ÷ ${(height * height).toFixed(4)} = ${bmi.toFixed(1)}`,
-          `Category: ${category} ${emoji}`
-        ] : [
-          `Weight: ${weight} kg`,
-          `Height: ${height} m`,
-          `BMI = ${weight} / ${height}² = ${bmi.toFixed(1)}`,
-          `Category: ${category}`
-        ]
+        answer: `BMI: ${bmi.toFixed(1)} (${cat})`,
+        formula: `BMI = ${w} / ${h}² = ${bmi.toFixed(1)}`,
+        steps: eli5 ? [`Weight: ${w}kg, Height: ${h}m`, `BMI = ${w} ÷ (${h} × ${h}) = ${bmi.toFixed(1)}`, `Category: ${cat}`] : [`BMI = ${bmi.toFixed(1)} (${cat})`]
       };
     }
   },
   // Simple interest
   {
-    regex: /(?:simple\s*)?interest\s*(?:on|for)?\s*(\d+(?:\.\d+)?)\s*(?:at|@)\s*(\d+(?:\.\d+)?)\s*%?\s*(?:for)?\s*(\d+)\s*(?:years?|yrs?)?/i,
-    handler: (m: RegExpMatchArray, eli5: boolean) => {
-      const principal = parseFloat(m[1]);
-      const rate = parseFloat(m[2]);
-      const time = parseInt(m[3]);
-      const interest = (principal * rate * time) / 100;
-      const total = principal + interest;
-      
+    regex: /(?:simple\s*)?interest\s*(?:on|for)?\s*(\d+(?:\.\d+)?)\s*(?:at|@)\s*(\d+(?:\.\d+)?)\s*%?\s*(?:for)?\s*(\d+)/i,
+    handler: (m, eli5) => {
+      const p = parseFloat(m[1]), r = parseFloat(m[2]), t = parseInt(m[3]);
+      const i = (p * r * t) / 100, total = p + i;
       return {
-        answer: `Interest: ${interest.toFixed(2)}, Total: ${total.toFixed(2)}`,
-        formula: `I = P × R × T / 100`,
-        steps: eli5 ? [
-          `Let's calculate simple interest! 🏦`,
-          `Principal (money you put in): ${principal}`,
-          `Rate: ${rate}% per year`,
-          `Time: ${time} years`,
-          `Interest = Principal × Rate × Time ÷ 100`,
-          `= ${principal} × ${rate} × ${time} ÷ 100`,
-          `= ${interest.toFixed(2)}`,
-          `After ${time} years, you'll have: ${total.toFixed(2)}! 💰`
-        ] : [
-          `Principal: ${principal}`,
-          `Rate: ${rate}%`,
-          `Time: ${time} years`,
-          `Simple Interest = (${principal} × ${rate} × ${time}) / 100 = ${interest.toFixed(2)}`,
-          `Total Amount = ${total.toFixed(2)}`
-        ]
+        answer: `Interest: ${i.toFixed(2)}, Total: ${total.toFixed(2)}`,
+        formula: `I = PRT/100`,
+        steps: eli5 ? [`Principal: ${p}, Rate: ${r}%, Time: ${t} years`, `Interest = ${p} × ${r} × ${t} ÷ 100 = ${i.toFixed(2)}`, `Total: ${total.toFixed(2)} 💰`] : [`I = (${p}×${r}×${t})/100 = ${i.toFixed(2)}`]
       };
     }
   },
-  // Average calculation
+  // Average
   {
     regex: /average\s*(?:of)?\s*([\d,\s]+(?:and\s*\d+)?)/i,
-    handler: (m: RegExpMatchArray, eli5: boolean) => {
-      const numbers = m[1].match(/\d+/g)?.map(n => parseFloat(n)) || [];
-      if (numbers.length === 0) return { answer: "No numbers found", formula: "", steps: [] };
-      
-      const sum = numbers.reduce((a, b) => a + b, 0);
-      const avg = sum / numbers.length;
-      
+    handler: (m, eli5) => {
+      const nums = m[1].match(/\d+/g)?.map(Number) || [];
+      if (!nums.length) return { answer: "No numbers found" };
+      const sum = nums.reduce((a, b) => a + b, 0), avg = sum / nums.length;
       return {
         answer: avg.toFixed(2),
-        formula: `Average = Sum / Count`,
-        steps: eli5 ? [
-          `Let's find the average! 📊`,
-          `Numbers: ${numbers.join(", ")}`,
-          `Step 1: Add them all up: ${numbers.join(" + ")} = ${sum}`,
-          `Step 2: Count how many: ${numbers.length} numbers`,
-          `Step 3: Divide: ${sum} ÷ ${numbers.length} = ${avg.toFixed(2)}`,
-          `The average is ${avg.toFixed(2)}! 🎯`
-        ] : [
-          `Numbers: ${numbers.join(", ")}`,
-          `Sum: ${sum}`,
-          `Count: ${numbers.length}`,
-          `Average: ${sum} / ${numbers.length} = ${avg.toFixed(2)}`
-        ]
+        formula: `(${nums.join(" + ")}) / ${nums.length} = ${avg.toFixed(2)}`,
+        steps: eli5 ? [`Numbers: ${nums.join(", ")}`, `Sum: ${sum}`, `Count: ${nums.length}`, `Average: ${avg.toFixed(2)} 📊`] : [`Average = ${sum}/${nums.length} = ${avg.toFixed(2)}`]
       };
     }
   },
   // Unit conversion
   {
     regex: /(?:convert|how\s*many)\s*(\d+(?:\.\d+)?)\s*(km|miles?|m|ft|feet|cm|inches?|in)\s*(?:to|in)\s*(km|miles?|m|ft|feet|cm|inches?|in)/i,
-    handler: (m: RegExpMatchArray, eli5: boolean) => {
-      const value = parseFloat(m[1]);
-      const from = m[2].toLowerCase().replace(/s$/, '');
-      const to = m[3].toLowerCase().replace(/s$/, '');
-      
-      const toMeters: Record<string, number> = {
-        km: 1000, mile: 1609.34, m: 1, ft: 0.3048, feet: 0.3048, cm: 0.01, inch: 0.0254, in: 0.0254
-      };
-      
-      const meters = value * (toMeters[from] || 1);
-      const result = meters / (toMeters[to] || 1);
-      
+    handler: (m, eli5) => {
+      const val = parseFloat(m[1]), from = m[2].toLowerCase().replace(/s$/, ''), to = m[3].toLowerCase().replace(/s$/, '');
+      const toM: Record<string, number> = { km: 1000, mile: 1609.34, m: 1, ft: 0.3048, feet: 0.3048, cm: 0.01, inch: 0.0254, in: 0.0254 };
+      const meters = val * (toM[from] || 1), result = meters / (toM[to] || 1);
       return {
-        answer: `${value} ${from} = ${result.toFixed(4)} ${to}`,
+        answer: `${val} ${from} = ${result.toFixed(4)} ${to}`,
         formula: `Convert via meters`,
-        steps: eli5 ? [
-          `Let's convert measurements! 📏`,
-          `Start with: ${value} ${from}`,
-          `First, convert to meters: ${meters.toFixed(4)} m`,
-          `Then convert to ${to}: ${result.toFixed(4)}`,
-          `So ${value} ${from} = ${result.toFixed(4)} ${to}! ✨`
-        ] : [
-          `${value} ${from} → ${meters.toFixed(4)} meters`,
-          `${meters.toFixed(4)} meters → ${result.toFixed(4)} ${to}`
-        ]
+        steps: eli5 ? [`${val} ${from} → ${result.toFixed(4)} ${to} ✨`] : [`${val} ${from} = ${result.toFixed(4)} ${to}`]
       };
     }
   },
-  // Basic arithmetic with words
-  {
-    regex: /(\d+(?:\.\d+)?)\s*([+\-×÷*/^xX])\s*(\d+(?:\.\d+)?)/,
-    handler: (m: RegExpMatchArray, eli5: boolean) => {
-      const a = parseFloat(m[1]);
-      let op = m[2];
-      const b = parseFloat(m[3]);
-      let result: number;
-      let opName: string;
-      let opSymbol: string;
-      
-      if (op.toLowerCase() === 'x') op = '×';
-      
-      switch (op) {
-        case '+': result = a + b; opName = 'Adding'; opSymbol = '+'; break;
-        case '-': result = a - b; opName = 'Subtracting'; opSymbol = '-'; break;
-        case '×': case '*': result = a * b; opName = 'Multiplying'; opSymbol = '×'; break;
-        case '÷': case '/': result = a / b; opName = 'Dividing'; opSymbol = '÷'; break;
-        case '^': result = Math.pow(a, b); opName = 'Power'; opSymbol = '^'; break;
-        default: result = 0; opName = ''; opSymbol = '';
-      }
-      
-      return {
-        answer: String(result),
-        formula: `${a} ${opSymbol} ${b} = ${result}`,
-        steps: eli5 ? [
-          `Let's do some math! 🧮`,
-          `${opName}: ${a} ${opSymbol} ${b}`,
-          `The answer is: ${result}! ✅`
-        ] : [
-          `Calculate: ${a} ${opSymbol} ${b} = ${result}`
-        ]
-      };
-    }
-  },
-  // Algebraic expressions (variable with coefficient)
+  // Algebraic: ax + bx
   {
     regex: /(\d+)x\s*([+\-])\s*(\d+)x/i,
-    handler: (m: RegExpMatchArray, eli5: boolean) => {
-      const a = parseInt(m[1]);
-      const op = m[2];
-      const b = parseInt(m[3]);
+    handler: (m, eli5) => {
+      const a = parseInt(m[1]), op = m[2], b = parseInt(m[3]);
       const result = op === '+' ? a + b : a - b;
-      
       return {
         answer: `${result}x`,
         formula: `${a}x ${op} ${b}x = ${result}x`,
-        steps: eli5 ? [
-          `We're combining like terms! 📝`,
-          `${a}x means ${a} groups of x`,
-          `${b}x means ${b} groups of x`,
-          `${a}x ${op} ${b}x = ${result}x`,
-          `Answer: ${result}x (${result} groups of x)! ✨`
-        ] : [
-          `Combine like terms:`,
-          `${a}x ${op} ${b}x = (${a} ${op} ${b})x = ${result}x`
-        ]
+        steps: eli5 ? [`Combine like terms: ${a}x ${op} ${b}x = ${result}x ✨`] : [`${a}x ${op} ${b}x = ${result}x`]
       };
+    }
+  },
+  // Basic arithmetic
+  {
+    regex: /(\d+(?:\.\d+)?)\s*([+\-×÷*/^xX])\s*(\d+(?:\.\d+)?)/,
+    handler: (m, eli5) => {
+      const a = parseFloat(m[1]);
+      let op = m[2];
+      const b = parseFloat(m[3]);
+      if (op.toLowerCase() === 'x') op = '×';
+      let result: number, opName: string, sym: string;
+      switch (op) {
+        case '+': result = a + b; opName = 'Adding'; sym = '+'; break;
+        case '-': result = a - b; opName = 'Subtracting'; sym = '-'; break;
+        case '×': case '*': result = a * b; opName = 'Multiplying'; sym = '×'; break;
+        case '÷': case '/': result = a / b; opName = 'Dividing'; sym = '÷'; break;
+        case '^': result = Math.pow(a, b); opName = 'Power'; sym = '^'; break;
+        default: result = 0; opName = ''; sym = '';
+      }
+      return {
+        answer: String(result),
+        formula: `${a} ${sym} ${b} = ${result}`,
+        steps: eli5 ? [`${opName}: ${a} ${sym} ${b} = ${result} ✅`] : [`${a} ${sym} ${b} = ${result}`]
+      };
+    }
+  },
+  // Catch-all math expression evaluator
+  {
+    regex: /^[\d\s+\-*/().^]+$/,
+    handler: (m, eli5) => {
+      try {
+        const expr = m[0].replace(/\^/g, '**');
+        const result = new Function(`return (${expr})`)();
+        return {
+          answer: String(result),
+          formula: `${m[0]} = ${result}`,
+          steps: eli5 ? [`Calculating: ${m[0]} = ${result} ✅`] : [`${m[0]} = ${result}`]
+        };
+      } catch {
+        return { answer: "Could not evaluate expression" };
+      }
     }
   }
 ];
@@ -446,9 +328,9 @@ const suggestions = [
   { icon: Percent, text: "What is 20% of 150?", category: "percentage" },
   { icon: Split, text: "Split 1200 between 4 people", category: "split" },
   { icon: TrendingUp, text: "Profit if cost 500 sell 750", category: "business" },
-  { icon: Calculator, text: "Tip 15% on 85", category: "tip" },
-  { icon: Scale, text: "BMI for 70kg and 175cm", category: "health" },
   { icon: Calculator, text: "5x + 2x", category: "algebra" },
+  { icon: Scale, text: "log base 2 of 64", category: "logarithm" },
+  { icon: Calculator, text: "2x + 3y = 8 and x - y = 1", category: "simultaneous" },
 ];
 
 export function NovaAssistant({ className, eli5Mode = false }: NovaAssistantProps) {
@@ -456,71 +338,90 @@ export function NovaAssistant({ className, eli5Mode = false }: NovaAssistantProp
   const [result, setResult] = useState<AssistantResult | null>(null);
   const [showHelp, setShowHelp] = useState(false);
   const [feedback, setFeedback] = useState<"up" | "down" | null>(null);
+  const [isListening, setIsListening] = useState(false);
 
-  const processQuery = (input: string) => {
-    const lowerInput = input.toLowerCase().trim();
-    
+  const processQuery = useCallback((input: string) => {
+    const trimmed = input.trim();
+    if (!trimmed) return;
+
     for (const pattern of patterns) {
-      const match = lowerInput.match(pattern.regex);
+      const match = trimmed.match(pattern.regex);
       if (match) {
         const processed = pattern.handler(match, eli5Mode);
-        setResult({
-          query: input,
-          answer: processed.answer,
-          steps: processed.steps,
-          formula: processed.formula
-        });
+        setResult({ query: input, answer: processed.answer, steps: processed.steps, formula: processed.formula });
         setFeedback(null);
         return;
       }
     }
-    
-    // If no pattern matches, provide helpful guidance
+
+    // Try evaluating as a math expression
+    try {
+      const cleaned = trimmed.replace(/×/g, '*').replace(/÷/g, '/').replace(/\^/g, '**');
+      if (/^[\d\s+\-*/().]+$/.test(cleaned)) {
+        const res = new Function(`return (${cleaned})`)();
+        if (typeof res === 'number' && isFinite(res)) {
+          setResult({ query: input, answer: String(res), formula: `${trimmed} = ${res}`, steps: eli5Mode ? [`Calculating: ${trimmed} = ${res} ✅`] : [`${trimmed} = ${res}`] });
+          setFeedback(null);
+          return;
+        }
+      }
+    } catch { /* not a math expression */ }
+
     setResult({
       query: input,
-      answer: "I'll help you solve that! Try phrasing it like:\n\n• 'What is 20% of 150?'\n• 'Split 1000 between 5 people'\n• 'Profit if cost 100 sell 150'\n• 'A man bought 2 cars today and buys 3 cars tomorrow, how many total?'\n• '5x + 2x' (combining like terms)\n• 'Average of 10, 20, 30'\n• 'Simple interest on 1000 at 5% for 2 years'",
+      answer: "I'll help you solve that! Try phrasing it like:\n\n• 'What is 20% of 150?'\n• 'Split 1000 between 5 people'\n• 'Profit if cost 100 sell 150'\n• '5x + 2x' (combining like terms)\n• 'log base 2 of 64'\n• '2x + 3y = 8 and x - y = 1' (simultaneous)\n• '5 to the power of 3'\n• 'square root of 144'\n• '5 factorial'\n• 'Average of 10, 20, 30'",
       steps: undefined,
       formula: undefined
     });
     setFeedback(null);
-  };
+  }, [eli5Mode]);
 
   const handleSubmit = () => {
-    if (query.trim()) {
-      processQuery(query);
-    }
+    if (query.trim()) processQuery(query);
   };
+
+  const startVoiceInput = useCallback(() => {
+    if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+      toast.error("Voice input not supported in this browser");
+      return;
+    }
+
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    const recognition = new SpeechRecognition();
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    recognition.lang = 'en-US';
+
+    recognition.onstart = () => setIsListening(true);
+    recognition.onend = () => setIsListening(false);
+    recognition.onerror = () => { setIsListening(false); toast.error("Voice input failed"); };
+
+    recognition.onresult = (event: any) => {
+      const transcript = event.results[0][0].transcript;
+      setQuery(transcript);
+      processQuery(transcript);
+    };
+
+    recognition.start();
+  }, [processQuery]);
 
   const handleFeedback = (type: "up" | "down") => {
     setFeedback(type);
-    toast.success(type === "up" ? "Thanks for the feedback! 👍" : "Thanks! We'll work on improving this.");
-    
-    // Save feedback to localStorage for future improvements
-    const feedbackData = JSON.parse(localStorage.getItem("novacalc-feedback") || "[]");
-    feedbackData.push({
-      query: result?.query,
-      answer: result?.answer,
-      feedback: type,
-      timestamp: Date.now()
-    });
-    localStorage.setItem("novacalc-feedback", JSON.stringify(feedbackData.slice(-100)));
+    toast.success(type === "up" ? "Thanks! 👍" : "Thanks! We'll improve this.");
+    const data = JSON.parse(localStorage.getItem("novacalc-feedback") || "[]");
+    data.push({ query: result?.query, answer: result?.answer, feedback: type, timestamp: Date.now() });
+    localStorage.setItem("novacalc-feedback", JSON.stringify(data.slice(-100)));
   };
 
   return (
     <div className={cn("space-y-4", className)}>
-      {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Sparkles className="w-5 h-5 text-primary" />
           <span className="font-semibold">Nova Math Assistant</span>
-          {eli5Mode && (
-            <span className="px-2 py-0.5 rounded-full text-xs bg-primary/20 text-primary">ELI5</span>
-          )}
+          {eli5Mode && <span className="px-2 py-0.5 rounded-full text-xs bg-primary/20 text-primary">ELI5</span>}
         </div>
-        <button
-          onClick={() => setShowHelp(!showHelp)}
-          className="p-2 rounded-lg hover:bg-secondary/50 text-muted-foreground"
-        >
+        <button onClick={() => setShowHelp(!showHelp)} className="p-2 rounded-lg hover:bg-secondary/50 text-muted-foreground">
           <HelpCircle className="w-4 h-4" />
         </button>
       </div>
@@ -528,23 +429,23 @@ export function NovaAssistant({ className, eli5Mode = false }: NovaAssistantProp
       {showHelp && (
         <div className="p-3 bg-secondary/30 rounded-lg text-sm text-muted-foreground space-y-2">
           <p className="font-medium text-foreground">What I can help with:</p>
-          <ul className="space-y-1 list-disc list-inside">
-            <li>Percentages: "What is 20% of 500?"</li>
-            <li>Splitting: "Split 1200 between 4 people"</li>
-            <li>Word problems: "A man bought 2 cars today and 3 tomorrow, total?"</li>
-            <li>Profit/Loss: "Profit if cost 100 sell 150"</li>
-            <li>Tips: "Tip 15% on 85"</li>
-            <li>BMI: "BMI for 70kg and 175cm"</li>
-            <li>Interest: "Interest on 1000 at 5% for 2 years"</li>
-            <li>Averages: "Average of 10, 20, 30"</li>
-            <li>Algebra: "5x + 2x"</li>
-            <li>Unit conversions: "Convert 5 km to miles"</li>
-            <li>Basic math: "25 × 4" or "144 ÷ 12"</li>
+          <ul className="space-y-1 list-disc list-inside text-xs">
+            <li>Percentages, discounts, tips</li>
+            <li>Word problems (buying, sharing, counting)</li>
+            <li>Profit/Loss calculations</li>
+            <li>Simultaneous equations (2x + 3y = 8 and x - y = 1)</li>
+            <li>Logarithms (log base 2 of 64)</li>
+            <li>Powers & indices (5 to the power of 3)</li>
+            <li>Square roots, factorials</li>
+            <li>BMI, interest, averages</li>
+            <li>Unit conversions</li>
+            <li>Algebra (5x + 2x)</li>
+            <li>Any arithmetic expression</li>
           </ul>
         </div>
       )}
 
-      {/* Input */}
+      {/* Input with mic */}
       <div className="flex gap-2">
         <input
           type="text"
@@ -554,6 +455,16 @@ export function NovaAssistant({ className, eli5Mode = false }: NovaAssistantProp
           placeholder="Ask me anything... e.g., What is 15% of 200?"
           className="flex-1 bg-secondary/50 border-0 rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary focus:outline-none"
         />
+        <button
+          onClick={startVoiceInput}
+          className={cn(
+            "px-3 py-3 rounded-lg transition-colors",
+            isListening ? "bg-red-500 text-white animate-pulse" : "bg-secondary/50 hover:bg-secondary text-muted-foreground hover:text-foreground"
+          )}
+          title="Voice input"
+        >
+          {isListening ? <Mic className="w-5 h-5" /> : <MicOff className="w-5 h-5" />}
+        </button>
         <button
           onClick={handleSubmit}
           className="px-4 py-3 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground transition-colors"
@@ -582,17 +493,10 @@ export function NovaAssistant({ className, eli5Mode = false }: NovaAssistantProp
       {result && (
         <div className="glass-panel p-4 space-y-3 animate-fade-in">
           <p className="text-xs text-muted-foreground">You asked: {result.query}</p>
-          
-          <div className="text-2xl font-mono font-bold text-primary whitespace-pre-line">
-            {result.answer}
-          </div>
-          
+          <div className="text-2xl font-mono font-bold text-primary whitespace-pre-line">{result.answer}</div>
           {result.formula && (
-            <div className="text-sm bg-secondary/30 px-3 py-2 rounded-lg font-mono">
-              {result.formula}
-            </div>
+            <div className="text-sm bg-secondary/30 px-3 py-2 rounded-lg font-mono">{result.formula}</div>
           )}
-          
           {result.steps && (
             <div className="space-y-2 pt-2 border-t border-border/30">
               <p className="text-xs font-medium text-muted-foreground">
@@ -606,34 +510,16 @@ export function NovaAssistant({ className, eli5Mode = false }: NovaAssistantProp
               ))}
             </div>
           )}
-
-          {/* Feedback */}
           <div className="flex items-center justify-between pt-2 border-t border-border/30">
-            <button
-              onClick={() => { setResult(null); setQuery(""); }}
-              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-            >
+            <button onClick={() => { setResult(null); setQuery(""); }} className="text-sm text-muted-foreground hover:text-foreground">
               Ask another question →
             </button>
-            
             <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground">Was this helpful?</span>
-              <button
-                onClick={() => handleFeedback("up")}
-                className={cn(
-                  "p-1.5 rounded-lg transition-colors",
-                  feedback === "up" ? "bg-green-500/20 text-green-500" : "hover:bg-secondary/50 text-muted-foreground"
-                )}
-              >
+              <span className="text-xs text-muted-foreground">Helpful?</span>
+              <button onClick={() => handleFeedback("up")} className={cn("p-1.5 rounded-lg transition-colors", feedback === "up" ? "bg-green-500/20 text-green-500" : "hover:bg-secondary/50 text-muted-foreground")}>
                 <ThumbsUp className="w-4 h-4" />
               </button>
-              <button
-                onClick={() => handleFeedback("down")}
-                className={cn(
-                  "p-1.5 rounded-lg transition-colors",
-                  feedback === "down" ? "bg-red-500/20 text-red-500" : "hover:bg-secondary/50 text-muted-foreground"
-                )}
-              >
+              <button onClick={() => handleFeedback("down")} className={cn("p-1.5 rounded-lg transition-colors", feedback === "down" ? "bg-red-500/20 text-red-500" : "hover:bg-secondary/50 text-muted-foreground")}>
                 <ThumbsDown className="w-4 h-4" />
               </button>
             </div>

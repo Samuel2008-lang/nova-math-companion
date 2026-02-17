@@ -36,11 +36,8 @@ export function useSmartNotifications() {
     if ("Notification" in window) {
       setPermission(Notification.permission);
     }
-
     const saved = localStorage.getItem("novacalc-notifications");
-    if (saved) {
-      setNotifications(JSON.parse(saved));
-    }
+    if (saved) setNotifications(JSON.parse(saved));
   }, []);
 
   useEffect(() => {
@@ -54,7 +51,7 @@ export function useSmartNotifications() {
         await reg.showNotification(title, { body, icon: "/favicon.ico" });
       }
     } catch {
-      // silently fail if SW not available
+      // silently fail
     }
   }, []);
 
@@ -87,6 +84,7 @@ export function useSmartNotifications() {
       return updated;
     });
 
+    // Only send native notification if permission was granted
     if ("Notification" in window && Notification.permission === "granted") {
       showNativeNotification(title, message);
     }
@@ -109,16 +107,15 @@ export function useSmartNotifications() {
     setSettings(prev => ({ ...prev, ...newSettings }));
   }, []);
 
-  // Daily challenge reminder
+  // Daily challenge reminder - ONLY if user granted permission
   useEffect(() => {
-    if (!settings.dailyReminder) return;
+    if (!settings.dailyReminder || permission !== "granted") return;
     
     const checkDailyReminder = () => {
       const lastReminder = localStorage.getItem("novacalc-last-reminder");
       const today = new Date().toDateString();
       const now = new Date();
       const [hours, minutes] = settings.reminderTime.split(":").map(Number);
-      
       const reminderPassed = now.getHours() > hours || (now.getHours() === hours && now.getMinutes() >= minutes);
 
       if (lastReminder !== today && reminderPassed) {
@@ -133,29 +130,24 @@ export function useSmartNotifications() {
     };
 
     checkDailyReminder();
-    const interval = setInterval(checkDailyReminder, 1000 * 60 * 5); // Check every 5 min
-
+    const interval = setInterval(checkDailyReminder, 1000 * 60 * 5);
     return () => clearInterval(interval);
-  }, [sendNotification, settings.dailyReminder, settings.reminderTime]);
+  }, [sendNotification, settings.dailyReminder, settings.reminderTime, permission]);
 
-  // Random math tips
+  // Random math tips - ONLY if user granted permission
   useEffect(() => {
-    if (!settings.mathTips) return;
+    if (!settings.mathTips || permission !== "granted") return;
     
     const tips = [
       "Tip: Use parentheses to control order of operations!",
-      "Tip: Swipe left on history items to delete them quickly!",
       "Tip: The ELI5 mode explains solutions in simple terms!",
       "Tip: Use voice input for hands-free calculations!",
-      "Tip: Snap a photo of equations to solve them!",
       "Tip: Save frequently used calculations to favorites!",
     ];
 
     const sendRandomTip = () => {
       const lastTip = localStorage.getItem("novacalc-last-tip");
       const now = Date.now();
-      
-      // Send a tip once per day max
       if (!lastTip || now - parseInt(lastTip) > 24 * 60 * 60 * 1000) {
         const tip = tips[Math.floor(Math.random() * tips.length)];
         sendNotification("💡 Math Tip", tip, "tip");
@@ -163,10 +155,9 @@ export function useSmartNotifications() {
       }
     };
 
-    // Check after a delay
-    const timeout = setTimeout(sendRandomTip, 60000);
+    const timeout = setTimeout(sendRandomTip, 120000); // 2 min delay
     return () => clearTimeout(timeout);
-  }, [sendNotification, settings.mathTips]);
+  }, [sendNotification, settings.mathTips, permission]);
 
   return {
     notifications,
@@ -239,7 +230,7 @@ export function SmartNotifications({ className }: SmartNotificationsProps) {
       {isOpen && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
-          <div className="absolute right-0 top-full mt-2 w-[calc(100vw-2rem)] sm:w-80 max-w-sm glass-panel max-h-[70vh] overflow-auto z-50 animate-fade-in">
+          <div className="fixed inset-x-3 top-16 bottom-16 sm:absolute sm:inset-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80 sm:max-w-sm sm:max-h-[70vh] glass-panel overflow-auto z-50 animate-fade-in rounded-xl">
             <div className="sticky top-0 bg-background/95 backdrop-blur p-3 border-b border-border/30 flex items-center justify-between">
               <h3 className="font-semibold text-sm">Notifications</h3>
               <div className="flex items-center gap-2">
@@ -263,51 +254,26 @@ export function SmartNotifications({ className }: SmartNotificationsProps) {
               </div>
             </div>
 
-            {/* Settings panel */}
             {showSettings && (
               <div className="p-3 bg-secondary/30 border-b border-border/30 space-y-3">
                 <p className="text-xs font-medium">Notification Settings</p>
-                
                 <label className="flex items-center justify-between">
                   <span className="text-xs">Daily Challenge Reminder</span>
-                  <input
-                    type="checkbox"
-                    checked={settings.dailyReminder}
-                    onChange={(e) => updateSettings({ dailyReminder: e.target.checked })}
-                    className="w-4 h-4 rounded accent-primary"
-                  />
+                  <input type="checkbox" checked={settings.dailyReminder} onChange={(e) => updateSettings({ dailyReminder: e.target.checked })} className="w-4 h-4 rounded accent-primary" />
                 </label>
-                
                 {settings.dailyReminder && (
                   <label className="flex items-center justify-between">
                     <span className="text-xs">Reminder Time</span>
-                    <input
-                      type="time"
-                      value={settings.reminderTime}
-                      onChange={(e) => updateSettings({ reminderTime: e.target.value })}
-                      className="bg-secondary/50 rounded px-2 py-1 text-xs"
-                    />
+                    <input type="time" value={settings.reminderTime} onChange={(e) => updateSettings({ reminderTime: e.target.value })} className="bg-secondary/50 rounded px-2 py-1 text-xs" />
                   </label>
                 )}
-                
                 <label className="flex items-center justify-between">
                   <span className="text-xs">Achievement Alerts</span>
-                  <input
-                    type="checkbox"
-                    checked={settings.achievementAlerts}
-                    onChange={(e) => updateSettings({ achievementAlerts: e.target.checked })}
-                    className="w-4 h-4 rounded accent-primary"
-                  />
+                  <input type="checkbox" checked={settings.achievementAlerts} onChange={(e) => updateSettings({ achievementAlerts: e.target.checked })} className="w-4 h-4 rounded accent-primary" />
                 </label>
-                
                 <label className="flex items-center justify-between">
                   <span className="text-xs">Math Tips</span>
-                  <input
-                    type="checkbox"
-                    checked={settings.mathTips}
-                    onChange={(e) => updateSettings({ mathTips: e.target.checked })}
-                    className="w-4 h-4 rounded accent-primary"
-                  />
+                  <input type="checkbox" checked={settings.mathTips} onChange={(e) => updateSettings({ mathTips: e.target.checked })} className="w-4 h-4 rounded accent-primary" />
                 </label>
               </div>
             )}
