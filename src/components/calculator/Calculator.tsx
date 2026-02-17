@@ -19,9 +19,11 @@ import { ExportShare } from "./ExportShare";
 import { MistakeDetector } from "./MistakeDetector";
 import { SplashScreen } from "./SplashScreen";
 import { SmartNotifications } from "./SmartNotifications";
+import { FeedbackDialog } from "./FeedbackDialog";
+import { AdBanner } from "./AdBanner";
 import { useCalculator } from "@/hooks/useCalculator";
 import { cn } from "@/lib/utils";
-import { History, X, Volume2 } from "lucide-react";
+import { History, Volume2 } from "lucide-react";
 
 export function Calculator() {
   const [mode, setMode] = useState<CalculatorMode>("basic");
@@ -33,32 +35,17 @@ export function Calculator() {
   });
   const speak = useSpeakResult();
 
-  // Save ELI5 preference
   useEffect(() => {
     localStorage.setItem("novacalc-eli5", String(eli5Mode));
   }, [eli5Mode]);
 
   const {
-    display,
-    expression,
-    memory,
-    history,
-    steps,
-    inputNumber,
-    inputOperator,
-    inputFunction,
-    performEquals,
-    clear,
-    backspace,
-    handleMemory,
-    selectHistoryItem,
-    deleteHistoryItem,
-    toggleHistoryFavorite,
-    clearHistory,
-    setDisplayValue,
+    display, expression, memory, history, steps,
+    inputNumber, inputOperator, inputFunction, performEquals,
+    clear, backspace, handleMemory, selectHistoryItem,
+    deleteHistoryItem, toggleHistoryFavorite, clearHistory, setDisplayValue,
   } = useCalculator();
 
-  // Handle voice input
   const handleVoiceInput = useCallback((result: string, expressionText?: string) => {
     clear();
     setDisplayValue(result, expressionText || "");
@@ -94,12 +81,10 @@ export function Calculator() {
   }, [mode, inputNumber, inputOperator, performEquals, backspace, clear]);
 
   const showCalculator = mode === "basic" || mode === "scientific";
+  const showBannerAd = mode === "basic" || mode === "scientific" || mode === "converter" || mode === "challenge";
 
-  // Get current mode's calculation for sharing
   const getCurrentCalculation = useCallback(() => {
-    if (showCalculator) {
-      return { expression, result: display };
-    }
+    if (showCalculator) return { expression, result: display };
     return { expression: "", result: "" };
   }, [showCalculator, expression, display]);
 
@@ -107,14 +92,13 @@ export function Calculator() {
     return <SplashScreen onComplete={() => setShowSplash(false)} />;
   }
 
-  // Full-screen history view
   if (showHistory && window.innerWidth < 1024) {
     return (
-      <HistoryPanel 
-        history={history} 
-        onSelect={(item) => { selectHistoryItem(item); setShowHistory(false); }} 
-        onDelete={deleteHistoryItem} 
-        onToggleFavorite={toggleHistoryFavorite} 
+      <HistoryPanel
+        history={history}
+        onSelect={(item) => { selectHistoryItem(item); setShowHistory(false); }}
+        onDelete={deleteHistoryItem}
+        onToggleFavorite={toggleHistoryFavorite}
         onClearAll={clearHistory}
         onClose={() => setShowHistory(false)}
         fullScreen={true}
@@ -146,12 +130,8 @@ export function Calculator() {
                 ELI5
               </button>
               <SmartNotifications />
-              <ExportShare 
-                history={history} 
-                currentExpression={currentCalc.expression} 
-                currentResult={currentCalc.result}
-                mode={mode}
-              />
+              <ExportShare history={history} currentExpression={currentCalc.expression} currentResult={currentCalc.result} mode={mode} />
+              <FeedbackDialog />
               <ThemePicker />
               <button
                 onClick={() => setShowHistory(!showHistory)}
@@ -207,6 +187,9 @@ export function Calculator() {
               <StepByStep steps={steps} />
             </div>
           )}
+
+          {/* Banner ad at bottom for allowed modes */}
+          {showBannerAd && <AdBanner type="banner" className="flex-shrink-0" />}
         </div>
 
         <div className="hidden lg:block w-80 flex-shrink-0">
