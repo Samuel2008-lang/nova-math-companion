@@ -47,22 +47,29 @@ export function useSmartNotifications() {
     localStorage.setItem("novacalc-notification-settings", JSON.stringify(settings));
   }, [settings]);
 
+  const showNativeNotification = useCallback(async (title: string, body: string) => {
+    try {
+      const reg = await navigator.serviceWorker?.getRegistration();
+      if (reg) {
+        await reg.showNotification(title, { body, icon: "/favicon.ico" });
+      }
+    } catch {
+      // silently fail if SW not available
+    }
+  }, []);
+
   const requestPermission = useCallback(async () => {
     if ("Notification" in window) {
       const result = await Notification.requestPermission();
       setPermission(result);
       if (result === "granted") {
         toast.success("Notifications enabled!");
-        // Send a test notification
-        new Notification("NovaCalc", {
-          body: "You'll now receive reminders and achievement notifications!",
-          icon: "/favicon.ico",
-        });
+        showNativeNotification("NovaCalc", "You'll now receive reminders and achievement notifications!");
       }
       return result;
     }
     return "denied" as NotificationPermission;
-  }, []);
+  }, [showNativeNotification]);
 
   const sendNotification = useCallback((title: string, message: string, type: Notification["type"] = "tip") => {
     const notification: Notification = {
@@ -81,13 +88,9 @@ export function useSmartNotifications() {
     });
 
     if ("Notification" in window && Notification.permission === "granted") {
-      new Notification(title, {
-        body: message,
-        icon: "/favicon.ico",
-        badge: "/favicon.ico",
-      });
+      showNativeNotification(title, message);
     }
-  }, []);
+  }, [showNativeNotification]);
 
   const markAsRead = useCallback((id: string) => {
     setNotifications(prev => {
