@@ -18,12 +18,24 @@ export function FeedbackDialog({ className }: FeedbackDialogProps) {
 
     try {
       const mailtoLink = `mailto:hopeegbon28@gmail.com?subject=${encodeURIComponent("NovaCalc Feedback")}&body=${encodeURIComponent(message)}`;
-      window.open(mailtoLink, "_blank");
-      toast.success("Opening email client to send feedback!");
+      // Use location.href for better compatibility in iframes/PWAs
+      const link = document.createElement("a");
+      link.href = mailtoLink;
+      link.target = "_self";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      toast.success("Opening email client!");
       setMessage("");
       setIsOpen(false);
     } catch {
-      toast.error("Failed to open email client");
+      // Fallback: copy feedback to clipboard
+      try {
+        await navigator.clipboard.writeText(`NovaCalc Feedback:\n${message}`);
+        toast.success("Feedback copied! Email hopeegbon28@gmail.com to send it.");
+      } catch {
+        toast.error("Could not open email. Please email hopeegbon28@gmail.com directly.");
+      }
     } finally {
       setSending(false);
     }
