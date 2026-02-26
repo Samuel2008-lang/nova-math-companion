@@ -56,16 +56,26 @@ export function useSmartNotifications() {
   }, []);
 
   const requestPermission = useCallback(async () => {
-    if ("Notification" in window) {
-      const result = await Notification.requestPermission();
-      setPermission(result);
-      if (result === "granted") {
-        toast.success("Notifications enabled!");
-        showNativeNotification("NovaCalc", "You'll now receive reminders and achievement notifications!");
+    try {
+      if ("Notification" in window) {
+        const result = await Notification.requestPermission();
+        setPermission(result);
+        if (result === "granted") {
+          toast.success("Notifications enabled!");
+          showNativeNotification("NovaCalc", "You'll now receive reminders and achievement notifications!");
+        } else if (result === "denied") {
+          toast.error("Notifications blocked. Check browser settings.");
+        }
+        return result;
       }
-      return result;
+      // Fallback for environments where Notification API is not available
+      toast.info("Notifications are not supported in this browser.");
+      return "denied" as NotificationPermission;
+    } catch (err) {
+      console.error("Notification permission error:", err);
+      toast.error("Could not request notification permission. Try from the browser directly.");
+      return "denied" as NotificationPermission;
     }
-    return "denied" as NotificationPermission;
   }, [showNativeNotification]);
 
   const sendNotification = useCallback((title: string, message: string, type: Notification["type"] = "tip") => {

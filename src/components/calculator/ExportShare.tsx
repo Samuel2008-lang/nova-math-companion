@@ -8,7 +8,6 @@ interface ExportShareProps {
   history: HistoryItem[];
   currentExpression?: string;
   currentResult?: string;
-  graphRef?: React.RefObject<HTMLDivElement>;
   mode?: string;
   className?: string;
 }
@@ -23,20 +22,19 @@ export function ExportShare({
   const [isOpen, setIsOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const getDisplayData = useCallback(() => {
-    const expr = currentExpression || (history.length > 0 ? history[0].expression : "");
-    const res = currentResult || (history.length > 0 ? history[0].result : "0");
-    return { expression: expr, result: res };
-  }, [currentExpression, currentResult, history]);
+  // Get exactly what's displayed on screen
+  const getScreenData = useCallback(() => {
+    return {
+      expression: currentExpression || "",
+      result: currentResult || "0",
+    };
+  }, [currentExpression, currentResult]);
 
-  const formatCalculation = () => {
-    const { expression, result } = getDisplayData();
+  // Format as clean text matching screen exactly - no extra text
+  const formatScreenText = () => {
+    const { expression, result } = getScreenData();
     if (expression) return `${expression} = ${result}`;
     return result !== "0" ? result : "";
-  };
-
-  const formatHistoryText = () => {
-    return history.slice(0, 20).map(h => `${h.expression} = ${h.result}`).join("\n");
   };
 
   const copyToClipboard = async (text: string) => {
@@ -65,7 +63,7 @@ export function ExportShare({
   };
 
   const renderCalcImage = (width: number, height: number): HTMLCanvasElement => {
-    const { expression, result } = getDisplayData();
+    const { expression, result } = getScreenData();
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
@@ -78,67 +76,63 @@ export function ExportShare({
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, width, height);
 
+    // Border
+    ctx.strokeStyle = "rgba(255,255,255,0.1)";
+    ctx.lineWidth = 2;
+    ctx.roundRect(10, 10, width - 20, height - 20, 16);
+    ctx.stroke();
+
     // Header
-    ctx.fillStyle = "#888";
-    ctx.font = "bold 18px sans-serif";
+    ctx.fillStyle = "#f97316";
+    ctx.font = "bold 20px sans-serif";
     ctx.textAlign = "center";
     ctx.fillText("NovaCalc", width / 2, 50);
 
-    ctx.fillStyle = "#666";
-    ctx.font = "14px sans-serif";
-    ctx.fillText(`${mode.charAt(0).toUpperCase() + mode.slice(1)} Mode`, width / 2, 75);
+    // Display area background
+    ctx.fillStyle = "rgba(255,255,255,0.05)";
+    ctx.beginPath();
+    ctx.roundRect(30, 70, width - 60, 160, 12);
+    ctx.fill();
 
-    // Expression
-    const exprText = expression || "No expression";
-    ctx.fillStyle = "#f97316";
-    ctx.font = "24px monospace";
-    ctx.fillText(exprText.length > 35 ? exprText.slice(0, 35) + "..." : exprText, width / 2, 160);
-
-    // Result
-    const resText = `= ${result || "0"}`;
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 44px monospace";
-    ctx.fillText(resText.length > 18 ? resText.slice(0, 18) + "..." : resText, width / 2, 240);
-
-    // History preview
-    if (history.length > 0) {
-      ctx.fillStyle = "#555";
-      ctx.font = "12px sans-serif";
-      ctx.fillText("Recent History:", width / 2, 290);
-      ctx.fillStyle = "#777";
-      ctx.font = "11px monospace";
-      history.slice(0, 3).forEach((h, i) => {
-        const line = `${h.expression} = ${h.result}`;
-        ctx.fillText(line.length > 50 ? line.slice(0, 50) + "..." : line, width / 2, 310 + i * 18);
-      });
+    // Expression - exactly as shown on screen
+    if (expression) {
+      ctx.fillStyle = "#999";
+      ctx.font = "18px monospace";
+      ctx.textAlign = "right";
+      const exprText = expression.length > 40 ? expression.slice(0, 40) + "..." : expression;
+      ctx.fillText(exprText, width - 50, 120);
     }
+
+    // Result - exactly as shown on screen
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 48px monospace";
+    ctx.textAlign = "right";
+    const resText = result || "0";
+    ctx.fillText(resText.length > 15 ? resText.slice(0, 15) + "..." : resText, width - 50, 200);
 
     // Footer
     ctx.fillStyle = "#555";
     ctx.font = "12px sans-serif";
-    ctx.fillText(new Date().toLocaleString(), width / 2, height - 40);
-    ctx.fillStyle = "#444";
-    ctx.font = "11px sans-serif";
-    ctx.fillText("Powered by NovaCalc", width / 2, height - 20);
+    ctx.textAlign = "center";
+    ctx.fillText(new Date().toLocaleString(), width / 2, height - 20);
 
     return canvas;
   };
 
   const shareCalculation = async () => {
-    const text = formatCalculation();
+    const text = formatScreenText();
     if (!text) {
-      toast.error("No calculation to share. Perform a calculation first!");
+      toast.error("No calculation to share");
       return;
     }
 
     if (navigator.share) {
       try {
-        // Try sharing as image first
-        const canvas = renderCalcImage(600, 400);
+        const canvas = renderCalcImage(600, 300);
         const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/png"));
         if (blob) {
           const file = new File([blob], "novacalc.png", { type: "image/png" });
-          await navigator.share({ title: "NovaCalc", text: `NovaCalc: ${text}`, files: [file] });
+          await navigator.share({ title: "NovaCalc", text, files: [file] });
           toast.success("Shared!");
           setIsOpen(false);
           return;
@@ -147,7 +141,7 @@ export function ExportShare({
         // Fall back to text share
       }
       try {
-        await navigator.share({ title: "NovaCalc", text: `NovaCalc Result:\n${text}` });
+        await navigator.share({ title: "NovaCalc", text });
         toast.success("Shared!");
       } catch {
         await copyToClipboard(text);
@@ -159,45 +153,44 @@ export function ExportShare({
   };
 
   const exportAsText = () => {
-    const { expression, result } = getDisplayData();
-    const historyText = formatHistoryText();
+    const { expression, result } = getScreenData();
+    const lines: string[] = [];
     
-    const content = [
-      "NovaCalc Calculation Export",
-      "============================",
-      `Exported: ${new Date().toLocaleString()}`,
-      `Mode: ${mode}`,
-      "",
-      expression ? `Expression: ${expression}` : "",
-      `Result: ${result}`,
-      "",
-      historyText ? `Recent History:\n${historyText}` : "No history yet",
-      "",
-      "Generated by NovaCalc"
-    ].filter(Boolean).join("\n");
+    if (expression) lines.push(expression);
+    lines.push(`= ${result}`);
     
-    downloadFile(content, `novacalc-${Date.now()}.txt`, "text/plain");
+    if (history.length > 0) {
+      lines.push("");
+      lines.push("History:");
+      history.slice(0, 20).forEach(h => {
+        lines.push(`${h.expression} = ${h.result}`);
+      });
+    }
+
+    downloadFile(lines.join("\n"), `novacalc-${Date.now()}.txt`, "text/plain");
     toast.success("Exported as text file!");
     setIsOpen(false);
   };
 
   const exportAsCSV = () => {
-    const { expression, result } = getDisplayData();
-    const headers = "Expression,Result,Date\n";
-    const currentRow = expression
-      ? `"${expression}","${result}","${new Date().toLocaleString()}"\n`
-      : "";
-    const rows = history.map(h => 
-      `"${h.expression}","${h.result}","${new Date(h.timestamp).toLocaleString()}"`
-    ).join("\n");
+    const { expression, result } = getScreenData();
+    const headers = "Timestamp,Input Expression,Calculation Type,Result\n";
     
-    downloadFile(headers + currentRow + rows, `novacalc-history-${Date.now()}.csv`, "text/csv");
+    const rows: string[] = [];
+    if (expression) {
+      rows.push(`"${new Date().toLocaleString()}","${expression}","${mode}","${result}"`);
+    }
+    history.forEach(h => {
+      rows.push(`"${new Date(h.timestamp).toLocaleString()}","${h.expression}","${mode}","${h.result}"`);
+    });
+    
+    downloadFile(headers + rows.join("\n"), `novacalc-history-${Date.now()}.csv`, "text/csv");
     toast.success("Exported as CSV!");
     setIsOpen(false);
   };
 
   const exportAsImage = () => {
-    const canvas = renderCalcImage(600, 400);
+    const canvas = renderCalcImage(600, 300);
     canvas.toBlob((blob) => {
       if (blob) {
         const url = URL.createObjectURL(blob);
@@ -215,14 +208,14 @@ export function ExportShare({
   };
 
   const exportAsPDF = () => {
-    const { expression, result } = getDisplayData();
+    const { expression, result } = getScreenData();
     const historyHTML = history.slice(0, 20).map(h => 
       `<div class="history-item">${h.expression} = ${h.result}</div>`
     ).join("");
 
     const printWindow = window.open("", "_blank");
     if (printWindow) {
-      printWindow.document.write(`<!DOCTYPE html><html><head><title>NovaCalc Export</title><style>body{font-family:monospace,sans-serif;padding:40px;max-width:800px;margin:0 auto}h1{color:#f97316}.calc{font-size:24px;padding:20px;background:#f5f5f5;border-radius:8px;margin:20px 0}.result{font-size:36px;font-weight:bold}.history-item{padding:10px;border-bottom:1px solid #eee}.footer{margin-top:40px;color:#888;font-size:12px;text-align:center}</style></head><body><h1>NovaCalc</h1><p>Exported: ${new Date().toLocaleString()}</p>${expression ? `<div class="calc"><div>${expression}</div><div class="result">= ${result}</div></div>` : ""}${history.length > 0 ? `<h3>History</h3>${historyHTML}` : ""}<div class="footer">Generated by NovaCalc</div></body></html>`);
+      printWindow.document.write(`<!DOCTYPE html><html><head><title>NovaCalc Export</title><style>body{font-family:monospace,sans-serif;padding:40px;max-width:800px;margin:0 auto}h1{color:#f97316}.calc{font-size:24px;padding:20px;background:#f5f5f5;border-radius:8px;margin:20px 0}.result{font-size:36px;font-weight:bold}.history-item{padding:8px 0;border-bottom:1px solid #eee;font-size:14px}</style></head><body><h1>NovaCalc</h1>${expression ? `<div class="calc"><div>${expression}</div><div class="result">= ${result}</div></div>` : ""}${history.length > 0 ? `<h3>History</h3>${historyHTML}` : ""}</body></html>`);
       printWindow.document.close();
       setTimeout(() => printWindow.print(), 500);
     }
@@ -263,7 +256,7 @@ export function ExportShare({
               <div><p className="text-sm font-medium">Share</p><p className="text-xs text-muted-foreground">Share current calculation</p></div>
             </button>
             
-            <button onClick={() => { copyToClipboard(formatCalculation()); setIsOpen(false); }} className="w-full flex items-center gap-3 p-2 rounded-lg hover:bg-secondary/50 transition-colors text-left">
+            <button onClick={() => { copyToClipboard(formatScreenText()); setIsOpen(false); }} className="w-full flex items-center gap-3 p-2 rounded-lg hover:bg-secondary/50 transition-colors text-left">
               {copied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4 text-primary" />}
               <div><p className="text-sm font-medium">Copy</p><p className="text-xs text-muted-foreground">Copy to clipboard</p></div>
             </button>

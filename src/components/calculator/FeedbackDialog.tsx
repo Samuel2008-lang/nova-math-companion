@@ -54,7 +54,7 @@ export function FeedbackDialog({ className }: FeedbackDialogProps) {
       {isOpen && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
-          <div className="absolute right-0 bottom-full mb-2 w-[calc(100vw-2rem)] sm:w-80 max-w-sm glass-panel p-4 z-50 animate-fade-in space-y-3">
+          <div className="fixed inset-x-3 bottom-20 sm:absolute sm:inset-auto sm:right-0 sm:bottom-full sm:mb-2 w-auto sm:w-80 max-w-sm glass-panel p-4 z-50 animate-fade-in space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="font-semibold text-sm">Send Feedback</h3>
               <button onClick={() => setIsOpen(false)} className="p-1 hover:bg-secondary rounded">
