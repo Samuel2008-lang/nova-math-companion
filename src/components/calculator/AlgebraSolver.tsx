@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { Calculator, Sparkles, ThumbsUp, ThumbsDown, Share2, TrendingUp } from "lucide-react";
+import { Calculator, Sparkles, ThumbsUp, ThumbsDown, Share2, TrendingUp, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 interface Step {
@@ -33,6 +33,7 @@ export function AlgebraSolver({ className }: AlgebraSolverProps) {
   const [eli5Mode, setEli5Mode] = useState(true);
   const [feedback, setFeedback] = useState<"up" | "down" | null>(null);
   const [solutions, setSolutions] = useState<number[]>([]);
+  const [isSolving, setIsSolving] = useState(false);
 
   const expandBrackets = (eq: string): string => {
     // Handle 2(3x - 1) pattern
@@ -433,29 +434,37 @@ export function AlgebraSolver({ className }: AlgebraSolverProps) {
       return;
     }
 
-    const parsed = parseEquation(equation);
+    setIsSolving(true);
 
-    if (!parsed) {
-      setError("Invalid format. Try: 2x + 4 = 10 or x^2 - 5x + 6 = 0");
-      return;
-    }
+    // Brief delay so loading state is visible
+    setTimeout(() => {
+      const parsed = parseEquation(equation);
 
-    let result;
-    
-    if (parsed.type === "squared-binomial" && parsed.originalMatch) {
-      result = solveSquaredBinomial(parsed.originalMatch);
-    } else if (parsed.type === "linear") {
-      result = solveLinear(parsed.left, parsed.right);
-    } else if (parsed.type === "quadratic") {
-      result = solveQuadratic(parsed.left, parsed.right);
-    } else {
-      setError("Could not solve this equation type");
-      return;
-    }
-    
-    setSteps(result.steps);
-    setSolution(result.solution);
-    setSolutions(result.solutions || []);
+      if (!parsed) {
+        setError("Invalid format. Try: 2x + 4 = 10 or x^2 - 5x + 6 = 0");
+        setIsSolving(false);
+        return;
+      }
+
+      let result;
+      
+      if (parsed.type === "squared-binomial" && parsed.originalMatch) {
+        result = solveSquaredBinomial(parsed.originalMatch);
+      } else if (parsed.type === "linear") {
+        result = solveLinear(parsed.left, parsed.right);
+      } else if (parsed.type === "quadratic") {
+        result = solveQuadratic(parsed.left, parsed.right);
+      } else {
+        setError("Could not solve this equation type");
+        setIsSolving(false);
+        return;
+      }
+      
+      setSteps(result.steps);
+      setSolution(result.solution);
+      setSolutions(result.solutions || []);
+      setIsSolving(false);
+    }, 400);
   };
 
   const handleFeedback = (type: "up" | "down") => {
@@ -506,10 +515,11 @@ export function AlgebraSolver({ className }: AlgebraSolverProps) {
         />
         <button
           onClick={solve}
-          className="w-full px-4 py-2.5 sm:py-3 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-medium transition-colors flex items-center justify-center gap-2"
+          disabled={isSolving}
+          className="w-full px-4 py-2.5 sm:py-3 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-medium transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
         >
-          <Calculator className="w-4 h-4 sm:w-5 sm:h-5" />
-          <span>Solve</span>
+          {isSolving ? <Loader2 className="w-4 h-4 sm:w-5 sm:h-5 animate-spin" /> : <Calculator className="w-4 h-4 sm:w-5 sm:h-5" />}
+          <span>{isSolving ? "Solving..." : "Solve"}</span>
         </button>
       </div>
 
