@@ -1,6 +1,6 @@
 import { useState, useCallback } from "react";
 import { cn } from "@/lib/utils";
-import { Sparkles, Send, HelpCircle, Calculator, Percent, Split, TrendingUp, Scale, ThumbsUp, ThumbsDown, Mic, MicOff } from "lucide-react";
+import { Sparkles, Send, HelpCircle, Calculator, Percent, Split, TrendingUp, Scale, ThumbsUp, ThumbsDown, Mic, MicOff, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 interface NovaAssistantProps {
@@ -437,6 +437,7 @@ export function NovaAssistant({ className, eli5Mode = false }: NovaAssistantProp
   const [showHelp, setShowHelp] = useState(false);
   const [feedback, setFeedback] = useState<"up" | "down" | null>(null);
   const [isListening, setIsListening] = useState(false);
+  const [isCalculating, setIsCalculating] = useState(false);
 
   const processQuery = useCallback((input: string) => {
     const trimmed = input.trim();
@@ -472,7 +473,14 @@ export function NovaAssistant({ className, eli5Mode = false }: NovaAssistantProp
   }, [eli5Mode]);
 
   const handleSubmit = () => {
-    if (query.trim()) processQuery(query);
+    if (query.trim()) {
+      setIsCalculating(true);
+      // Brief delay so spinner shows for complex calculations
+      setTimeout(() => {
+        processQuery(query);
+        setIsCalculating(false);
+      }, 300);
+    }
   };
 
   const startVoiceInput = useCallback(() => {
@@ -557,8 +565,8 @@ export function NovaAssistant({ className, eli5Mode = false }: NovaAssistantProp
         >
           {isListening ? <Mic className="w-5 h-5" /> : <MicOff className="w-5 h-5" />}
         </button>
-        <button onClick={handleSubmit} className="px-4 py-3 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground transition-colors">
-          <Send className="w-5 h-5" />
+        <button onClick={handleSubmit} disabled={isCalculating} className="px-4 py-3 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground transition-colors disabled:opacity-50">
+          {isCalculating ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
         </button>
       </div>
 
