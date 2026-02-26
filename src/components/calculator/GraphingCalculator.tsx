@@ -88,155 +88,36 @@ export function GraphingCalculator({ className }: GraphingCalculatorProps) {
     return points;
   }, [equation, xMin, xMax, evaluateEquation]);
 
-  const getExplanation = () => {
+  const toggleExplanation = () => {
+    if (explanation) {
+      setExplanation(null);
+      return;
+    }
     const eq = equation.toLowerCase().trim();
     let desc = "";
 
     if (eq.includes("x^2") || eq.includes("x**2")) {
-      desc = `📊 QUADRATIC FUNCTION (Parabola)
-
-• Shape: U-shaped curve (parabola)
-• Vertex: The lowest/highest point of the curve
-• When coefficient is positive → opens upward (minimum)
-• When coefficient is negative → opens downward (maximum)
-• Symmetry: Always symmetric around its vertex
-• Example: y = x² has vertex at (0, 0)
-
-🔢 How to find the vertex:
-For y = ax² + bx + c, vertex x = -b/(2a)`;
+      desc = `📊 QUADRATIC FUNCTION (Parabola)\n\n• Shape: U-shaped curve (parabola)\n• Vertex: The lowest/highest point of the curve\n• When coefficient is positive → opens upward (minimum)\n• When coefficient is negative → opens downward (maximum)\n• Symmetry: Always symmetric around its vertex\n• Example: y = x² has vertex at (0, 0)\n\n🔢 How to find the vertex:\nFor y = ax² + bx + c, vertex x = -b/(2a)`;
     } else if (eq.includes("x^3") || eq.includes("x**3")) {
-      desc = `📊 CUBIC FUNCTION
-
-• Shape: S-curve that passes through the origin
-• Can have 0, 1, or 2 turning points
-• Always has exactly one inflection point
-• Extends from -∞ to +∞ on both axes
-• Example: y = x³ passes through (0,0), (-1,-1), (1,1)
-
-🔢 Properties:
-• Odd function: f(-x) = -f(x)
-• No maximum or minimum bounds`;
+      desc = `📊 CUBIC FUNCTION\n\n• Shape: S-curve that passes through the origin\n• Can have 0, 1, or 2 turning points\n• Always has exactly one inflection point\n• Extends from -∞ to +∞ on both axes`;
     } else if (eq.includes("sin")) {
-      desc = `📊 SINE FUNCTION
-
-• Shape: Smooth wave oscillating between -1 and 1
-• Period: 2π (≈ 6.28) - one complete wave cycle
-• Starts at 0 when x = 0
-• Maximum at π/2, minimum at 3π/2
-• Used in: physics, sound waves, circular motion
-
-🔢 Key values:
-• sin(0°) = 0
-• sin(90°) = 1
-• sin(180°) = 0
-• sin(270°) = -1`;
+      desc = `📊 SINE FUNCTION\n\n• Shape: Smooth wave oscillating between -1 and 1\n• Period: 2π (≈ 6.28)\n• Starts at 0 when x = 0\n• Maximum at π/2, minimum at 3π/2`;
     } else if (eq.includes("cos")) {
-      desc = `📊 COSINE FUNCTION
-
-• Shape: Wave identical to sine, but shifted left by π/2
-• Range: [-1, 1]
-• Period: 2π (≈ 6.28)
-• Starts at 1 when x = 0
-• Used in: physics, engineering, signal processing
-
-🔢 Key values:
-• cos(0°) = 1
-• cos(90°) = 0
-• cos(180°) = -1
-• cos(270°) = 0`;
+      desc = `📊 COSINE FUNCTION\n\n• Shape: Wave identical to sine, shifted left by π/2\n• Range: [-1, 1]\n• Period: 2π (≈ 6.28)\n• Starts at 1 when x = 0`;
     } else if (eq.includes("tan")) {
-      desc = `📊 TANGENT FUNCTION
-
-• Shape: Repeating curve with vertical asymptotes
-• Period: π (≈ 3.14)
-• Undefined at x = ±π/2, ±3π/2, etc.
-• Range: all real numbers (-∞ to +∞)
-• tan(x) = sin(x)/cos(x)
-
-⚠️ Asymptotes:
-Vertical lines where the function is undefined`;
+      desc = `📊 TANGENT FUNCTION\n\n• Shape: Repeating curve with vertical asymptotes\n• Period: π (≈ 3.14)\n• tan(x) = sin(x)/cos(x)`;
     } else if (eq.includes("sqrt")) {
-      desc = `📊 SQUARE ROOT FUNCTION
-
-• Domain: x ≥ 0 (only positive numbers have real square roots)
-• Range: y ≥ 0
-• Shape: Starts at origin, curves upward, flattens as x increases
-• Inverse of y = x² (for x ≥ 0)
-
-🔢 Key points:
-• √0 = 0
-• √1 = 1
-• √4 = 2
-• √9 = 3`;
+      desc = `📊 SQUARE ROOT FUNCTION\n\n• Domain: x ≥ 0\n• Range: y ≥ 0\n• Inverse of y = x² (for x ≥ 0)`;
     } else if (eq.includes("abs")) {
-      desc = `📊 ABSOLUTE VALUE FUNCTION
-
-• Shape: V-shaped graph
-• Always returns non-negative values
-• |x| = x when x ≥ 0
-• |x| = -x when x < 0
-• Vertex at origin (0, 0)
-
-🔢 Examples:
-• |5| = 5
-• |-5| = 5
-• |0| = 0`;
+      desc = `📊 ABSOLUTE VALUE FUNCTION\n\n• Shape: V-shaped graph\n• Always returns non-negative values\n• Vertex at origin (0, 0)`;
     } else if (eq.includes("log") || eq.includes("ln")) {
-      desc = `📊 LOGARITHMIC FUNCTION
-
-• Domain: x > 0 (only positive numbers)
-• Range: all real numbers
-• Inverse of exponential function
-• Crosses x-axis at x = 1
-• log₁₀(x): base 10 logarithm
-• ln(x): natural logarithm (base e)
-
-🔢 Key properties:
-• log(1) = 0
-• log(10) = 1 (for log₁₀)
-• ln(e) = 1`;
+      desc = `📊 LOGARITHMIC FUNCTION\n\n• Domain: x > 0\n• Inverse of exponential function\n• Crosses x-axis at x = 1`;
     } else if (eq.includes("1/x") || eq.includes("x^-1")) {
-      desc = `📊 RECIPROCAL FUNCTION
-
-• Shape: Two separate curves (hyperbola)
-• Asymptotes: x = 0 (vertical) and y = 0 (horizontal)
-• Domain: all x ≠ 0
-• Range: all y ≠ 0
-• Symmetric about origin
-
-🔢 Behavior:
-• As x → ∞, y → 0
-• As x → 0⁺, y → +∞
-• As x → 0⁻, y → -∞`;
+      desc = `📊 RECIPROCAL FUNCTION\n\n• Shape: Two separate curves (hyperbola)\n• Asymptotes: x = 0 and y = 0`;
     } else if (/^\d*\.?\d*\s*\*?\s*x\s*[+-]/.test(eq) || /^x\s*[+-]/.test(eq)) {
-      desc = `📊 LINEAR FUNCTION (y = mx + b)
-
-• Shape: Straight line
-• m = slope (steepness of the line)
-• b = y-intercept (where line crosses y-axis)
-• Positive slope → line goes up from left to right
-• Negative slope → line goes down from left to right
-
-🔢 Slope formula:
-m = (y₂ - y₁) / (x₂ - x₁)`;
+      desc = `📊 LINEAR FUNCTION (y = mx + b)\n\n• Shape: Straight line\n• m = slope, b = y-intercept`;
     } else {
-      desc = `📊 FUNCTION GRAPHING
-
-Enter any mathematical function of x to visualize it.
-
-Common functions to try:
-• x^2 - Parabola
-• sin(x), cos(x), tan(x) - Trigonometry
-• sqrt(x) - Square root
-• abs(x) - Absolute value
-• log(x), ln(x) - Logarithms
-• 2*x + 1 - Linear
-• 1/x - Reciprocal
-
-💡 Tips:
-• Use * for multiplication
-• Use ^ or ** for powers
-• Use parentheses for grouping`;
+      desc = `📊 FUNCTION GRAPHING\n\nEnter any mathematical function of x to visualize it.\n\nCommon functions: x^2, sin(x), cos(x), sqrt(x), abs(x), log(x), 1/x`;
     }
 
     setExplanation(desc);
@@ -278,9 +159,9 @@ Common functions to try:
           />
         </div>
         <button
-          onClick={getExplanation}
-          className="p-3 rounded-lg bg-calc-function hover:bg-calc-function-hover text-foreground transition-colors"
-          title="Explain equation"
+          onClick={toggleExplanation}
+          className={cn("p-3 rounded-lg transition-colors", explanation ? "bg-primary text-primary-foreground" : "bg-calc-function hover:bg-calc-function-hover text-foreground")}
+          title="Toggle explanation"
         >
           <Info className="w-5 h-5" />
         </button>
