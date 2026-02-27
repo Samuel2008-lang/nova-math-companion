@@ -33,6 +33,8 @@ export function Calculator() {
     const saved = localStorage.getItem("novacalc-eli5");
     return saved === "true";
   });
+  // Track last calculation from any mode for share/copy/export
+  const [modeCalc, setModeCalc] = useState<{ expression: string; result: string }>({ expression: "", result: "" });
   const speak = useSpeakResult();
 
   useEffect(() => {
@@ -85,8 +87,13 @@ export function Calculator() {
 
   const getCurrentCalculation = useCallback(() => {
     if (showCalculator) return { expression, result: display };
-    return { expression: "", result: "" };
-  }, [showCalculator, expression, display]);
+    // For other modes, use the last reported calculation
+    return modeCalc;
+  }, [showCalculator, expression, display, modeCalc]);
+
+  const handleModeCalc = useCallback((expr: string, result: string) => {
+    setModeCalc({ expression: expr, result });
+  }, []);
 
   if (showSplash) {
     return <SplashScreen onComplete={() => setShowSplash(false)} />;
@@ -174,11 +181,11 @@ export function Calculator() {
               </>
             )}
             {mode === "converter" && <UnitConverter />}
-            {mode === "graphing" && <GraphingCalculator />}
-            {mode === "algebra" && <AlgebraSolver />}
+            {mode === "graphing" && <GraphingCalculator onCalculation={handleModeCalc} />}
+            {mode === "algebra" && <AlgebraSolver onCalculation={handleModeCalc} />}
             {mode === "currency" && <CurrencyConverter />}
-            {mode === "challenge" && <DailyChallenge />}
-            {mode === "assistant" && <NovaAssistant eli5Mode={eli5Mode} />}
+            {mode === "challenge" && <DailyChallenge onCalculation={handleModeCalc} />}
+            {mode === "assistant" && <NovaAssistant eli5Mode={eli5Mode} onCalculation={handleModeCalc} />}
             {mode === "packs" && <CalculatorPacks />}
           </div>
 

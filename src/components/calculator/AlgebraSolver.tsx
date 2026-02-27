@@ -12,6 +12,7 @@ interface Step {
 interface AlgebraSolverProps {
   className?: string;
   onGraphSolution?: (equation: string, solutions: number[]) => void;
+  onCalculation?: (expression: string, result: string) => void;
 }
 
 const EXAMPLES = [
@@ -25,7 +26,7 @@ const EXAMPLES = [
   { eq: "(x - 4)^2 = 16", label: "Squared" },
 ];
 
-export function AlgebraSolver({ className }: AlgebraSolverProps) {
+export function AlgebraSolver({ className, onCalculation }: AlgebraSolverProps) {
   const [equation, setEquation] = useState("");
   const [steps, setSteps] = useState<Step[]>([]);
   const [solution, setSolution] = useState<string | null>(null);
@@ -81,7 +82,7 @@ export function AlgebraSolver({ className }: AlgebraSolverProps) {
     const [left, right] = eq.split("=");
     
     // Check for (x-a)^2 = b form
-    const squaredMatch = equation.match(/\(x\s*([+-])\s*(\d+)\)\^?2?\s*=\s*(\d+)/);
+    const squaredMatch = eq.match(/\(x\s*([+-])\s*(\d+)\)\^?2?\s*=\s*(\d+)/);
     if (squaredMatch) {
       return { type: "squared-binomial", left, right, originalMatch: squaredMatch };
     }
@@ -463,6 +464,7 @@ export function AlgebraSolver({ className }: AlgebraSolverProps) {
       setSteps(result.steps);
       setSolution(result.solution);
       setSolutions(result.solutions || []);
+      onCalculation?.(equation, result.solution);
       setIsSolving(false);
     }, 400);
   };

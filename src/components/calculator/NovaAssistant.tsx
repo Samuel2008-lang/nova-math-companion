@@ -6,6 +6,7 @@ import { toast } from "sonner";
 interface NovaAssistantProps {
   className?: string;
   eli5Mode?: boolean;
+  onCalculation?: (expression: string, result: string) => void;
 }
 
 interface AssistantResult {
@@ -431,7 +432,7 @@ const suggestions = [
   { icon: Calculator, text: "(x - 4)² = 16", category: "quadratic" },
 ];
 
-export function NovaAssistant({ className, eli5Mode = false }: NovaAssistantProps) {
+export function NovaAssistant({ className, eli5Mode = false, onCalculation }: NovaAssistantProps) {
   const [query, setQuery] = useState("");
   const [result, setResult] = useState<AssistantResult | null>(null);
   const [showHelp, setShowHelp] = useState(false);
@@ -449,6 +450,7 @@ export function NovaAssistant({ className, eli5Mode = false }: NovaAssistantProp
         const processed = pattern.handler(match, eli5Mode);
         setResult({ query: input, answer: processed.answer, steps: processed.steps, formula: processed.formula });
         setFeedback(null);
+        onCalculation?.(input, processed.answer);
         return;
       }
     }
@@ -462,6 +464,7 @@ export function NovaAssistant({ className, eli5Mode = false }: NovaAssistantProp
         steps: eli5Mode ? [`Calculating: ${trimmed} = ${evalResult} ✅`] : [`${trimmed} = ${evalResult}`]
       });
       setFeedback(null);
+      onCalculation?.(trimmed, String(evalResult));
       return;
     }
 

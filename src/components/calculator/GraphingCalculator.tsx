@@ -5,6 +5,7 @@ import { Trash2, Info, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
 
 interface GraphingCalculatorProps {
   className?: string;
+  onCalculation?: (expression: string, result: string) => void;
 }
 
 const EXAMPLES = [
@@ -18,7 +19,7 @@ const EXAMPLES = [
   { equation: "1/x", label: "Reciprocal" },
 ];
 
-export function GraphingCalculator({ className }: GraphingCalculatorProps) {
+export function GraphingCalculator({ className, onCalculation }: GraphingCalculatorProps) {
   const [equation, setEquation] = useState("x^2");
   const [xMinInput, setXMinInput] = useState("-10");
   const [xMaxInput, setXMaxInput] = useState("10");
@@ -85,6 +86,7 @@ export function GraphingCalculator({ className }: GraphingCalculatorProps) {
       setError("Invalid equation. Try: x^2, sin(x), 2*x+1, abs(x), sqrt(x)");
     }
 
+    onCalculation?.(`y = ${equation}`, `Graph [${xMin}, ${xMax}]`);
     return points;
   }, [equation, xMin, xMax, evaluateEquation]);
 

@@ -21,25 +21,25 @@ export function CameraScanner({ onEquationDetected }: CameraScannerProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const parseEquationFromText = (text: string): string => {
-    // Clean up and extract math expression
-    let cleaned = text
-      .replace(/[oO]/g, "0") // Common OCR mistakes
-      .replace(/[lI]/g, "1")
-      .replace(/[sS]/g, "5")
-      .replace(/[zZ]/g, "2")
-      .replace(/[B]/g, "8")
-      .replace(/[xX×]/g, "×")
-      .replace(/[÷/\\]/g, "÷")
-      .replace(/\s+/g, " ")
-      .trim();
+    // Clean up whitespace but preserve meaningful characters
+    let cleaned = text.replace(/\s+/g, " ").trim();
+    
+    // Only replace multiplication/division symbols
+    cleaned = cleaned
+      .replace(/[×]/g, "×")
+      .replace(/[÷]/g, "÷");
     
     // Try to extract math expression patterns
     const mathPatterns = [
+      // Equations with variables
+      /[+-]?\d*x\s*[\^²]?\s*\d*\s*[+\-]\s*\d*x?\s*[+\-]?\s*\d*\s*=\s*\d+/i,
+      // Multi-operator expressions
       /(\d+(?:\.\d+)?)\s*([+\-×÷*/^])\s*(\d+(?:\.\d+)?)\s*([+\-×÷*/^])\s*(\d+(?:\.\d+)?)/,
+      // Two-number expressions
       /(\d+(?:\.\d+)?)\s*([+\-×÷*/^])\s*(\d+(?:\.\d+)?)/,
-      /(\d+)\s*[xX×*]\s*=?\s*(\d+)/,
-      /sqrt\s*\(?\s*(\d+)\s*\)?/i,
-      /(\d+)\s*[²^]?\s*2/,
+      // Square root
+      /[√]?\s*\(?\s*(\d+)\s*\)?/,
+      // Single number
       /(\d+(?:\.\d+)?)/,
     ];
     
@@ -47,7 +47,6 @@ export function CameraScanner({ onEquationDetected }: CameraScannerProps) {
       const match = cleaned.match(pattern);
       if (match) {
         return match[0]
-          .replace(/x/gi, "×")
           .replace(/\*/g, "×")
           .replace(/\//g, "÷");
       }
@@ -133,11 +132,14 @@ export function CameraScanner({ onEquationDetected }: CameraScannerProps) {
       
       const result = await Tesseract.recognize(imageData, "eng", {
         logger: (m) => {
-          console.log("Tesseract:", m);
+          if (m.status === "recognizing text") {
+            console.log("OCR progress:", Math.round((m.progress || 0) * 100) + "%");
+          }
         }
       });
       
       const text = result.data.text;
+      console.log("OCR raw text:", text);
       const equation = parseEquationFromText(text);
       
       if (equation && equation.match(/\d/)) {
@@ -194,13 +196,13 @@ export function CameraScanner({ onEquationDetected }: CameraScannerProps) {
     reader.readAsDataURL(file);
   };
 
-  const handleOpen = async () => {
+  const handleOpen = () => {
     setIsOpen(true);
     setCapturedImage(null);
     setDetectedEquation(null);
     setManualInput("");
     setCameraError(false);
-    await startCamera();
+    // Don't auto-start camera - let user choose between camera and upload
   };
 
   const handleClose = () => {
@@ -251,7 +253,6 @@ export function CameraScanner({ onEquationDetected }: CameraScannerProps) {
         ref={fileInputRef}
         type="file"
         accept="image/*"
-        capture="environment"
         onChange={handleFileUpload}
         className="hidden"
       />
@@ -353,19 +354,16 @@ export function CameraScanner({ onEquationDetected }: CameraScannerProps) {
                   <div className="aspect-[4/3] bg-secondary/20 rounded-lg flex flex-col items-center justify-center gap-4 p-4">
                     <Camera className="w-12 h-12 text-muted-foreground" />
                     <p className="text-sm text-muted-foreground text-center">
-                      {cameraError 
-                        ? "Camera not available on this device."
-                        : "Camera access required."}
+                      Choose how to scan your equation
                     </p>
                     <div className="flex gap-2 flex-wrap justify-center">
-                      {!cameraError && (
-                        <button
-                          onClick={startCamera}
-                          className="px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:opacity-90 transition-opacity"
-                        >
-                          Enable Camera
-                        </button>
-                      )}
+                      <button
+                        onClick={startCamera}
+                        className="px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:opacity-90 transition-opacity flex items-center gap-2"
+                      >
+                        <Camera className="w-4 h-4" />
+                        Use Camera
+                      </button>
                       <button
                         onClick={() => fileInputRef.current?.click()}
                         className="px-4 py-2 rounded-lg bg-secondary hover:bg-secondary/80 transition-opacity flex items-center gap-2"
