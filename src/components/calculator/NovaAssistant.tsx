@@ -1,7 +1,8 @@
 import { useState, useCallback } from "react";
 import { cn } from "@/lib/utils";
-import { Sparkles, Send, HelpCircle, Calculator, Percent, Split, TrendingUp, Scale, ThumbsUp, ThumbsDown, Mic, MicOff, Loader2 } from "lucide-react";
+import { Sparkles, Send, HelpCircle, Calculator, Percent, Split, TrendingUp, Scale, ThumbsUp, ThumbsDown, Mic, MicOff, Loader2, Zap } from "lucide-react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 
 interface NovaAssistantProps {
   className?: string;
@@ -439,6 +440,7 @@ export function NovaAssistant({ className, eli5Mode = false, onCalculation }: No
   const [feedback, setFeedback] = useState<"up" | "down" | null>(null);
   const [isListening, setIsListening] = useState(false);
   const [isCalculating, setIsCalculating] = useState(false);
+  const [useAI, setUseAI] = useState(true);
 
   const processQuery = useCallback((input: string) => {
     const trimmed = input.trim();
