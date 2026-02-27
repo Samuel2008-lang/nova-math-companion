@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 interface DailyChallengeProps {
   className?: string;
+  onCalculation?: (expression: string, result: string) => void;
 }
 
 interface Challenge {
@@ -223,7 +224,7 @@ const generateDailyChallenge = (date: Date, offset: number = 0): Challenge => {
   return ALL_CHALLENGES[idx](seed);
 };
 
-export function DailyChallenge({ className }: DailyChallengeProps) {
+export function DailyChallenge({ className, onCalculation }: DailyChallengeProps) {
   const [challengeIndex, setChallengeIndex] = useState(0);
   const [challenge, setChallenge] = useState<Challenge | null>(null);
   const [userAnswer, setUserAnswer] = useState("");
@@ -359,7 +360,17 @@ export function DailyChallenge({ className }: DailyChallengeProps) {
       
       let newStreak = streak;
       if (lastDate !== today) {
-        newStreak = lastDate === yesterday.toDateString() ? streak + 1 : 1;
+        if (!lastDate) {
+          newStreak = 1;
+        } else if (lastDate === yesterday.toDateString()) {
+          newStreak = streak + 1;
+        } else {
+          // Check if it's still the same day or consecutive
+          const lastD = new Date(lastDate);
+          const todayD = new Date(today);
+          const diffDays = Math.round((todayD.getTime() - lastD.getTime()) / (1000 * 60 * 60 * 24));
+          newStreak = diffDays <= 1 ? streak + 1 : 1;
+        }
         setStreak(newStreak);
         localStorage.setItem("novacalc-streak", String(newStreak));
         localStorage.setItem("novacalc-last-challenge-date", today);
@@ -371,9 +382,11 @@ export function DailyChallenge({ className }: DailyChallengeProps) {
       localStorage.setItem("novacalc-total-solved", String(newTotal));
       
       checkAchievements(newStreak, challenge.difficulty, newTotal);
+      onCalculation?.(challenge.question, String(challenge.answer));
       toast.success(`Correct! 🎉`);
     } else {
       setStatus("incorrect");
+      onCalculation?.(challenge.question, `Incorrect (answer: ${challenge.answer})`);
       toast.error(`Incorrect. The answer was ${challenge.answer}`);
     }
   };
