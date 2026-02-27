@@ -507,6 +507,8 @@ export function NovaAssistant({ className, eli5Mode = false, onCalculation }: No
     recognition.onresult = (event: any) => {
       const transcript = event.results[0][0].transcript;
       setQuery(transcript);
+      // Use handleSubmit logic - but we can't call it directly since it's async
+      // Process locally first
       processQuery(transcript);
     };
 
@@ -529,9 +531,22 @@ export function NovaAssistant({ className, eli5Mode = false, onCalculation }: No
           <span className="font-semibold">Nova Math Assistant</span>
           {eli5Mode && <span className="px-2 py-0.5 rounded-full text-xs bg-primary/20 text-primary">ELI5</span>}
         </div>
-        <button onClick={() => setShowHelp(!showHelp)} className="p-2 rounded-lg hover:bg-secondary/50 text-muted-foreground">
-          <HelpCircle className="w-4 h-4" />
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            onClick={() => setUseAI(!useAI)}
+            className={cn(
+              "px-2 py-1 rounded-lg text-xs font-medium transition-colors flex items-center gap-1",
+              useAI ? "bg-primary text-primary-foreground" : "bg-secondary/50 text-muted-foreground"
+            )}
+            title="Toggle AI-powered solving for complex problems"
+          >
+            <Zap className="w-3 h-3" />
+            AI
+          </button>
+          <button onClick={() => setShowHelp(!showHelp)} className="p-2 rounded-lg hover:bg-secondary/50 text-muted-foreground">
+            <HelpCircle className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
       {showHelp && (
