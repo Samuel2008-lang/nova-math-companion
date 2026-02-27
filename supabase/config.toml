@@ -1,0 +1,4 @@
+project_id = "mezsrbdusdmzdntivfir"
+
+[functions.solve-math]
+verify_jwt = false
