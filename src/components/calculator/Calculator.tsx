@@ -93,7 +93,7 @@ export function Calculator() {
   const showBannerAd = mode === "basic" || mode === "scientific" || mode === "converter" || mode === "challenge";
 
   const getCurrentCalculation = useCallback(() => {
-    if (showCalculator) return { expression, result: display, steps: steps.map(s => s.description || s.equation) };
+    if (showCalculator) return { expression, result: display, steps: steps.map(s => s.description + ': ' + s.result) };
     return modeCalc;
   }, [showCalculator, expression, display, steps, modeCalc]);
 

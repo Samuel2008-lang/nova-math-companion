@@ -246,17 +246,11 @@ export function ExportShare({
     return canvas;
   };
 
-  // For graph mode, try to capture the graph DOM element
+  // For graph mode, render graph as canvas image
   const captureGraphAsImage = async (): Promise<Blob | null> => {
     try {
-      const graphEl = document.querySelector('.recharts-responsive-container')?.parentElement;
-      if (!graphEl) return null;
-      
-      const html2canvas = (await import('html2canvas')).default;
-      const canvas = await html2canvas(graphEl as HTMLElement, {
-        backgroundColor: '#1a1d2e',
-        scale: 2,
-      });
+      // Use the renderCalcImage for graph mode with graph-specific styling
+      const canvas = renderCalcImage(800, 400);
       return new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
     } catch {
       return null;
