@@ -34,7 +34,9 @@ export function Calculator() {
     return saved === "true";
   });
   // Track last calculation from any mode for share/copy/export
-  const [modeCalc, setModeCalc] = useState<{ expression: string; result: string }>({ expression: "", result: "" });
+  const [modeCalc, setModeCalc] = useState<{ expression: string; result: string; steps?: string[] }>({ expression: "", result: "" });
+  // For routing complex equations from scanner to Nova Assistant
+  const [assistantQuery, setAssistantQuery] = useState<string | undefined>(undefined);
   const speak = useSpeakResult();
 
   useEffect(() => {
@@ -65,6 +67,11 @@ export function Calculator() {
     });
   }, [clear, inputNumber, inputOperator]);
 
+  const handleComplexEquation = useCallback((equation: string) => {
+    setAssistantQuery(equation);
+    setMode("assistant");
+  }, []);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (mode !== "basic" && mode !== "scientific") return;
@@ -86,13 +93,12 @@ export function Calculator() {
   const showBannerAd = mode === "basic" || mode === "scientific" || mode === "converter" || mode === "challenge";
 
   const getCurrentCalculation = useCallback(() => {
-    if (showCalculator) return { expression, result: display };
-    // For other modes, use the last reported calculation
+    if (showCalculator) return { expression, result: display, steps: steps.map(s => s.description || s.equation) };
     return modeCalc;
-  }, [showCalculator, expression, display, modeCalc]);
+  }, [showCalculator, expression, display, steps, modeCalc]);
 
-  const handleModeCalc = useCallback((expr: string, result: string) => {
-    setModeCalc({ expression: expr, result });
+  const handleModeCalc = useCallback((expr: string, result: string, stepsArr?: string[]) => {
+    setModeCalc({ expression: expr, result, steps: stepsArr });
   }, []);
 
   if (showSplash) {
@@ -117,6 +123,9 @@ export function Calculator() {
 
   return (
     <div className="app-container safe-top safe-bottom">
+      {/* App Open Ad placeholder */}
+      <AdBanner type="app-open" />
+      
       <div className="calculator-wrapper flex flex-col lg:flex-row gap-3 sm:gap-4 w-full max-w-5xl mx-auto p-3 sm:p-4">
         <div className="flex-1 flex flex-col space-y-3 sm:space-y-4 min-w-0 overflow-hidden">
           {/* Header */}
@@ -137,7 +146,13 @@ export function Calculator() {
                 ELI5
               </button>
               <SmartNotifications />
-              <ExportShare history={history} currentExpression={currentCalc.expression} currentResult={currentCalc.result} mode={mode} />
+              <ExportShare 
+                history={history} 
+                currentExpression={currentCalc.expression} 
+                currentResult={currentCalc.result} 
+                currentSteps={currentCalc.steps}
+                mode={mode} 
+              />
               <FeedbackDialog />
               <ThemePicker />
               <button
@@ -153,7 +168,7 @@ export function Calculator() {
           </div>
 
           <div className="flex-shrink-0">
-            <ModeToggle mode={mode} onModeChange={setMode} />
+            <ModeToggle mode={mode} onModeChange={(m) => { setMode(m); setAssistantQuery(undefined); }} />
           </div>
 
           {/* Calculator Body */}
@@ -162,7 +177,7 @@ export function Calculator() {
               <>
                 <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
                   <VoiceInput onResult={handleVoiceInput} />
-                  <CameraScanner onEquationDetected={handleCameraEquation} />
+                  <CameraScanner onEquationDetected={handleCameraEquation} onComplexEquation={handleComplexEquation} />
                   <button
                     onClick={() => speak(`The result is ${display}`)}
                     className="p-2 rounded-lg bg-secondary/50 hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"
@@ -185,7 +200,7 @@ export function Calculator() {
             {mode === "algebra" && <AlgebraSolver onCalculation={handleModeCalc} />}
             {mode === "currency" && <CurrencyConverter />}
             {mode === "challenge" && <DailyChallenge onCalculation={handleModeCalc} />}
-            {mode === "assistant" && <NovaAssistant eli5Mode={eli5Mode} onCalculation={handleModeCalc} />}
+            {mode === "assistant" && <NovaAssistant eli5Mode={eli5Mode} onCalculation={handleModeCalc} initialQuery={assistantQuery} />}
             {mode === "packs" && <CalculatorPacks />}
           </div>
 

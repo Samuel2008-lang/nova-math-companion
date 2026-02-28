@@ -5,7 +5,7 @@ import { toast } from "sonner";
 
 interface DailyChallengeProps {
   className?: string;
-  onCalculation?: (expression: string, result: string) => void;
+  onCalculation?: (expression: string, result: string, steps?: string[]) => void;
 }
 
 interface Challenge {
@@ -44,7 +44,7 @@ const ALL_CHALLENGES: ((seed: number) => Challenge)[] = [
       difficulty: "easy",
       category: "Simple Equations",
       explanation: `x + ${b} = ${a}\nx = ${a} - ${b}\nx = ${answer}`,
-      eli5Explanation: `Think of it like this: You have some candies (x), plus ${b} more candies, and together you have ${a} candies.\n\nSo how many did you start with? Take away the ${b} from ${a}:\n${a} - ${b} = ${answer} candies!\n\nSo x = ${answer}! 🍬`,
+      eli5Explanation: `You have some candies (x) plus ${b} more = ${a} total.\n${a} - ${b} = ${answer}\nSo x = ${answer}! 🍬`,
     };
   },
   (seed) => {
@@ -59,7 +59,7 @@ const ALL_CHALLENGES: ((seed: number) => Challenge)[] = [
       difficulty: "easy",
       category: "Simple Equations",
       explanation: `${coef}x = ${result}\nx = ${result} ÷ ${coef}\nx = ${answer}`,
-      eli5Explanation: `Imagine you have ${coef} bags, each with the same number of marbles (that's x).\nAll together you have ${result} marbles.\n\nTo find how many in each bag, divide:\n${result} ÷ ${coef} = ${answer}\n\nSo x = ${answer} marbles per bag! 🔵`,
+      eli5Explanation: `${coef} bags with same marbles = ${result} total.\n${result} ÷ ${coef} = ${answer}\nSo x = ${answer}! 🔵`,
     };
   },
   // Linear equations
@@ -75,8 +75,8 @@ const ALL_CHALLENGES: ((seed: number) => Challenge)[] = [
       hint: "First subtract the constant, then divide",
       difficulty: "medium",
       category: "Linear Equations",
-      explanation: `${a}x + ${b} = ${result}\nStep 1: Subtract ${b} from both sides\n${a}x = ${result} - ${b} = ${result - b}\nStep 2: Divide by ${a}\nx = ${result - b} ÷ ${a} = ${answer}`,
-      eli5Explanation: `Let's solve this step by step!\n\n1. We have ${a}x + ${b} = ${result}\n2. First, let's get rid of the ${b} by taking it away from both sides:\n   ${a}x = ${result - b}\n3. Now we have ${a} groups of x. To find one x, divide by ${a}:\n   x = ${answer}\n\nCheck: ${a} × ${answer} + ${b} = ${result} ✓`,
+      explanation: `${a}x + ${b} = ${result}\n${a}x = ${result - b}\nx = ${(result - b)} ÷ ${a} = ${answer}`,
+      eli5Explanation: `Step 1: Subtract ${b}: ${a}x = ${result - b}\nStep 2: Divide by ${a}: x = ${answer}\nCheck: ${a}×${answer}+${b} = ${result} ✓`,
     };
   },
   (seed) => {
@@ -92,11 +92,11 @@ const ALL_CHALLENGES: ((seed: number) => Challenge)[] = [
       hint: "Move all x terms to one side, constants to the other",
       difficulty: "hard",
       category: "Linear Equations",
-      explanation: `${leftCoef}x + ${leftConst} = ${rightCoef}x + ${rightConst}\nStep 1: Subtract ${rightCoef}x from both sides\n${leftCoef - rightCoef}x + ${leftConst} = ${rightConst}\nStep 2: Subtract ${leftConst} from both sides\n${leftCoef - rightCoef}x = ${rightConst - leftConst}\nStep 3: Divide by ${leftCoef - rightCoef}\nx = ${answer}`,
-      eli5Explanation: `This looks tricky, but let's break it down!\n\n1. We have x's on BOTH sides. Let's move them together!\n2. Take away ${rightCoef}x from both sides:\n   ${leftCoef - rightCoef}x + ${leftConst} = ${rightConst}\n3. Now move the ${leftConst} to the right:\n   ${leftCoef - rightCoef}x = ${rightConst - leftConst}\n4. Divide by ${leftCoef - rightCoef}:\n   x = ${answer}\n\nYou did it! 🎉`,
+      explanation: `${leftCoef}x + ${leftConst} = ${rightCoef}x + ${rightConst}\n${leftCoef - rightCoef}x = ${rightConst - leftConst}\nx = ${answer}`,
+      eli5Explanation: `Move x terms together: ${leftCoef - rightCoef}x = ${rightConst - leftConst}\nDivide: x = ${answer} 🎉`,
     };
   },
-  // Quadratic equations
+  // Quadratic
   (seed) => {
     const root = (seed % 6) + 2;
     const val = root * root;
@@ -107,8 +107,8 @@ const ALL_CHALLENGES: ((seed: number) => Challenge)[] = [
       hint: "Take the square root of both sides",
       difficulty: "easy",
       category: "Quadratic Equations",
-      explanation: `x² = ${val}\nx = ±√${val}\nx = ±${root}\n\nPositive solution: x = ${root}`,
-      eli5Explanation: `What number times itself equals ${val}?\n\n${root} × ${root} = ${val} ✓\n\nSo x = ${root}!\n\n(Also -${root} works because -${root} × -${root} = ${val} too!)`,
+      explanation: `x² = ${val}\nx = ±√${val} = ±${root}`,
+      eli5Explanation: `What × itself = ${val}?\n${root} × ${root} = ${val} ✓\nSo x = ${root}!`,
     };
   },
   (seed) => {
@@ -123,8 +123,8 @@ const ALL_CHALLENGES: ((seed: number) => Challenge)[] = [
       hint: "Try to factor or use the quadratic formula",
       difficulty: "hard",
       category: "Quadratic Equations",
-      explanation: `x² ${b >= 0 ? '+' : ''}${b}x + ${c} = 0\nFactor: (x - ${root1})(x - ${root2}) = 0\nx = ${root1} or x = ${root2}`,
-      eli5Explanation: `This is a quadratic equation! We need to factor it.\n\nWe're looking for two numbers that:\n• Multiply to give ${c}\n• Add to give ${-b}\n\nThose numbers are ${root1} and ${root2}!\n\nSo: (x - ${root1})(x - ${root2}) = 0\n\nEither x = ${root1} or x = ${root2}`,
+      explanation: `Factor: (x - ${root1})(x - ${root2}) = 0\nx = ${root1} or x = ${root2}`,
+      eli5Explanation: `Find two numbers that multiply to ${c} and add to ${-b}:\nThose are ${root1} and ${root2}!\nx = ${root1} or x = ${root2}`,
     };
   },
   // Perfect square
@@ -139,8 +139,8 @@ const ALL_CHALLENGES: ((seed: number) => Challenge)[] = [
       hint: "This is a perfect square trinomial!",
       difficulty: "medium",
       category: "Perfect Square",
-      explanation: `x² + ${b}x + ${c} = 0\n(x + ${root})² = 0\nx + ${root} = 0\nx = -${root}`,
-      eli5Explanation: `This is special - it's a perfect square!\n\nNotice: ${b} = 2 × ${root} and ${c} = ${root}²\n\nSo x² + ${b}x + ${c} = (x + ${root})²\n\n(x + ${root})² = 0 means x + ${root} = 0\n\nSo x = -${root}! 🎯`,
+      explanation: `(x + ${root})² = 0\nx = -${root}`,
+      eli5Explanation: `This is (x + ${root})² = 0\nSo x + ${root} = 0\nx = -${root}! 🎯`,
     };
   },
   // Difference of squares
@@ -154,11 +154,11 @@ const ALL_CHALLENGES: ((seed: number) => Challenge)[] = [
       hint: "Difference of squares: a² - b² = (a+b)(a-b)",
       difficulty: "medium",
       category: "Difference of Squares",
-      explanation: `x² - ${c} = 0\nx² = ${c}\nx = ±${root}`,
-      eli5Explanation: `This is the difference of squares pattern!\n\nx² - ${c} = 0\n\n${c} = ${root}²\n\nSo x² - ${root}² = (x + ${root})(x - ${root}) = 0\n\nEither x = ${root} or x = -${root}\n\nBoth work! Try: ${root}² - ${c} = ${c} - ${c} = 0 ✓`,
+      explanation: `x² = ${c}\nx = ±${root}`,
+      eli5Explanation: `x² - ${c} = 0 → x² = ${c}\nx = ${root} or x = -${root}`,
     };
   },
-  // Percentage problems
+  // Percentage
   (seed) => {
     const pct = ((seed % 4) + 1) * 10;
     const val = ((seed * 3) % 10 + 1) * 50;
@@ -169,22 +169,22 @@ const ALL_CHALLENGES: ((seed: number) => Challenge)[] = [
       hint: "Convert percentage to decimal, then multiply",
       difficulty: "medium",
       category: "Percentages",
-      explanation: `Step 1: Convert ${pct}% to decimal: ${pct}/100 = ${pct / 100}\nStep 2: Multiply: ${pct / 100} × ${val} = ${(pct / 100) * val}`,
-      eli5Explanation: `Percent means "out of 100"!\n\n${pct}% means ${pct} out of every 100\n\nSo ${pct}% of ${val}:\n= ${pct}/100 × ${val}\n= ${pct / 100} × ${val}\n= ${(pct / 100) * val}\n\nThat's it! 🎉`,
+      explanation: `${pct}/100 × ${val} = ${(pct / 100) * val}`,
+      eli5Explanation: `${pct}% = ${pct}/100 = ${pct / 100}\n${pct / 100} × ${val} = ${(pct / 100) * val} 🎉`,
     };
   },
-  // Word problems
+  // Powers
   (seed) => {
     const n = (seed % 10) + 5;
     return {
       id: "square-med",
       question: `${n}² = ?`,
       answer: n * n,
-      hint: "Square the number (multiply by itself)",
+      hint: "Square the number",
       difficulty: "medium",
       category: "Powers",
-      explanation: `${n}² means ${n} × ${n}\n= ${n * n}`,
-      eli5Explanation: `${n}² means "${n} squared"\n\nThat's just ${n} times itself!\n\n${n} × ${n} = ${n * n}\n\nImagine a square with sides of length ${n}. Its area is ${n * n}! 🟦`,
+      explanation: `${n}² = ${n} × ${n} = ${n * n}`,
+      eli5Explanation: `${n} × ${n} = ${n * n}! 🟦`,
     };
   },
   (seed) => {
@@ -195,25 +195,24 @@ const ALL_CHALLENGES: ((seed: number) => Challenge)[] = [
       id: "order-med",
       question: `(${a} + ${b}) × ${c} = ?`,
       answer: (a + b) * c,
-      hint: "Remember PEMDAS - parentheses first!",
+      hint: "PEMDAS - parentheses first!",
       difficulty: "medium",
       category: "Order of Operations",
-      explanation: `Step 1: Solve parentheses: ${a} + ${b} = ${a + b}\nStep 2: Multiply: ${a + b} × ${c} = ${(a + b) * c}`,
-      eli5Explanation: `PEMDAS tells us: do Parentheses first!\n\n1. First, add what's inside: ${a} + ${b} = ${a + b}\n2. Then multiply: ${a + b} × ${c} = ${(a + b) * c}\n\nThe answer is ${(a + b) * c}! 🧮`,
+      explanation: `(${a} + ${b}) × ${c} = ${a + b} × ${c} = ${(a + b) * c}`,
+      eli5Explanation: `First: ${a} + ${b} = ${a + b}\nThen: ${a + b} × ${c} = ${(a + b) * c} 🧮`,
     };
   },
   (seed) => {
     const base = (seed % 5) + 2;
-    const exp = 3;
     return {
       id: "power-hard",
       question: `${base}³ = ?`,
-      answer: Math.pow(base, exp),
+      answer: Math.pow(base, 3),
       hint: `Multiply ${base} by itself 3 times`,
       difficulty: "hard",
       category: "Powers",
-      explanation: `${base}³ = ${base} × ${base} × ${base}\n= ${base * base} × ${base}\n= ${Math.pow(base, exp)}`,
-      eli5Explanation: `${base}³ means "${base} cubed"\n\nThat's ${base} × ${base} × ${base}!\n\nLet's go step by step:\n${base} × ${base} = ${base * base}\n${base * base} × ${base} = ${Math.pow(base, exp)}\n\nImagine a cube with sides of length ${base}. Its volume is ${Math.pow(base, exp)}! 📦`,
+      explanation: `${base}³ = ${base}×${base}×${base} = ${Math.pow(base, 3)}`,
+      eli5Explanation: `${base} × ${base} = ${base * base}\n${base * base} × ${base} = ${Math.pow(base, 3)} 📦`,
     };
   },
 ];
@@ -222,6 +221,11 @@ const generateDailyChallenge = (date: Date, offset: number = 0): Challenge => {
   const seed = date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate() + offset * 31;
   const idx = seed % ALL_CHALLENGES.length;
   return ALL_CHALLENGES[idx](seed);
+};
+
+// Get today's date string in local timezone (YYYY-MM-DD)
+const getLocalDateString = (d: Date) => {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
 export function DailyChallenge({ className, onCalculation }: DailyChallengeProps) {
@@ -238,21 +242,23 @@ export function DailyChallenge({ className, onCalculation }: DailyChallengeProps
   const [viewingPrevious, setViewingPrevious] = useState(false);
 
   useEffect(() => {
-    // Load all saved data
     const savedStreak = localStorage.getItem("novacalc-streak");
     const savedLastDate = localStorage.getItem("novacalc-last-challenge-date");
     const savedAchievements = localStorage.getItem("novacalc-achievements");
     const savedAnswered = localStorage.getItem("novacalc-answered-challenges");
     const savedTotalSolved = localStorage.getItem("novacalc-total-solved");
 
-    // Load streak - check if it's still valid
+    // Check streak validity using local date strings
     if (savedStreak && savedLastDate) {
-      const lastDate = new Date(savedLastDate);
-      const daysDiff = Math.floor((new Date().getTime() - lastDate.getTime()) / (1000 * 60 * 60 * 24));
-      
-      if (daysDiff <= 1) {
+      const today = getLocalDateString(new Date());
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      const yesterdayStr = getLocalDateString(yesterday);
+
+      if (savedLastDate === today || savedLastDate === yesterdayStr) {
         setStreak(parseInt(savedStreak));
       } else {
+        // Streak broken - more than 1 day gap
         setStreak(0);
         localStorage.setItem("novacalc-streak", "0");
       }
@@ -262,7 +268,6 @@ export function DailyChallenge({ className, onCalculation }: DailyChallengeProps
     if (savedTotalSolved) setTotalSolved(parseInt(savedTotalSolved));
     if (savedAnswered) setAnsweredChallenges(JSON.parse(savedAnswered));
 
-    // Generate today's challenge
     setChallenge(generateDailyChallenge(new Date(), 0));
   }, []);
 
@@ -272,7 +277,6 @@ export function DailyChallenge({ className, onCalculation }: DailyChallengeProps
     setUserAnswer("");
     setShowHint(false);
     
-    // Check if already answered
     const challengeKey = newChallenge.id + "-" + challengeIndex;
     const previousAnswer = answeredChallenges.find(a => a.challengeKey === challengeKey);
     
@@ -287,35 +291,13 @@ export function DailyChallenge({ className, onCalculation }: DailyChallengeProps
 
   const checkAchievements = (newStreak: number, difficulty: string, newTotal: number) => {
     const newAchievements: string[] = [];
-
-    if (newStreak >= 3 && !achievements.includes("streak-3")) {
-      newAchievements.push("streak-3");
-      toast.success("🏆 Achievement Unlocked: 3-Day Streak!");
-    }
-    if (newStreak >= 7 && !achievements.includes("streak-7")) {
-      newAchievements.push("streak-7");
-      toast.success("🏆 Achievement Unlocked: Week Warrior!");
-    }
-    if (newStreak >= 30 && !achievements.includes("streak-30")) {
-      newAchievements.push("streak-30");
-      toast.success("🏆 Achievement Unlocked: Math Master!");
-    }
-    if (difficulty === "hard" && !achievements.includes("hard-solver")) {
-      newAchievements.push("hard-solver");
-      toast.success("🏆 Achievement Unlocked: Hard Problem Solver!");
-    }
-    if (newTotal >= 10 && !achievements.includes("solver-10")) {
-      newAchievements.push("solver-10");
-      toast.success("🏆 Achievement Unlocked: 10 Problems Solved!");
-    }
-    if (newTotal >= 50 && !achievements.includes("solver-50")) {
-      newAchievements.push("solver-50");
-      toast.success("🏆 Achievement Unlocked: 50 Problems Solved!");
-    }
-    if (newTotal >= 100 && !achievements.includes("solver-100")) {
-      newAchievements.push("solver-100");
-      toast.success("🏆 Achievement Unlocked: Century Solver!");
-    }
+    if (newStreak >= 3 && !achievements.includes("streak-3")) { newAchievements.push("streak-3"); toast.success("🏆 3-Day Streak!"); }
+    if (newStreak >= 7 && !achievements.includes("streak-7")) { newAchievements.push("streak-7"); toast.success("🏆 Week Warrior!"); }
+    if (newStreak >= 30 && !achievements.includes("streak-30")) { newAchievements.push("streak-30"); toast.success("🏆 Math Master!"); }
+    if (difficulty === "hard" && !achievements.includes("hard-solver")) { newAchievements.push("hard-solver"); toast.success("🏆 Hard Problem Solver!"); }
+    if (newTotal >= 10 && !achievements.includes("solver-10")) { newAchievements.push("solver-10"); toast.success("🏆 10 Problems Solved!"); }
+    if (newTotal >= 50 && !achievements.includes("solver-50")) { newAchievements.push("solver-50"); toast.success("🏆 50 Problems Solved!"); }
+    if (newTotal >= 100 && !achievements.includes("solver-100")) { newAchievements.push("solver-100"); toast.success("🏆 Century Solver!"); }
 
     if (newAchievements.length > 0) {
       const updated = [...achievements, ...newAchievements];
@@ -328,13 +310,11 @@ export function DailyChallenge({ className, onCalculation }: DailyChallengeProps
     if (!challenge || !userAnswer) return;
 
     const userNum = parseFloat(userAnswer);
-    const tolerance = challenge.difficulty === "hard" ? 0.05 : 0.01;
-    const isCorrect = Math.abs(userNum - challenge.answer) < tolerance || 
-                      Math.abs(userNum - challenge.answer) / Math.abs(challenge.answer) < tolerance;
+    const tolerance = Math.max(0.01, Math.abs(challenge.answer) * 0.001);
+    const isCorrect = Math.abs(userNum - challenge.answer) <= tolerance;
 
     const challengeKey = challenge.id + "-" + challengeIndex;
     
-    // Save this answer
     const newAnswered: AnsweredChallenge = {
       challengeKey,
       userAnswer,
@@ -350,56 +330,48 @@ export function DailyChallenge({ className, onCalculation }: DailyChallengeProps
     setAnsweredChallenges(updatedAnswered);
     localStorage.setItem("novacalc-answered-challenges", JSON.stringify(updatedAnswered.slice(-100)));
 
+    const explanationSteps = (showEli5 ? challenge.eli5Explanation : challenge.explanation).split('\n').filter(Boolean);
+
     if (isCorrect) {
       setStatus("correct");
       
-      const today = new Date().toDateString();
+      const today = getLocalDateString(new Date());
       const lastDate = localStorage.getItem("novacalc-last-challenge-date");
-      const yesterday = new Date();
-      yesterday.setDate(yesterday.getDate() - 1);
       
       let newStreak = streak;
       if (lastDate !== today) {
-        if (!lastDate) {
-          newStreak = 1;
-        } else if (lastDate === yesterday.toDateString()) {
+        const yesterday = new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+        const yesterdayStr = getLocalDateString(yesterday);
+
+        if (!lastDate || lastDate === yesterdayStr) {
+          // Consecutive day or first day
           newStreak = streak + 1;
         } else {
-          // Check if it's still the same day or consecutive
-          const lastD = new Date(lastDate);
-          const todayD = new Date(today);
-          const diffDays = Math.round((todayD.getTime() - lastD.getTime()) / (1000 * 60 * 60 * 24));
-          newStreak = diffDays <= 1 ? streak + 1 : 1;
+          // Gap in streak
+          newStreak = 1;
         }
         setStreak(newStreak);
         localStorage.setItem("novacalc-streak", String(newStreak));
         localStorage.setItem("novacalc-last-challenge-date", today);
       }
       
-      // Update total solved
       const newTotal = totalSolved + 1;
       setTotalSolved(newTotal);
       localStorage.setItem("novacalc-total-solved", String(newTotal));
       
       checkAchievements(newStreak, challenge.difficulty, newTotal);
-      onCalculation?.(challenge.question, String(challenge.answer));
+      onCalculation?.(challenge.question, String(challenge.answer), explanationSteps);
       toast.success(`Correct! 🎉`);
     } else {
       setStatus("incorrect");
-      onCalculation?.(challenge.question, `Incorrect (answer: ${challenge.answer})`);
+      onCalculation?.(challenge.question, `Incorrect (answer: ${challenge.answer})`, explanationSteps);
       toast.error(`Incorrect. The answer was ${challenge.answer}`);
     }
   };
 
-  const nextChallenge = () => {
-    setChallengeIndex(prev => prev + 1);
-  };
-
-  const prevChallenge = () => {
-    if (challengeIndex > 0) {
-      setChallengeIndex(prev => prev - 1);
-    }
-  };
+  const nextChallenge = () => setChallengeIndex(prev => prev + 1);
+  const prevChallenge = () => { if (challengeIndex > 0) setChallengeIndex(prev => prev - 1); };
 
   const retakeChallenge = () => {
     if (!challenge) return;
@@ -415,7 +387,8 @@ export function DailyChallenge({ className, onCalculation }: DailyChallengeProps
 
   const shareResult = () => {
     if (!challenge) return;
-    const text = `NovaCalc Daily Challenge #${challengeIndex + 1}\n${challenge.question}\nAnswer: ${challenge.answer}\n${status === "correct" ? "✅ Solved!" : "❌ Attempted"}\n\nStreak: ${streak} 🔥`;
+    const explanationSteps = (showEli5 ? challenge.eli5Explanation : challenge.explanation).split('\n').filter(Boolean);
+    const text = `🏆 NovaCalc Daily Challenge #${challengeIndex + 1}\n\nQuestion: ${challenge.question}\n\nSolution:\n${explanationSteps.map((s, i) => `${i+1}. ${s}`).join('\n')}\n\nAnswer: ${challenge.answer}\n${status === "correct" ? "✅ Solved!" : "❌ Attempted"}\nStreak: ${streak} 🔥`;
     
     if (navigator.share) {
       navigator.share({ title: "NovaCalc Challenge", text });
@@ -426,8 +399,6 @@ export function DailyChallenge({ className, onCalculation }: DailyChallengeProps
   };
 
   if (!challenge) return null;
-
-  const previousAnswer = answeredChallenges.find(a => a.challengeKey === challenge.id + "-" + challengeIndex);
 
   return (
     <div className={cn("space-y-4 h-full flex flex-col", className)}>
@@ -463,15 +434,12 @@ export function DailyChallenge({ className, onCalculation }: DailyChallengeProps
           <ChevronLeft className="w-5 h-5" />
         </button>
         <div className="text-center">
-          <span className="text-sm text-muted-foreground">
-            Challenge #{challengeIndex + 1}
-          </span>
+          <span className="text-sm text-muted-foreground">Challenge #{challengeIndex + 1}</span>
           <span className="text-xs block text-primary">{challenge.category}</span>
         </div>
         <button
           onClick={nextChallenge}
           className="p-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
-          title="Next Question"
         >
           <ChevronRight className="w-5 h-5" />
         </button>
@@ -479,33 +447,22 @@ export function DailyChallenge({ className, onCalculation }: DailyChallengeProps
 
       {/* Challenge card */}
       <div className="glass-panel p-4 sm:p-6 space-y-4 flex-1 overflow-auto">
-        {/* Difficulty badge */}
         <div className="flex items-center justify-between">
-          <span
-            className={cn(
-              "px-2 py-0.5 rounded-full text-xs font-medium",
-              challenge.difficulty === "easy" && "bg-green-500/20 text-green-500",
-              challenge.difficulty === "medium" && "bg-yellow-500/20 text-yellow-500",
-              challenge.difficulty === "hard" && "bg-red-500/20 text-red-500"
-            )}
-          >
+          <span className={cn(
+            "px-2 py-0.5 rounded-full text-xs font-medium",
+            challenge.difficulty === "easy" && "bg-green-500/20 text-green-500",
+            challenge.difficulty === "medium" && "bg-yellow-500/20 text-yellow-500",
+            challenge.difficulty === "hard" && "bg-red-500/20 text-red-500"
+          )}>
             {challenge.difficulty.toUpperCase()}
           </span>
           <div className="flex gap-2">
             {status !== "pending" && (
               <>
-                <button
-                  onClick={retakeChallenge}
-                  className="p-1.5 rounded-lg hover:bg-secondary/50 text-muted-foreground hover:text-foreground transition-colors"
-                  title="Retake challenge"
-                >
+                <button onClick={retakeChallenge} className="p-1.5 rounded-lg hover:bg-secondary/50 text-muted-foreground hover:text-foreground transition-colors" title="Retake">
                   <RefreshCw className="w-4 h-4" />
                 </button>
-                <button
-                  onClick={shareResult}
-                  className="p-1.5 rounded-lg hover:bg-secondary/50 text-muted-foreground hover:text-foreground transition-colors"
-                  title="Share result"
-                >
+                <button onClick={shareResult} className="p-1.5 rounded-lg hover:bg-secondary/50 text-muted-foreground hover:text-foreground transition-colors" title="Share">
                   <Share2 className="w-4 h-4" />
                 </button>
               </>
@@ -513,12 +470,10 @@ export function DailyChallenge({ className, onCalculation }: DailyChallengeProps
           </div>
         </div>
 
-        {/* Question */}
         <div className="text-center py-4">
           <p className="text-xl sm:text-2xl font-mono font-bold break-words">{challenge.question}</p>
         </div>
 
-        {/* Answer input - only show if not answered or retaking */}
         {status === "pending" && !viewingPrevious && (
           <div className="space-y-3">
             <input
@@ -532,38 +487,24 @@ export function DailyChallenge({ className, onCalculation }: DailyChallengeProps
               autoFocus
             />
             <div className="flex gap-2">
-              <button
-                onClick={() => setShowHint(!showHint)}
-                className="flex-1 px-4 py-2 rounded-lg bg-secondary/50 hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors text-sm"
-              >
+              <button onClick={() => setShowHint(!showHint)} className="flex-1 px-4 py-2 rounded-lg bg-secondary/50 hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors text-sm">
                 {showHint ? "Hide Hint" : "Show Hint"}
               </button>
-              <button
-                onClick={checkAnswer}
-                disabled={!userAnswer}
-                className="flex-1 px-4 py-2 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-medium transition-colors disabled:opacity-50"
-              >
+              <button onClick={checkAnswer} disabled={!userAnswer} className="flex-1 px-4 py-2 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-medium transition-colors disabled:opacity-50">
                 Check Answer
               </button>
             </div>
           </div>
         )}
 
-        {/* Hint */}
         {showHint && status === "pending" && (
           <div className="text-center text-sm text-muted-foreground bg-secondary/30 px-3 py-2 rounded-lg">
             💡 {challenge.hint}
           </div>
         )}
 
-        {/* Result */}
         {status !== "pending" && (
-          <div
-            className={cn(
-              "text-center py-4 rounded-lg",
-              status === "correct" ? "bg-green-500/20" : "bg-red-500/20"
-            )}
-          >
+          <div className={cn("text-center py-4 rounded-lg", status === "correct" ? "bg-green-500/20" : "bg-red-500/20")}>
             {status === "correct" ? (
               <div className="flex items-center justify-center gap-2 text-green-500">
                 <CheckCircle className="w-6 h-6" />
@@ -583,19 +524,11 @@ export function DailyChallenge({ className, onCalculation }: DailyChallengeProps
           </div>
         )}
 
-        {/* Always show explanation after answering */}
         {status !== "pending" && (
           <div className="space-y-3">
-            {/* ELI5 Toggle */}
             <div className="flex items-center justify-between">
               <p className="text-sm font-medium text-foreground">📖 Solution:</p>
-              <button
-                onClick={() => setShowEli5(!showEli5)}
-                className={cn(
-                  "px-2 py-1 rounded-lg text-xs font-medium transition-colors",
-                  showEli5 ? "bg-primary text-primary-foreground" : "bg-secondary/50 text-muted-foreground"
-                )}
-              >
+              <button onClick={() => setShowEli5(!showEli5)} className={cn("px-2 py-1 rounded-lg text-xs font-medium transition-colors", showEli5 ? "bg-primary text-primary-foreground" : "bg-secondary/50 text-muted-foreground")}>
                 {showEli5 ? "Simple Mode" : "Normal Mode"}
               </button>
             </div>
@@ -606,57 +539,25 @@ export function DailyChallenge({ className, onCalculation }: DailyChallengeProps
               </p>
             </div>
 
-            {/* Next button after answering */}
-            <button
-              onClick={nextChallenge}
-              className="w-full py-3 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-medium transition-colors flex items-center justify-center gap-2"
-            >
+            <button onClick={nextChallenge} className="w-full py-3 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-medium transition-colors flex items-center justify-center gap-2">
               Next Question <ChevronRight className="w-4 h-4" />
             </button>
           </div>
         )}
       </div>
 
-      {/* Achievements showcase */}
+      {/* Achievements */}
       {achievements.length > 0 && (
         <div className="space-y-2 flex-shrink-0">
           <p className="text-xs text-muted-foreground">Your Achievements:</p>
           <div className="flex flex-wrap gap-2">
-            {achievements.includes("streak-3") && (
-              <span className="px-3 py-1 rounded-full bg-primary/20 text-primary text-xs font-medium flex items-center gap-1">
-                <Star className="w-3 h-3" /> 3-Day Streak
-              </span>
-            )}
-            {achievements.includes("streak-7") && (
-              <span className="px-3 py-1 rounded-full bg-yellow-500/20 text-yellow-500 text-xs font-medium flex items-center gap-1">
-                <Star className="w-3 h-3" /> Week Warrior
-              </span>
-            )}
-            {achievements.includes("streak-30") && (
-              <span className="px-3 py-1 rounded-full bg-purple-500/20 text-purple-500 text-xs font-medium flex items-center gap-1">
-                <Trophy className="w-3 h-3" /> Math Master
-              </span>
-            )}
-            {achievements.includes("hard-solver") && (
-              <span className="px-3 py-1 rounded-full bg-red-500/20 text-red-500 text-xs font-medium flex items-center gap-1">
-                <Sparkles className="w-3 h-3" /> Hard Solver
-              </span>
-            )}
-            {achievements.includes("solver-10") && (
-              <span className="px-3 py-1 rounded-full bg-blue-500/20 text-blue-500 text-xs font-medium flex items-center gap-1">
-                <Star className="w-3 h-3" /> 10 Solved
-              </span>
-            )}
-            {achievements.includes("solver-50") && (
-              <span className="px-3 py-1 rounded-full bg-green-500/20 text-green-500 text-xs font-medium flex items-center gap-1">
-                <Trophy className="w-3 h-3" /> 50 Solved
-              </span>
-            )}
-            {achievements.includes("solver-100") && (
-              <span className="px-3 py-1 rounded-full bg-gradient-to-r from-yellow-500/20 to-orange-500/20 text-orange-500 text-xs font-medium flex items-center gap-1">
-                <Trophy className="w-3 h-3" /> Century Solver
-              </span>
-            )}
+            {achievements.includes("streak-3") && <span className="px-3 py-1 rounded-full bg-primary/20 text-primary text-xs font-medium flex items-center gap-1"><Star className="w-3 h-3" /> 3-Day Streak</span>}
+            {achievements.includes("streak-7") && <span className="px-3 py-1 rounded-full bg-yellow-500/20 text-yellow-500 text-xs font-medium flex items-center gap-1"><Star className="w-3 h-3" /> Week Warrior</span>}
+            {achievements.includes("streak-30") && <span className="px-3 py-1 rounded-full bg-purple-500/20 text-purple-500 text-xs font-medium flex items-center gap-1"><Trophy className="w-3 h-3" /> Math Master</span>}
+            {achievements.includes("hard-solver") && <span className="px-3 py-1 rounded-full bg-red-500/20 text-red-500 text-xs font-medium flex items-center gap-1"><Sparkles className="w-3 h-3" /> Hard Solver</span>}
+            {achievements.includes("solver-10") && <span className="px-3 py-1 rounded-full bg-blue-500/20 text-blue-500 text-xs font-medium flex items-center gap-1"><Star className="w-3 h-3" /> 10 Solved</span>}
+            {achievements.includes("solver-50") && <span className="px-3 py-1 rounded-full bg-green-500/20 text-green-500 text-xs font-medium flex items-center gap-1"><Trophy className="w-3 h-3" /> 50 Solved</span>}
+            {achievements.includes("solver-100") && <span className="px-3 py-1 rounded-full bg-gradient-to-r from-yellow-500/20 to-orange-500/20 text-orange-500 text-xs font-medium flex items-center gap-1"><Trophy className="w-3 h-3" /> Century Solver</span>}
           </div>
         </div>
       )}
