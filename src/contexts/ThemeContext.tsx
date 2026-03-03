@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
 
 export type ThemeName = "coral" | "ocean" | "neon" | "sunset" | "forest" | "lavender" | "midnight" | "rose" | "cyber";
 export type SkinName = "glass" | "solid" | "gradient" | "neon-glow" | "minimal";
