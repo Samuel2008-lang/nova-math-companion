@@ -1,0 +1,149 @@
+// Safe tokenizer + shunting-yard parser + RPN evaluator. No eval().
+import { EngineError } from "./types";
+
+export type Token =
+  | { t: "num"; v: number }
+  | { t: "var"; v: string }
+  | { t: "op"; v: string }
+  | { t: "fn"; v: string }
+  | { t: "lp" }
+  | { t: "rp" };
+
+const FUNCS = ["sqrt", "sin", "cos", "tan", "log", "ln", "abs"];
+const CONSTS: Record<string, number> = { pi: Math.PI, e: Math.E };
+
+export function tokenize(s: string): Token[] {
+  const out: Token[] = [];
+  let i = 0;
+  while (i < s.length) {
+    const c = s[i];
+    if (/[\d.]/.test(c)) {
+      let j = i;
+      while (j < s.length && /[\d.]/.test(s[j])) j++;
+      const str = s.slice(i, j);
+      if ((str.match(/\./g) || []).length > 1) throw new EngineError(`Invalid number "${str}"`);
+      out.push({ t: "num", v: parseFloat(str) });
+      i = j;
+    } else if (/[a-z]/.test(c)) {
+      let j = i;
+      while (j < s.length && /[a-z]/.test(s[j])) j++;
+      let word = s.slice(i, j);
+      // split words like "pix" → pi, x
+      while (word.length) {
+        const fn = FUNCS.find((f) => word.startsWith(f));
+        const k = Object.keys(CONSTS).find((f) => word.startsWith(f));
+        if (fn) { out.push({ t: "fn", v: fn }); word = word.slice(fn.length); }
+        else if (k) { out.push({ t: "num", v: CONSTS[k] }); word = word.slice(k.length); }
+        else if (word[0] === "x") { out.push({ t: "var", v: "x" }); word = word.slice(1); }
+        else throw new EngineError(`Unknown symbol "${word}"`);
+        if (word.length) out.push({ t: "op", v: "*" });
+      }
+      i = j;
+    } else if ("+-*/^%".includes(c)) {
+      out.push({ t: "op", v: c }); i++;
+    } else if (c === "(") { out.push({ t: "lp" }); i++; }
+    else if (c === ")") { out.push({ t: "rp" }); i++; }
+    else throw new EngineError(`Unexpected character "${c}"`);
+  }
+  // fn followed directly by number/var (e.g. sqrt9) is not supported without brackets → fine.
+  return out;
+}
+
+const PREC: Record<string, number> = { "+": 1, "-": 1, "*": 2, "/": 2, "%": 2, "neg": 3, "^": 4 };
+const RIGHT = new Set(["^", "neg"]);
+
+export function toRPN(tokens: Token[]): Token[] {
+  const out: Token[] = [];
+  const stack: Token[] = [];
+  let prev: Token | null = null;
+  for (const tok of tokens) {
+    if (tok.t === "num" || tok.t === "var") out.push(tok);
+    else if (tok.t === "fn") stack.push(tok);
+    else if (tok.t === "lp") stack.push(tok);
+    else if (tok.t === "rp") {
+      while (stack.length && stack[stack.length - 1].t !== "lp") out.push(stack.pop()!);
+      if (!stack.length) throw new EngineError("Mismatched brackets");
+      stack.pop();
+      if (stack.length && stack[stack.length - 1].t === "fn") out.push(stack.pop()!);
+    } else {
+      let op = tok.v;
+      const unary = !prev || prev.t === "op" || prev.t === "lp" || prev.t === "fn";
+      if (unary) {
+        if (op === "+") { prev = tok; continue; }
+        if (op === "-") op = "neg";
+        else throw new EngineError(`Operator "${op}" is missing a number before it`);
+      }
+      while (stack.length) {
+        const top = stack[stack.length - 1];
+        if (top.t !== "op") break;
+        const pt = PREC[top.v], po = PREC[op];
+        if (pt > po || (pt === po && !RIGHT.has(op))) out.push(stack.pop()!);
+        else break;
+      }
+      stack.push({ t: "op", v: op });
+    }
+    prev = tok;
+  }
+  while (stack.length) {
+    const top = stack.pop()!;
+    if (top.t === "lp") throw new EngineError("Mismatched brackets");
+    out.push(top);
+  }
+  return out;
+}
+
+export interface TraceStep { a?: number; b: number; op: string; r: number }
+
+export function evalRPN(rpn: Token[], x = 0, trace?: TraceStep[]): number {
+  const st: number[] = [];
+  for (const tok of rpn) {
+    if (tok.t === "num") st.push(tok.v);
+    else if (tok.t === "var") st.push(x);
+    else if (tok.t === "fn") {
+      if (!st.length) throw new EngineError(`${tok.v} needs a value`);
+      const a = st.pop()!;
+      let r: number;
+      switch (tok.v) {
+        case "sqrt": if (a < 0) throw new EngineError("Square root of a negative number is not real"); r = Math.sqrt(a); break;
+        case "sin": r = Math.sin(a); break;
+        case "cos": r = Math.cos(a); break;
+        case "tan": r = Math.tan(a); break;
+        case "log": if (a <= 0) throw new EngineError("log needs a positive number"); r = Math.log10(a); break;
+        case "ln": if (a <= 0) throw new EngineError("ln needs a positive number"); r = Math.log(a); break;
+        case "abs": r = Math.abs(a); break;
+        default: throw new EngineError(`Unknown function ${tok.v}`);
+      }
+      trace?.push({ b: a, op: tok.v, r });
+      st.push(r);
+    } else if (tok.t === "op") {
+      if (tok.v === "neg") {
+        if (!st.length) throw new EngineError("Incomplete expression");
+        st.push(-st.pop()!);
+        continue;
+      }
+      if (st.length < 2) throw new EngineError("Incomplete expression");
+      const b = st.pop()!, a = st.pop()!;
+      let r: number;
+      switch (tok.v) {
+        case "+": r = a + b; break;
+        case "-": r = a - b; break;
+        case "*": r = a * b; break;
+        case "/": if (b === 0) throw new EngineError("Cannot divide by zero"); r = a / b; break;
+        case "%": if (b === 0) throw new EngineError("Cannot divide by zero"); r = a % b; break;
+        case "^": r = Math.pow(a, b); break;
+        default: throw new EngineError(`Unknown operator ${tok.v}`);
+      }
+      trace?.push({ a, b, op: tok.v, r });
+      st.push(r);
+    }
+  }
+  if (st.length !== 1) throw new EngineError("Incomplete expression");
+  return st[0];
+}
+
+export function compile(expr: string) {
+  if (!expr) throw new EngineError("Empty expression");
+  return toRPN(tokenize(expr));
+}
+
+export const hasVar = (rpn: Token[]) => rpn.some((t) => t.t === "var");
