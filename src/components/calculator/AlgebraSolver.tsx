@@ -2,6 +2,7 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { Calculator, Sparkles, ThumbsUp, ThumbsDown, Share2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { solveAsync } from "@/engine/client";
 
 interface Step {
   description: string;
@@ -229,7 +230,28 @@ export function AlgebraSolver({ className, onCalculation }: AlgebraSolverProps) 
 
     setIsSolving(true);
 
-    setTimeout(() => {
+    // Phase 1: offline engine (runs in background worker, 5s timeout)
+    solveAsync(equation).then((r) => {
+      if (r.ok) {
+        const engineSteps: Step[] = r.steps.map((s) => ({ description: s.description, equation: s.expression, explanation: s.eli5 }));
+        engineSteps.push({
+          description: r.verification.passed ? "✓ Checked: answer verified" : "⚠ Check failed",
+          equation: r.verification.detail,
+        });
+        setSteps(engineSteps);
+        setSolution(r.result);
+        setSolutions(r.values);
+        onCalculation?.(equation, r.result, engineSteps.map((s) => `${s.description}: ${s.equation}`));
+        setIsSolving(false);
+        return;
+      }
+      if (r.error && !/not supported/i.test(r.error)) { setError(r.error); setIsSolving(false); return; }
+      legacySolve();
+    });
+  };
+
+  const legacySolve = () => {
+    {
       const parsed = parseEquation(equation);
 
       if (!parsed) { setError("Invalid format. Try: 2x + 4 = 10 or x^2 - 5x + 6 = 0"); setIsSolving(false); return; }
@@ -243,11 +265,10 @@ export function AlgebraSolver({ className, onCalculation }: AlgebraSolverProps) 
       setSteps(result.steps);
       setSolution(result.solution);
       setSolutions(result.solutions || []);
-      // Pass steps as string array for sharing
       const stepStrings = result.steps.map(s => `${s.description}: ${s.equation}`);
       onCalculation?.(equation, result.solution, stepStrings);
       setIsSolving(false);
-    }, 400);
+    }
   };
 
   const handleFeedback = (type: "up" | "down") => {
