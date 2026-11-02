@@ -245,27 +245,16 @@ export function NovaAssistant({ className, eli5Mode = false, onCalculation, init
     // Check if this is a follow-up question (not math)
     const isFollowUp = /i\s*don'?t\s*understand|explain|what\s*do\s*you\s*mean|can\s*you\s*break|why|how\s*did|tell\s*me\s*more|simplify/i.test(trimmed);
 
-    if (isFollowUp && useAI && messages.length > 0) {
-      // Use AI to explain further
-      try {
-        const context = messages.slice(-6).map(m => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.content}`).join('\n');
-        const { data: aiData, error } = await supabase.functions.invoke('solve-math', {
-          body: { 
-            expression: `Previous conversation:\n${context}\n\nUser asks: "${trimmed}"\n\nPlease explain the previous answer in very simple, easy-to-understand language. Break it down step by step as if explaining to a 10-year-old. Use everyday examples.`,
-            type: 'explain'
-          }
-        });
-        if (!error && aiData?.answer) {
-          const answer = aiData.simplified || aiData.answer;
-          const steps = aiData.steps || [];
-          setMessages(prev => [...prev, { role: "assistant", content: answer, steps }]);
-          setIsCalculating(false);
-          return;
-        }
-      } catch {
-        // Fall through
+    if (isFollowUp && messages.length > 0) {
+      // Offline re-explanation: replay the last answer's steps one at a time in plain words.
+      const last = [...messages].reverse().find(m => m.role === "assistant" && m.steps?.length);
+      if (last) {
+        const steps = last.steps!.map((s, i) => `Step ${i + 1}: ${s}`);
+        steps.push("💡 Tip: tap Baby mode (ELI5) for even simpler words on every step.");
+        setMessages(prev => [...prev, { role: "assistant", content: `Let's go slowly. The answer was ${last.content}. Here's how we got there:`, steps }]);
+      } else {
+        setMessages(prev => [...prev, { role: "assistant", content: "Ask me a maths problem first, then I can explain each step." }]);
       }
-      setMessages(prev => [...prev, { role: "assistant", content: "Let me try to explain differently. Could you tell me which part is confusing?" }]);
       setIsCalculating(false);
       return;
     }
@@ -300,56 +289,13 @@ export function NovaAssistant({ className, eli5Mode = false, onCalculation, init
     if (localResult) {
       setMessages(prev => [...prev, { role: "assistant", content: localResult!.answer, steps: localResult!.steps, formula: localResult!.formula }]);
       onCalculation?.(trimmed, localResult.answer, localResult.steps);
-
-      // Verify with AI in background if enabled
-      if (useAI) {
-        try {
-          const { data: aiData, error } = await supabase.functions.invoke('solve-math', {
-            body: { expression: trimmed, type: 'verify' }
-          });
-          if (!error && aiData?.answer && aiData.verified) {
-            const aiAnswer = aiData.answer.toString().trim();
-            const localAnswer = localResult.answer.trim();
-            if (aiAnswer !== localAnswer && !localAnswer.includes(aiAnswer) && !aiAnswer.includes(localAnswer)) {
-              const aiSteps = aiData.steps || [];
-              setMessages(prev => {
-                const updated = [...prev];
-                updated[updated.length - 1] = { role: "assistant", content: aiData.simplified || aiAnswer, steps: [...aiSteps, "✅ Verified by AI"] };
-                return updated;
-              });
-              onCalculation?.(trimmed, aiData.simplified || aiAnswer, aiSteps);
-            }
-          }
-        } catch { /* keep local result */ }
-      }
       setIsCalculating(false);
       return;
     }
 
-    // No local match - use AI
-    if (useAI) {
-      try {
-        const { data: aiData, error } = await supabase.functions.invoke('solve-math', {
-          body: { expression: trimmed, type: 'solve' }
-        });
-        if (error) throw error;
-        if (aiData?.answer) {
-          const aiSteps = aiData.steps || [];
-          const answer = aiData.simplified || aiData.answer;
-          setMessages(prev => [...prev, { role: "assistant", content: answer, steps: [...aiSteps, "🤖 Solved by AI"] }]);
-          onCalculation?.(trimmed, answer, aiSteps);
-          setIsCalculating(false);
-          return;
-        }
-      } catch (err: any) {
-        if (err?.message?.includes("429")) toast.error("AI rate limited. Try again shortly.");
-        else if (err?.message?.includes("402")) toast.error("AI credits depleted.");
-      }
-    }
-
-    setMessages(prev => [...prev, { role: "assistant", content: "I'm not sure how to solve that. Try rephrasing, e.g.:\n• 'What is 15% of 200?'\n• 'x² + 7x + 10 = 0'\n• 'Split 1000 between 5 people'" }]);
+    setMessages(prev => [...prev, { role: "assistant", content: "I can't solve that offline yet. Try rephrasing, e.g.:\n• 'What is 15% of 200?'\n• 'x² + 7x + 10 = 0'\n• 'Split 1000 between 5 people'" }]);
     setIsCalculating(false);
-  }, [eli5Mode, useAI, onCalculation, messages]);
+  }, [eli5Mode, onCalculation, messages]);
 
   const handleSubmit = () => { if (query.trim()) processQuery(query); };
 
@@ -374,9 +320,9 @@ export function NovaAssistant({ className, eli5Mode = false, onCalculation, init
           {eli5Mode && <span className="px-2 py-0.5 rounded-full text-xs bg-primary/20 text-primary">ELI5</span>}
         </div>
         <div className="flex items-center gap-1.5">
-          <button onClick={() => setUseAI(!useAI)} className={cn("px-2 py-1 rounded-lg text-xs font-medium transition-colors flex items-center gap-1", useAI ? "bg-primary text-primary-foreground" : "bg-secondary/50 text-muted-foreground")} title="Toggle AI">
-            <Zap className="w-3 h-3" /> AI
-          </button>
+          <span className="px-2 py-1 rounded-lg text-xs font-medium bg-secondary/50 text-muted-foreground flex items-center gap-1" title="Works without internet">
+            <Zap className="w-3 h-3" /> Offline
+          </span>
           <button onClick={() => setShowHelp(!showHelp)} className="p-2 rounded-lg hover:bg-secondary/50 text-muted-foreground"><HelpCircle className="w-4 h-4" /></button>
         </div>
       </div>
