@@ -3,6 +3,11 @@ export type ProblemType =
   | "arithmetic"
   | "linear_equation"
   | "quadratic_equation"
+  | "polynomial_equation"
+  | "linear_system"
+  | "inequality"
+  | "factoring"
+  | "radical"
   | "unsupported";
 
 export interface Step {
