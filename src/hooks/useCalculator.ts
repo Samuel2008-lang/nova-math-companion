@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect } from "react";
 import { HistoryItem } from "@/components/calculator/HistoryPanel";
+import { solve } from "@/engine";
 
 interface Step {
   description: string;
@@ -81,41 +82,16 @@ export function useCalculator() {
     localStorage.setItem("novacalc-memory", String(memory));
   };
 
+  // All keypad maths goes through the offline engine (verified result + steps).
   const calculate = useCallback((left: number, operator: string, right: number): { result: number; steps: Step[] } => {
-    const steps: Step[] = [];
-    let result: number;
-
-    switch (operator) {
-      case "+":
-        result = left + right;
-        steps.push({ description: `Add ${right} to ${left}`, result: `${left} + ${right} = ${result}` });
-        break;
-      case "-":
-        result = left - right;
-        steps.push({ description: `Subtract ${right} from ${left}`, result: `${left} - ${right} = ${result}` });
-        break;
-      case "×":
-        result = left * right;
-        steps.push({ description: `Multiply ${left} by ${right}`, result: `${left} × ${right} = ${result}` });
-        break;
-      case "÷":
-        if (right === 0) {
-          result = NaN;
-          steps.push({ description: "Cannot divide by zero", result: "Error" });
-        } else {
-          result = left / right;
-          steps.push({ description: `Divide ${left} by ${right}`, result: `${left} ÷ ${right} = ${result}` });
-        }
-        break;
-      case "^":
-        result = Math.pow(left, right);
-        steps.push({ description: `Raise ${left} to the power of ${right}`, result: `${left}^${right} = ${result}` });
-        break;
-      default:
-        result = right;
+    const expr = `(${left})${operator}(${right})`;
+    const r = solve(expr);
+    if (!r.ok || !r.values.length || !Number.isFinite(r.values[0])) {
+      return { result: NaN, steps: [{ description: r.error || "Cannot calculate", result: "Error" }] };
     }
-
-    return { result, steps };
+    const steps: Step[] = r.steps.map((s) => ({ description: s.description, result: s.expression }));
+    if (r.verification.checked) steps.push({ description: "Check", result: r.verification.detail });
+    return { result: r.values[0], steps };
   }, []);
 
   const inputNumber = useCallback((num: string) => {
