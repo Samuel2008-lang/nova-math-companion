@@ -2,7 +2,6 @@ import { useState, useCallback, useRef, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { Sparkles, Send, HelpCircle, Calculator, Percent, Split, TrendingUp, Scale, ThumbsUp, ThumbsDown, Mic, MicOff, Loader2, Zap } from "lucide-react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
 import { solveAsync } from "@/engine/client";
 
 interface NovaAssistantProps {
@@ -214,7 +213,6 @@ export function NovaAssistant({ className, eli5Mode = false, onCalculation, init
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isCalculating, setIsCalculating] = useState(false);
   const [isListening, setIsListening] = useState(false);
-  const [useAI, setUseAI] = useState(true);
   const [showHelp, setShowHelp] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
   const initialQueryProcessed = useRef(false);
