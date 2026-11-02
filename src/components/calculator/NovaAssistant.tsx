@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 import { Sparkles, Send, HelpCircle, Calculator, Percent, Split, TrendingUp, Scale, ThumbsUp, ThumbsDown, Mic, MicOff, Loader2, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { solveAsync } from "@/engine/client";
 
 interface NovaAssistantProps {
   className?: string;
@@ -269,7 +270,20 @@ export function NovaAssistant({ className, eli5Mode = false, onCalculation, init
       return;
     }
 
-    // Try local patterns first
+    // 1) Offline engine first (verified answers, runs in worker with 5s timeout)
+    try {
+      const r = await solveAsync(trimmed);
+      if (r.ok && r.verification.passed) {
+        const steps = r.steps.map((s) => (eli5Mode && s.eli5 ? `${s.description}: ${s.expression} — ${s.eli5}` : `${s.description}: ${s.expression}`));
+        steps.push(`✅ Check: ${r.verification.detail}`);
+        setMessages(prev => [...prev, { role: "assistant", content: r.result, steps }]);
+        onCalculation?.(trimmed, r.result, steps);
+        setIsCalculating(false);
+        return;
+      }
+    } catch { /* fall back to word-problem rules */ }
+
+    // 2) Word-problem rules
     let localResult: PatternResult | null = null;
     for (const pattern of patterns) {
       const match = trimmed.match(pattern.regex);
