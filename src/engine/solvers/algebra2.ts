@@ -121,7 +121,7 @@ function factoredString(f: Factored): string {
   const counts = new Map<number, number>();
   for (const r of f.roots) counts.set(r, (counts.get(r) ?? 0) + 1);
   const parts: string[] = [];
-  for (const [r, n] of [...counts].sort((a, b) => a[0] - b[0])) {
+  for (const [r, n] of [...counts].sort((a, b) => Math.abs(a[0]) - Math.abs(b[0]) || b[0] - a[0])) {
     const lf = linFactor(r);
     for (let i = 0; i < n; i++) k /= lf.mult;
     parts.push(n > 1 ? `${lf.txt}^${n}` : lf.txt);

@@ -19,6 +19,8 @@ export function normalize(raw: string): string {
   s = s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, (m) => "^" + [...m].map((c) => SUPERSCRIPTS[c]).join(""));
 
   s = s.toLowerCase().replace(/\s+/g, "");
+  // Bare roots: sqrt72 → sqrt(72)
+  s = s.replace(/sqrt(\d+(?:\.\d+)?)/g, "sqrt($1)");
   // Remove trailing "=" (e.g. "3+4=")
   s = s.replace(/=+$/, "");
 
