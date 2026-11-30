@@ -18,7 +18,8 @@ export type CalculatorMode =
   | "currency" 
   | "challenge"
   | "assistant"
-  | "packs";
+  | "packs"
+  | "history";
 
 interface ModeToggleProps {
   mode: CalculatorMode;

@@ -3,7 +3,7 @@ import { Display } from "./Display";
 import { BasicKeypad } from "./BasicKeypad";
 import { ScientificKeypad } from "./ScientificKeypad";
 import { HistoryPanel } from "./HistoryPanel";
-import { ModeToggle, CalculatorMode } from "./ModeToggle";
+import type { CalculatorMode } from "./ModeToggle";
 import { StepByStep } from "./StepByStep";
 import { UnitConverter } from "./UnitConverter";
 import { GraphingCalculator } from "./GraphingCalculator";
@@ -21,13 +21,18 @@ import { SplashScreen } from "./SplashScreen";
 import { SmartNotifications } from "./SmartNotifications";
 import { FeedbackDialog } from "./FeedbackDialog";
 import { AdBanner } from "./AdBanner";
+import { NavigationMenuButton, WorkspaceNavigation, type Workspace } from "./WorkspaceNavigation";
+import { PhysicsWorkspace } from "./PhysicsWorkspace";
 import { useCalculator } from "@/hooks/useCalculator";
 import { cn } from "@/lib/utils";
-import { History, Volume2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Volume2 } from "lucide-react";
 
 export function Calculator() {
   const [mode, setMode] = useState<CalculatorMode>("basic");
-  const [showHistory, setShowHistory] = useState(false);
+  const [activeWorkspace, setActiveWorkspace] = useState<Workspace>("mathematics");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
   const [eli5Mode, setEli5Mode] = useState(() => {
     const saved = localStorage.getItem("novacalc-eli5");
@@ -70,6 +75,22 @@ export function Calculator() {
     setMode("assistant");
   }, []);
 
+  const handleModeChange = useCallback((nextMode: CalculatorMode) => {
+    setActiveWorkspace("mathematics");
+    setMode(nextMode);
+    setAssistantQuery(undefined);
+  }, []);
+
+  const handleWorkspaceChange = useCallback((workspace: Workspace) => {
+    setActiveWorkspace(workspace);
+    if (workspace === "mathematics" && mode === "history") setMode("basic");
+  }, [mode]);
+
+  const returnToMathematics = useCallback(() => {
+    setActiveWorkspace("mathematics");
+    setMode("basic");
+  }, []);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (mode !== "basic" && mode !== "scientific") return;
@@ -89,6 +110,7 @@ export function Calculator() {
 
   const showCalculator = mode === "basic" || mode === "scientific";
   const showBannerAd = mode === "basic" || mode === "scientific" || mode === "converter" || mode === "challenge";
+  const isHistory = mode === "history";
 
   const getCurrentCalculation = useCallback(() => {
     if (showCalculator) return { expression, result: display, steps: steps.map(s => s.description + ': ' + s.result) };
@@ -108,95 +130,116 @@ export function Calculator() {
     return <SplashScreen onComplete={() => setShowSplash(false)} />;
   }
 
-  if (showHistory && window.innerWidth < 1024) {
-    return (
-      <HistoryPanel
-        history={history}
-        onSelect={(item) => { selectHistoryItem(item); setShowHistory(false); }}
-        onDelete={deleteHistoryItem}
-        onToggleFavorite={toggleHistoryFavorite}
-        onClearAll={clearHistory}
-        onClose={() => setShowHistory(false)}
-        fullScreen={true}
-      />
-    );
-  }
-
   const currentCalc = getCurrentCalculation();
 
   return (
-    <div className="app-container safe-top safe-bottom">
-      <AdBanner type="app-open" />
-      <div className="calculator-wrapper flex flex-col lg:flex-row gap-3 sm:gap-4 w-full max-w-5xl mx-auto p-3 sm:p-4">
-        <div className="flex-1 flex flex-col space-y-3 sm:space-y-4 min-w-0 overflow-hidden">
-          <div className="flex items-center justify-between gap-2 flex-wrap flex-shrink-0">
-            <div>
-              <h1 className="text-xl sm:text-2xl font-bold text-gradient">NovaCalc</h1>
-              <p className="text-xs text-muted-foreground">Smart Calculator</p>
-            </div>
-            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-              <button
-                onClick={() => setEli5Mode(!eli5Mode)}
-                className={cn("px-2 py-1 rounded-lg text-xs font-medium transition-colors", eli5Mode ? "bg-primary text-primary-foreground" : "bg-secondary/50 text-muted-foreground hover:text-foreground")}
-                title="ELI5 Mode"
-              >ELI5</button>
-              <SmartNotifications />
-              <ExportShare 
-                history={history} 
-                currentExpression={currentCalc.expression} 
-                currentResult={currentCalc.result} 
-                currentSteps={currentCalc.steps}
-                mode={mode} 
-              />
-              <FeedbackDialog />
-              <ThemePicker />
-              <button
-                onClick={() => setShowHistory(!showHistory)}
-                className={cn("lg:hidden p-2 rounded-lg transition-colors", showHistory ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground")}
-              ><History className="w-4 h-4 sm:w-5 sm:h-5" /></button>
-            </div>
-          </div>
+    <div className="app-container safe-top safe-bottom flex-row">
+      <WorkspaceNavigation
+        activeMode={mode}
+        activeWorkspace={activeWorkspace}
+        collapsed={sidebarCollapsed}
+        mobileOpen={mobileMenuOpen}
+        onModeChange={handleModeChange}
+        onWorkspaceChange={handleWorkspaceChange}
+        onCollapsedChange={setSidebarCollapsed}
+        onMobileOpenChange={setMobileMenuOpen}
+      />
 
-          <div className="flex-shrink-0">
-            <ModeToggle mode={mode} onModeChange={(m) => { setMode(m); setAssistantQuery(undefined); }} />
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <AdBanner type="app-open" />
+        <header className="flex flex-shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border/50 px-3 py-3 sm:px-5 sm:py-4">
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold text-gradient sm:text-2xl">
+              {activeWorkspace === "physics" ? "Physics workspace" : "NovaCalc"}
+            </h1>
+            <p className="text-xs text-muted-foreground">
+              {activeWorkspace === "physics" ? "NovaCalc STEM" : "STEM Calculator & Problem Solver"}
+            </p>
           </div>
-
-          <div className="glass-panel p-3 sm:p-4 space-y-3 sm:space-y-4 flex-1 overflow-auto min-h-0">
-            {showCalculator && (
+          <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1.5 sm:gap-2">
+            {activeWorkspace === "mathematics" && !isHistory && (
               <>
-                <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-                  <VoiceInput onResult={handleVoiceInput} />
-                  <CameraScanner onEquationDetected={handleCameraEquation} onComplexEquation={handleComplexEquation} />
-                  <button onClick={() => speak(`The result is ${display}`)} className="p-2 rounded-lg bg-secondary/50 hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors" title="Read result aloud"><Volume2 className="w-4 h-4" /></button>
-                </div>
-                <Display expression={expression} result={display} memory={memory} />
-                <MistakeDetector expression={expression} result={display} />
-                {mode === "basic" ? (
-                  <BasicKeypad onNumber={inputNumber} onOperator={inputOperator} onFunction={inputFunction} onEquals={performEquals} onClear={clear} onBackspace={backspace} onMemory={handleMemory} />
-                ) : (
-                  <ScientificKeypad onNumber={inputNumber} onOperator={inputOperator} onFunction={inputFunction} onEquals={performEquals} onClear={clear} onBackspace={backspace} onMemory={handleMemory} />
-                )}
+                <Button
+                  type="button"
+                  variant={eli5Mode ? "default" : "secondary"}
+                  size="sm"
+                  onClick={() => setEli5Mode(!eli5Mode)}
+                  title="ELI5 Mode"
+                  className="h-9 px-2 text-xs"
+                >ELI5</Button>
+                <SmartNotifications />
+                <ExportShare
+                  history={history}
+                  currentExpression={currentCalc.expression}
+                  currentResult={currentCalc.result}
+                  currentSteps={currentCalc.steps}
+                  mode={mode}
+                />
+                <FeedbackDialog />
+                <ThemePicker />
               </>
             )}
-            {mode === "converter" && <UnitConverter onCalculation={handleConverterCalc} />}
-            {mode === "graphing" && <GraphingCalculator onCalculation={handleModeCalc} />}
-            {mode === "algebra" && <AlgebraSolver onCalculation={handleModeCalc} />}
-            {mode === "currency" && <CurrencyConverter onCalculation={handleConverterCalc} />}
-            {mode === "challenge" && <DailyChallenge onCalculation={handleModeCalc} />}
-            {mode === "assistant" && <NovaAssistant eli5Mode={eli5Mode} onCalculation={handleModeCalc} initialQuery={assistantQuery} />}
-            {mode === "packs" && <CalculatorPacks />}
+            <NavigationMenuButton onClick={() => setMobileMenuOpen(true)} />
           </div>
+        </header>
 
-          {showCalculator && steps.length > 0 && (
-            <div className="flex-shrink-0"><StepByStep steps={steps} /></div>
-          )}
+        {activeWorkspace === "physics" ? (
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <PhysicsWorkspace onReturnToMath={returnToMathematics} />
+          </div>
+        ) : isHistory ? (
+          <div className="flex min-h-0 flex-1 p-3 sm:p-5">
+            <HistoryPanel
+              history={history}
+              onSelect={(item) => { selectHistoryItem(item); setMode("basic"); }}
+              onDelete={deleteHistoryItem}
+              onToggleFavorite={toggleHistoryFavorite}
+              onClearAll={clearHistory}
+              className="mx-auto w-full max-w-4xl"
+            />
+          </div>
+        ) : (
+          <div className="calculator-wrapper flex flex-col gap-3 p-3 sm:gap-4 sm:p-4 xl:flex-row">
+            <div className="flex min-w-0 flex-1 flex-col space-y-3 overflow-hidden sm:space-y-4">
+              <div className="glass-panel min-h-0 flex-1 space-y-3 overflow-auto p-3 sm:space-y-4 sm:p-4">
+                {showCalculator && (
+                  <>
+                    <div className="flex items-center gap-1.5 sm:gap-2">
+                      <VoiceInput onResult={handleVoiceInput} />
+                      <CameraScanner onEquationDetected={handleCameraEquation} onComplexEquation={handleComplexEquation} />
+                      <Button type="button" variant="ghost" size="icon" onClick={() => speak(`The result is ${display}`)} title="Read result aloud" aria-label="Read result aloud">
+                        <Volume2 aria-hidden="true" className="h-4 w-4" />
+                      </Button>
+                    </div>
+                    <Display expression={expression} result={display} memory={memory} />
+                    <MistakeDetector expression={expression} result={display} />
+                    {mode === "basic" ? (
+                      <BasicKeypad onNumber={inputNumber} onOperator={inputOperator} onFunction={inputFunction} onEquals={performEquals} onClear={clear} onBackspace={backspace} onMemory={handleMemory} />
+                    ) : (
+                      <ScientificKeypad onNumber={inputNumber} onOperator={inputOperator} onFunction={inputFunction} onEquals={performEquals} onClear={clear} onBackspace={backspace} onMemory={handleMemory} />
+                    )}
+                  </>
+                )}
+                {mode === "converter" && <UnitConverter onCalculation={handleConverterCalc} />}
+                {mode === "graphing" && <GraphingCalculator onCalculation={handleModeCalc} />}
+                {mode === "algebra" && <AlgebraSolver onCalculation={handleModeCalc} />}
+                {mode === "currency" && <CurrencyConverter onCalculation={handleConverterCalc} />}
+                {mode === "challenge" && <DailyChallenge onCalculation={handleModeCalc} />}
+                {mode === "assistant" && <NovaAssistant eli5Mode={eli5Mode} onCalculation={handleModeCalc} initialQuery={assistantQuery} />}
+                {mode === "packs" && <CalculatorPacks />}
+              </div>
 
-          {showBannerAd && <AdBanner type="banner" className="flex-shrink-0" />}
-        </div>
+              {showCalculator && steps.length > 0 && (
+                <div className="flex-shrink-0"><StepByStep steps={steps} /></div>
+              )}
+              {showBannerAd && <AdBanner type="banner" className="flex-shrink-0" />}
+            </div>
 
-        <div className="hidden lg:block w-80 flex-shrink-0">
-          <HistoryPanel history={history} onSelect={selectHistoryItem} onDelete={deleteHistoryItem} onToggleFavorite={toggleHistoryFavorite} onClearAll={clearHistory} className="h-[calc(100vh-8rem)] sticky top-4" />
-        </div>
+            <aside className="hidden w-80 flex-shrink-0 xl:block">
+              <HistoryPanel history={history} onSelect={selectHistoryItem} onDelete={deleteHistoryItem} onToggleFavorite={toggleHistoryFavorite} onClearAll={clearHistory} className="sticky top-4 h-[calc(100dvh-6rem)]" />
+            </aside>
+          </div>
+        )}
       </div>
     </div>
   );
