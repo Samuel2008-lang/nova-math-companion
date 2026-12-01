@@ -2,7 +2,6 @@ import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { ArrowUpDown, RefreshCw, Wifi, WifiOff, Search } from "lucide-react";
 import { toast } from "sonner";
-import { AdBanner } from "./AdBanner";
 
 interface CurrencyConverterProps {
   className?: string;
@@ -179,7 +178,6 @@ export function CurrencyConverter({ className, onCalculation }: CurrencyConverte
       )}
 
       <p className="text-xs text-center text-muted-foreground">{CURRENCIES.length} currencies • {isOnline ? "Live rates" : "Offline rates"}</p>
-      <AdBanner type="banner" />
     </div>
   );
 }

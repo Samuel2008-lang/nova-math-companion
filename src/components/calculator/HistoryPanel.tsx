@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Clock, Trash2, Star, StarOff, Copy, X, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { AdBanner } from "./AdBanner";
 
 export interface HistoryItem {
   id: string;
@@ -132,9 +131,6 @@ export function HistoryPanel({
           </div>
         )}
       </div>
-
-      {/* Native ad at bottom of history */}
-      {fullScreen && <AdBanner type="native" className="mt-4 flex-shrink-0" />}
     </div>
   );
 }

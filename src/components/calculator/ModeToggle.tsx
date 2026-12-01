@@ -35,7 +35,7 @@ const modes: { value: CalculatorMode; icon: typeof Calculator; label: string }[]
   { value: "converter", icon: ArrowLeftRight, label: "Units" },
   { value: "currency", icon: Coins, label: "Currency" },
   { value: "challenge", icon: Sparkles, label: "Challenge" },
-  { value: "assistant", icon: Sparkles, label: "Nova AI" },
+  { value: "assistant", icon: Sparkles, label: "Nova Assistant" },
 ];
 
 export function ModeToggle({ mode, onModeChange, className }: ModeToggleProps) {

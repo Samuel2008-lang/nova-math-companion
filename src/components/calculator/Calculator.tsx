@@ -18,15 +18,13 @@ import { CalculatorPacks } from "./CalculatorPacks";
 import { ExportShare } from "./ExportShare";
 import { MistakeDetector } from "./MistakeDetector";
 import { SplashScreen } from "./SplashScreen";
-import { SmartNotifications } from "./SmartNotifications";
 import { FeedbackDialog } from "./FeedbackDialog";
-import { AdBanner } from "./AdBanner";
 import { NavigationMenuButton, WorkspaceNavigation, type Workspace } from "./WorkspaceNavigation";
 import { PhysicsWorkspace } from "./PhysicsWorkspace";
 import { useCalculator } from "@/hooks/useCalculator";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Volume2 } from "lucide-react";
+import { ArrowLeft, Volume2 } from "lucide-react";
 
 export function Calculator() {
   const [mode, setMode] = useState<CalculatorMode>("basic");
@@ -83,8 +81,11 @@ export function Calculator() {
 
   const handleWorkspaceChange = useCallback((workspace: Workspace) => {
     setActiveWorkspace(workspace);
-    if (workspace === "mathematics" && mode === "history") setMode("basic");
-  }, [mode]);
+    if (workspace === "mathematics") {
+      setMode("basic");
+      setAssistantQuery(undefined);
+    }
+  }, []);
 
   const returnToMathematics = useCallback(() => {
     setActiveWorkspace("mathematics");
@@ -93,6 +94,10 @@ export function Calculator() {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && mobileMenuOpen) {
+        setMobileMenuOpen(false);
+        return;
+      }
       if (mode !== "basic" && mode !== "scientific") return;
       if (e.key >= "0" && e.key <= "9") inputNumber(e.key);
       else if (e.key === ".") inputNumber(".");
@@ -106,10 +111,9 @@ export function Calculator() {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [mode, inputNumber, inputOperator, performEquals, backspace, clear]);
+  }, [mode, mobileMenuOpen, inputNumber, inputOperator, performEquals, backspace, clear]);
 
   const showCalculator = mode === "basic" || mode === "scientific";
-  const showBannerAd = mode === "basic" || mode === "scientific" || mode === "converter" || mode === "challenge";
   const isHistory = mode === "history";
 
   const getCurrentCalculation = useCallback(() => {
@@ -146,7 +150,6 @@ export function Calculator() {
       />
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <AdBanner type="app-open" />
         <header className="flex flex-shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border/50 px-3 py-3 sm:px-5 sm:py-4">
           <div className="min-w-0">
             <h1 className="text-xl font-bold text-gradient sm:text-2xl">
@@ -167,7 +170,6 @@ export function Calculator() {
                   title="ELI5 Mode"
                   className="h-9 px-2 text-xs"
                 >ELI5</Button>
-                <SmartNotifications />
                 <ExportShare
                   history={history}
                   currentExpression={currentCalc.expression}
@@ -182,6 +184,22 @@ export function Calculator() {
             <NavigationMenuButton onClick={() => setMobileMenuOpen(true)} />
           </div>
         </header>
+
+        {activeWorkspace === "mathematics" && mode !== "basic" && (
+          <div className="flex flex-shrink-0 items-center border-b border-border/50 px-3 py-2 sm:px-5">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              aria-label="Return to basic calculator"
+              onClick={returnToMathematics}
+              className="gap-2 text-muted-foreground"
+            >
+              <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+              Return to calculator
+            </Button>
+          </div>
+        )}
 
         {activeWorkspace === "physics" ? (
           <div className="min-h-0 flex-1 overflow-y-auto">
@@ -232,7 +250,6 @@ export function Calculator() {
               {showCalculator && steps.length > 0 && (
                 <div className="flex-shrink-0"><StepByStep steps={steps} /></div>
               )}
-              {showBannerAd && <AdBanner type="banner" className="flex-shrink-0" />}
             </div>
 
             <aside className="hidden w-80 flex-shrink-0 xl:block">
