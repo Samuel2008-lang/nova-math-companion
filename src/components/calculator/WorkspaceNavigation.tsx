@@ -1,3 +1,5 @@
+import { forwardRef, useEffect, useRef } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -28,6 +30,7 @@ interface WorkspaceNavigationProps {
   onWorkspaceChange: (workspace: Workspace) => void;
   onCollapsedChange: (collapsed: boolean) => void;
   onMobileOpenChange: (open: boolean) => void;
+  mobileTriggerRef: RefObject<HTMLButtonElement>;
 }
 
 const mathTools: { mode: CalculatorMode; label: string; icon: LucideIcon }[] = [
@@ -90,7 +93,7 @@ function NavigationContent({
   onWorkspaceChange,
   onCollapsedChange,
   onClose,
-}: Omit<WorkspaceNavigationProps, "mobileOpen" | "onMobileOpenChange"> & {
+}: Omit<WorkspaceNavigationProps, "mobileOpen" | "onMobileOpenChange" | "mobileTriggerRef"> & {
   mobile?: boolean;
   onClose?: () => void;
 }) {
@@ -191,6 +194,9 @@ function NavigationContent({
   );
 }
 
+const MOBILE_DRAWER_FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export function WorkspaceNavigation({
   activeMode,
   activeWorkspace,
@@ -200,7 +206,54 @@ export function WorkspaceNavigation({
   onWorkspaceChange,
   onCollapsedChange,
   onMobileOpenChange,
+  mobileTriggerRef,
 }: WorkspaceNavigationProps) {
+  const mobileDrawerRef = useRef<HTMLElement>(null);
+  const wasMobileOpen = useRef(false);
+
+  useEffect(() => {
+    if (mobileOpen) {
+      mobileDrawerRef.current
+        ?.querySelector<HTMLButtonElement>('button[aria-label="Close menu"]')
+        ?.focus();
+    } else if (wasMobileOpen.current) {
+      mobileTriggerRef.current?.focus();
+    }
+
+    wasMobileOpen.current = mobileOpen;
+  }, [mobileOpen, mobileTriggerRef]);
+
+  const trapMobileDrawerFocus = (event: ReactKeyboardEvent<HTMLElement>) => {
+    if (event.key !== "Tab") return;
+
+    const drawer = mobileDrawerRef.current;
+    if (!drawer) return;
+
+    const focusableElements = Array.from(
+      drawer.querySelectorAll<HTMLElement>(MOBILE_DRAWER_FOCUSABLE_SELECTOR),
+    ).filter((element) => element.getClientRects().length > 0);
+    const firstElement = focusableElements[0];
+    const lastElement = focusableElements[focusableElements.length - 1];
+
+    if (!firstElement || !lastElement) {
+      event.preventDefault();
+      drawer.focus();
+      return;
+    }
+
+    const focusIsOutsideDrawer = !drawer.contains(document.activeElement);
+    if (event.shiftKey && (document.activeElement === firstElement || focusIsOutsideDrawer)) {
+      event.preventDefault();
+      lastElement.focus();
+    } else if (
+      !event.shiftKey &&
+      (document.activeElement === lastElement || focusIsOutsideDrawer)
+    ) {
+      event.preventDefault();
+      firstElement.focus();
+    }
+  };
+
   return (
     <>
       <aside
@@ -230,9 +283,12 @@ export function WorkspaceNavigation({
             className="absolute inset-0 h-full w-full rounded-none bg-background/75 p-0 backdrop-blur-sm"
           />
           <aside
+            id="mobile-navigation-drawer"
+            ref={mobileDrawerRef}
             aria-label="Mobile navigation"
             aria-modal="true"
             role="dialog"
+            onKeyDown={trapMobileDrawerFocus}
             className="absolute inset-y-0 left-0 w-[min(19rem,88vw)] border-r border-border bg-background shadow-2xl"
           >
             <NavigationContent
@@ -252,10 +308,26 @@ export function WorkspaceNavigation({
   );
 }
 
-export function NavigationMenuButton({ onClick }: { onClick: () => void }) {
+export const NavigationMenuButton = forwardRef<
+  HTMLButtonElement,
+  { onClick: () => void; expanded: boolean }
+>(function NavigationMenuButton({ onClick, expanded }, ref) {
   return (
-    <Button type="button" variant="outline" size="icon" aria-label="Open menu" title="Open menu" onClick={onClick} className="md:hidden">
+    <Button
+      ref={ref}
+      type="button"
+      variant="outline"
+      size="icon"
+      aria-label="Open menu"
+      aria-controls="mobile-navigation-drawer"
+      aria-expanded={expanded}
+      title="Open menu"
+      onClick={onClick}
+      className="md:hidden"
+    >
       <Menu aria-hidden="true" className="h-5 w-5" />
     </Button>
   );
-}
+});
+
+NavigationMenuButton.displayName = "NavigationMenuButton";

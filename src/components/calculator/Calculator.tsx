@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Display } from "./Display";
 import { BasicKeypad } from "./BasicKeypad";
 import { ScientificKeypad } from "./ScientificKeypad";
@@ -31,6 +31,7 @@ export function Calculator() {
   const [activeWorkspace, setActiveWorkspace] = useState<Workspace>("mathematics");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
   const [showSplash, setShowSplash] = useState(true);
   const [eli5Mode, setEli5Mode] = useState(() => {
     const saved = localStorage.getItem("novacalc-eli5");
@@ -94,8 +95,11 @@ export function Calculator() {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && mobileMenuOpen) {
-        setMobileMenuOpen(false);
+      if (e.key === "Escape") {
+        if (mobileMenuOpen) {
+          e.preventDefault();
+          setMobileMenuOpen(false);
+        }
         return;
       }
       if (mode !== "basic" && mode !== "scientific") return;
@@ -107,7 +111,7 @@ export function Calculator() {
       else if (e.key === "/") { e.preventDefault(); inputOperator("÷"); }
       else if (e.key === "Enter" || e.key === "=") performEquals();
       else if (e.key === "Backspace") backspace();
-      else if (e.key === "Escape" || e.key === "c" || e.key === "C") clear();
+      else if (e.key === "c" || e.key === "C") clear();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
@@ -147,6 +151,7 @@ export function Calculator() {
         onWorkspaceChange={handleWorkspaceChange}
         onCollapsedChange={setSidebarCollapsed}
         onMobileOpenChange={setMobileMenuOpen}
+        mobileTriggerRef={mobileMenuButtonRef}
       />
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
@@ -181,7 +186,11 @@ export function Calculator() {
                 <ThemePicker />
               </>
             )}
-            <NavigationMenuButton onClick={() => setMobileMenuOpen(true)} />
+            <NavigationMenuButton
+              ref={mobileMenuButtonRef}
+              expanded={mobileMenuOpen}
+              onClick={() => setMobileMenuOpen(true)}
+            />
           </div>
         </header>
 

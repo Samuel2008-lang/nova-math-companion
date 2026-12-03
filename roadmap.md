@@ -6,6 +6,8 @@
 - [x] Apply NovaCalc / NovaCalc STEM naming in the app shell and browser metadata.
 - [x] Remove reminder notifications and ad placeholders from calculator and personal screens; leave all advertising disabled until approved test-mode placements are built.
 - [x] Add a return-to-calculator action from Mathematics tools and make Mathematics navigation open Basic Calculator.
-- [x] Make Escape close the phone drawer without clearing the current calculation.
+- [x] Make Escape close the phone drawer and never clear Basic or Scientific calculations.
+- [x] Give the mobile drawer initial focus, keyboard focus containment, and focus return to the hamburger button.
 - [x] Rename the assistant label and add a reusable test command.
-- [ ] Verify phone, tablet, and desktop navigation and run the engine tests.
+- [x] Verify phone, tablet, and desktop navigation and Escape behavior; all 49 engine tests pass and the production build succeeds.
+- [x] Run lint; it reports 30 existing errors and 15 warnings outside the updated navigation and calculator files.
