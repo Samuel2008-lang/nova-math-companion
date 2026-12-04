@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { solve } from "../index";
+import type { EngineResult } from "../types";
+
+const solveWithOptions = solve as (input: string, options?: { angleUnit?: "deg" | "rad" }) => EngineResult;
 
 const value = (input: string, options?: { angleUnit?: "deg" | "rad" }) => {
-  const result = solve(input, options);
+  const result = solveWithOptions(input, options);
   expect(result.ok, result.error).toBe(true);
   return result.values[0];
 };
