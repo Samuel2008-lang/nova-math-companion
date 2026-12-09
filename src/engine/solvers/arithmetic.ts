@@ -133,9 +133,10 @@ function exactRationalResult(expression: string, original: string): { numerator:
     const common = left.denominator * right.denominator / gcdBigInt(left.denominator, right.denominator);
     const a = left.numerator * (common / left.denominator);
     const b = right.numerator * (common / right.denominator);
+    const combined = match[2] === "+" ? a + b : a - b;
     steps.push(
       { description: "Find a common denominator", expression: `Common denominator = ${common}` },
-      { description: "Combine the numerators", expression: `${a}/${common} ${match[2]} ${b}/${common} = ${numerator}/${denominator}` },
+      { description: "Combine the numerators", expression: `${a}/${common} ${match[2]} ${b}/${common} = ${combined}/${common}` },
     );
   } else {
     steps.push({ description: "Multiply the numerators and denominators", expression: `${left.numerator}/${left.denominator} ${match[2] === "*" ? "×" : "÷"} ${right.numerator}/${right.denominator} = ${numerator}/${denominator}` });
