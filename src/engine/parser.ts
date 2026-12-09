@@ -73,7 +73,7 @@ export function toRPN(tokens: Token[]): Token[] {
       let op = tok.v;
       if (op === "!" || op === "pct") {
         if (!prev || prev.t === "op" || prev.t === "lp") throw new EngineError(`"${op}" needs a value before it`);
-        out.push(tok); prev = tok; continue;
+        out.push(tok); prev = { t: "num", v: 0 }; continue;
       }
       const unary = !prev || prev.t === "op" || prev.t === "lp" || prev.t === "fn";
       if (unary) {
