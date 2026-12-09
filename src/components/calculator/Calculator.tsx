@@ -54,6 +54,8 @@ export function Calculator() {
   } = useCalculator();
 
   const handleVoiceInput = useCallback((result: string, expressionText?: string) => {
+    recordManualCalculation("voice-input", expressionText || "Voice input", result);
+    recordDiagnosticEvent("voice-input-accepted", { hasExpression: Boolean(expressionText) });
     clear();
     setDisplayValue(result, expressionText || "");
   }, [clear, setDisplayValue]);
@@ -71,6 +73,7 @@ export function Calculator() {
   }, [clear, inputNumber, inputOperator]);
 
   const handleComplexEquation = useCallback((equation: string) => {
+    recordDiagnosticEvent("complex-equation-routed-to-assistant");
     setAssistantQuery(equation);
     setMode("assistant");
   }, []);
