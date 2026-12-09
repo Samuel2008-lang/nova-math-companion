@@ -79,7 +79,16 @@ describe("NovaCalc Developer Diagnostics", () => {
   });
 
   it("keeps the newest 3,000 records and discards older entries", () => {
-    for (let index = 0; index < 3005; index += 1) {
+    const initial = Array.from({ length: 3000 }, (_, index) => ({
+      id: String(index),
+      kind: "event",
+      timestamp: new Date(0).toISOString(),
+      source: "seed",
+      status: "info",
+      details: { index },
+    }));
+    storage.setItem("novacalc-ndd-records", JSON.stringify(initial));
+    for (let index = 3000; index < 3005; index += 1) {
       recordDiagnosticEvent("sequence", { index });
     }
     const records = getDiagnosticRecords();
