@@ -1,0 +1,32 @@
+name: Phase 2 Engine Checks
+
+on:
+  push:
+    branches:
+      - phase-2-core-engine
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Run tests
+        run: npm test
+      - name: TypeScript project check
+        run: npx tsc -b --pretty false
+      - name: Production build
+        run: npm run build
