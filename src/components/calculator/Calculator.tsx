@@ -47,7 +47,7 @@ export function Calculator() {
   }, [eli5Mode]);
 
   const {
-    display, expression, memory, history, steps,
+    display, expression, memory, history, steps, angleUnit, setAngleUnit,
     inputNumber, inputOperator, inputFunction, performEquals,
     clear, backspace, handleMemory, selectHistoryItem,
     deleteHistoryItem, toggleHistoryFavorite, clearHistory, setDisplayValue,
