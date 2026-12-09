@@ -111,4 +111,36 @@ describe("NovaCalc Developer Diagnostics", () => {
     storage.setItem("novacalc-ndd-records", "{not valid json");
     expect(getDiagnosticRecords()).toEqual([]);
   });
+  it("exports a reviewable JSON report containing locally recorded entries", async () => {
+    recordDiagnosticEvent("report-test", { online: false });
+    const click = vi.fn();
+    const anchor = { href: "", download: "", click };
+    const createObjectURL = vi.fn((_blob: Blob) => "blob:ndd-report");
+    const revokeObjectURL = vi.fn();
+    vi.stubGlobal("window", { screen: { width: 400, height: 800 } });
+    vi.stubGlobal("navigator", { userAgent: "NDD test runner", language: "en" });
+    vi.stubGlobal("document", { createElement: vi.fn(() => anchor) });
+    vi.stubGlobal("URL", { createObjectURL, revokeObjectURL });
+
+    downloadDiagnosticReport();
+
+    expect(click).toHaveBeenCalledOnce();
+    expect(anchor.download).toMatch(/^novacalc-ndd-report-.*\\.json$/);
+    expect(revokeObjectURL).toHaveBeenCalledWith("blob:ndd-report");
+    const reportBlob = createObjectURL.mock.calls[0][0];
+    const report = JSON.parse(await reportBlob.text());
+    expect(report.system).toBe("NovaCalc Developer Diagnostics (NDD)");
+    expect(report.records[0].source).toBe("report-test");
+    expect(report.notes.join(" ")).toMatch(/Review this file before sharing/);
+  });
+
+  it("does not interrupt app operations when local storage writes fail", () => {
+    vi.stubGlobal("localStorage", {
+      getItem: () => "[]",
+      setItem: () => { throw new Error("Storage quota exceeded"); },
+      removeItem: () => undefined,
+    });
+    expect(() => recordDiagnosticEvent("storage-failure-test")).not.toThrow();
+  });
+
 });
