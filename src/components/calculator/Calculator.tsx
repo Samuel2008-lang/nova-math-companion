@@ -21,6 +21,7 @@ import { SplashScreen } from "./SplashScreen";
 import { FeedbackDialog } from "./FeedbackDialog";
 import { NavigationMenuButton, WorkspaceNavigation, type Workspace } from "./WorkspaceNavigation";
 import { PhysicsWorkspace } from "./PhysicsWorkspace";
+import { recordDiagnosticEvent, recordManualCalculation } from "@/diagnostics/ndd";
 import { useCalculator } from "@/hooks/useCalculator";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -81,6 +82,7 @@ export function Calculator() {
   }, []);
 
   const handleWorkspaceChange = useCallback((workspace: Workspace) => {
+    recordDiagnosticEvent("workspace-changed", { workspace });
     setActiveWorkspace(workspace);
     if (workspace === "mathematics") {
       setMode("basic");
@@ -126,13 +128,15 @@ export function Calculator() {
   }, [showCalculator, expression, display, steps, modeCalc]);
 
   const handleModeCalc = useCallback((expr: string, result: string, stepsArr?: string[]) => {
+    recordManualCalculation(mode, expr, result, stepsArr);
     setModeCalc({ expression: expr, result, steps: stepsArr });
-  }, []);
+  }, [mode]);
 
   // For converters - no steps
   const handleConverterCalc = useCallback((expr: string, result: string) => {
+    recordManualCalculation(mode, expr, result);
     setModeCalc({ expression: expr, result });
-  }, []);
+  }, [mode]);
 
   if (showSplash) {
     return <SplashScreen onComplete={() => setShowSplash(false)} />;
