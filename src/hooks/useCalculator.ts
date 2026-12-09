@@ -97,7 +97,7 @@ export function useCalculator() {
     const steps: Step[] = r.steps.map((s) => ({ description: s.description, result: s.expression }));
     if (r.verification.checked) steps.push({ description: "Check", result: r.verification.detail });
     return { result: r.values[0], steps };
-  }, []);
+  }, [angleUnit]);
 
   const inputNumber = useCallback((num: string) => {
     setState((prev) => {
@@ -189,7 +189,7 @@ export function useCalculator() {
       }
       return { ...prev, display: String(result.values[0]), steps: result.steps.map(step => ({ description: step.description, result: step.expression })), waitingForOperand: true };
     });
-  }, []);
+  }, [angleUnit]);
 
   const performEquals = useCallback(() => {
     setState((prev) => {
@@ -332,6 +332,8 @@ export function useCalculator() {
     memory: state.memory,
     history: state.history,
     steps: state.steps,
+    angleUnit,
+    setAngleUnit,
     inputNumber,
     inputOperator,
     inputFunction,
