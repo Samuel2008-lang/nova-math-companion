@@ -28,6 +28,22 @@ export function solveArithmetic(input: string, normalized: string, angleUnit: "d
     eli5: s.a === undefined ? undefined : eli5For(s),
   }));
   if (!steps.length) steps.push({ description: "Value", expression: fmt(value), eli5: undefined });
+  // Explain common-denominator work for simple exact fraction sums and differences.
+  const fractionMatch = normalized.match(/^(-?\\d+)\\/(\\d+)([+-])(\\d+)\\/(\\d+)$/);
+  if (fractionMatch) {
+    const [, an, ad, operator, bn, bd] = fractionMatch;
+    const gcd = (a: number, b: number): number => b ? gcd(b, a % b) : Math.abs(a);
+    const lcm = (Number(ad) * Number(bd)) / gcd(Number(ad), Number(bd));
+    const left = Number(an) * (lcm / Number(ad));
+    const right = Number(bn) * (lcm / Number(bd));
+    const numerator = operator === "+" ? left + right : left - right;
+    const divisor = gcd(numerator, lcm);
+    steps.unshift(
+      { description: "Find a common denominator", expression: `Common denominator = ${lcm}`, eli5: "Convert both fractions so they have the same denominator before adding or subtracting." },
+      { description: "Combine the numerators", expression: `${left}/${lcm} ${operator} ${right}/${lcm} = ${numerator}/${lcm}`, eli5: "Keep the common denominator and combine the top numbers." },
+      { description: "Simplify the fraction", expression: divisor > 1 ? `Divide numerator and denominator by GCD ${divisor}: ${numerator / divisor}/${lcm / divisor}` : "The fraction is already in simplest form", eli5: "Divide the top and bottom by their greatest common divisor when possible." },
+    );
+  }
 
   // Verification: re-evaluate independently (no trace) and compare.
   const again = evalRPN(compile(normalized), 0, undefined, angleUnit);
