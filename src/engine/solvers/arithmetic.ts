@@ -2,11 +2,11 @@ import { compile, evalRPN, TraceStep } from "../parser";
 import { fmt, fmtNice, opSym, round } from "../format";
 import { EngineResult } from "../types";
 
-export function solveArithmetic(input: string, normalized: string): EngineResult {
+export function solveArithmetic(input: string, normalized: string, angleUnit: "deg" | "rad" = "rad"): EngineResult {
   const parts = normalized.split("=");
   // "3+4=7" style check
   if (parts.length === 2) {
-    const l = evalRPN(compile(parts[0])), r = evalRPN(compile(parts[1]));
+    const l = evalRPN(compile(parts[0]), 0, undefined, angleUnit), r = evalRPN(compile(parts[1]), 0, undefined, angleUnit);
     const ok = Math.abs(l - r) < 1e-9;
     return {
       ok: true, input, normalized, problemType: "arithmetic",
@@ -21,7 +21,7 @@ export function solveArithmetic(input: string, normalized: string): EngineResult
   }
 
   const trace: TraceStep[] = [];
-  const value = evalRPN(compile(normalized), 0, trace);
+  const value = evalRPN(compile(normalized), 0, trace, angleUnit);
   const steps = trace.map((s) => ({
     description: s.a === undefined ? `Apply ${s.op}` : `${opSym(s.op) === "^" ? "Power" : "Calculate"}`,
     expression: s.a === undefined ? `${s.op}(${fmt(s.b)}) = ${fmt(s.r)}` : `${fmt(s.a)} ${opSym(s.op)} ${fmt(s.b)} = ${fmt(s.r)}`,
@@ -30,7 +30,7 @@ export function solveArithmetic(input: string, normalized: string): EngineResult
   if (!steps.length) steps.push({ description: "Value", expression: fmt(value), eli5: undefined });
 
   // Verification: re-evaluate independently (no trace) and compare.
-  const again = evalRPN(compile(normalized));
+  const again = evalRPN(compile(normalized), 0, undefined, angleUnit);
   const passed = round(again) === round(value);
 
   return {
