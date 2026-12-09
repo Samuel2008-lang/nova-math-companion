@@ -1,12 +1,14 @@
 import type { EngineResult } from "@/engine/types";
 
 export const NDD_ENABLED =
-  import.meta.env.DEV || import.meta.env.MODE === "development";
+  import.meta.env.DEV ||
+  import.meta.env.MODE === "development" ||
+  import.meta.env.VITE_NDD_ENABLED === "true";
 
 const STORAGE_KEY = "novacalc-ndd-records";
 const MAX_RECORDS = 3000;
 
-export type DiagnosticStatus = "passed" | "needs-review" | "error";
+export type DiagnosticStatus = "passed" | "needs-review" | "error" | "info";
 
 export interface DiagnosticRecord {
   id: string;
@@ -34,7 +36,7 @@ function readRecords(): DiagnosticRecord[] {
   if (!NDD_ENABLED || typeof localStorage === "undefined") return [];
   try {
     const parsed: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-    return Array.isArray(parsed) ? (parsed as DiagnosticRecord[]) : [];
+    return Array.isArray(parsed) ? (parsed as DiagnosticRecord[]).slice(0, MAX_RECORDS) : [];
   } catch {
     return [];
   }
@@ -86,7 +88,6 @@ export function recordEngineCalculation(
   });
 }
 
-
 export function recordManualCalculation(
   source: string,
   expression: string,
@@ -124,7 +125,7 @@ export function recordDiagnosticEvent(
     kind: "event",
     timestamp: new Date().toISOString(),
     source,
-    status: "passed",
+    status: "info",
     details,
   });
 }
@@ -135,9 +136,13 @@ export function getDiagnosticRecords(): DiagnosticRecord[] {
 
 export function clearDiagnosticRecords(): void {
   if (!NDD_ENABLED || typeof localStorage === "undefined") return;
-  localStorage.removeItem(STORAGE_KEY);
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(new CustomEvent("novacalc:ndd-updated"));
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("novacalc:ndd-updated"));
+    }
+  } catch (error) {
+    console.warn("NDD could not clear diagnostic records", error);
   }
 }
 
