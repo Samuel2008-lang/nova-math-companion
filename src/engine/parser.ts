@@ -134,7 +134,11 @@ export function evalRPN(rpn: Token[], x = 0, trace?: TraceStep[], angleUnit: "de
         case "*": r = a * b; break;
         case "/": if (b === 0) throw new EngineError("Cannot divide by zero"); r = a / b; break;
         case "%": if (b === 0) throw new EngineError("Cannot divide by zero"); r = a % b; break;
-        case "^": r = Math.pow(a, b); break;
+        case "^":
+          if (a === 0 && b === 0) throw new EngineError("0^0 is indeterminate");
+          if (a === 0 && b < 0) throw new EngineError("Zero cannot be raised to a negative power");
+          if (a < 0 && !Number.isInteger(b)) throw new EngineError("A negative base with a fractional exponent is not real");
+          r = Math.pow(a, b); break;
         default: throw new EngineError(`Unknown operator ${tok.v}`);
       }
       trace?.push({ a, b, op: tok.v, r });
@@ -142,6 +146,7 @@ export function evalRPN(rpn: Token[], x = 0, trace?: TraceStep[], angleUnit: "de
     }
   }
   if (st.length !== 1) throw new EngineError("Incomplete expression");
+  if (!Number.isFinite(st[0])) throw new EngineError("The result is outside the real finite number range");
   return st[0];
 }
 
