@@ -92,9 +92,9 @@ function reduceFraction(numerator: bigint, denominator: bigint): ExactFraction {
   return { numerator: numerator / gcd, denominator: denominator / gcd };
 }
 function parseExactOperand(source: string): ExactFraction | null {
-  const fraction = /^([+-]?\\d+)\\/([+-]?\\d+)$/.exec(source);
+  const fraction = /^([+-]?\d+)\/([+-]?\d+)$/.exec(source);
   if (fraction) return reduceFraction(BigInt(fraction[1]), BigInt(fraction[2]));
-  const decimal = /^([+-]?)(\\d+)(?:\\.(\\d+))?$/.exec(source);
+  const decimal = /^([+-]?)(\d+)(?:\.(\d+))?$/.exec(source);
   if (!decimal) return null;
   const digits = decimal[3] ?? "";
   const denominator = 10n ** BigInt(digits.length);
