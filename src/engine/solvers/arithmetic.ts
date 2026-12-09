@@ -103,9 +103,9 @@ function parseExactOperand(source: string): ExactFraction | null {
 }
 /** Exact integer-backed arithmetic for a single binary rational operation. */
 function exactRationalResult(expression: string, original: string): { numerator: bigint; denominator: bigint; text: string; steps: EngineResult["steps"] } | null {
-  const spacedDivision = /^\\s*([+-]?\\d+\\s*\\/\\s*\\d+)\\s+\\/\\s+([+-]?\\d+\\s*\\/\\s*\\d+)\\s*$/.exec(original);
+  const spacedDivision = /^\s*([+-]?\d+\s*\/\s*\d+)\s+\/\s+([+-]?\d+\s*\/\s*\d+)\s*$/.exec(original);
   const match = spacedDivision
-    ? [spacedDivision[0], spacedDivision[1].replace(/\\s/g, ""), "/", spacedDivision[2].replace(/\\s/g, "")] as RegExpExecArray
+    ? [spacedDivision[0], spacedDivision[1].replace(/\s/g, ""), "/", spacedDivision[2].replace(/\\s/g, "")] as RegExpExecArray
     : /^(.+?)([+*/-])(.+)$/.exec(expression);
   if (!match) return null;
   const left = parseExactOperand(match[1]), right = parseExactOperand(match[3]);
