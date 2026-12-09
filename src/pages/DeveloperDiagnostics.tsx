@@ -59,7 +59,7 @@ export default function DeveloperDiagnostics() {
 
         <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <Metric label="Calculations" value={calculations.length} />
-          <Metric label="Engine verified" value={passed.length} />
+          <Metric label="Engine check passed" value={passed.length} />
           <Metric label="Needs review" value={review.length} />
           <Metric label="Engine errors" value={errors.length} />
         </section>
@@ -90,7 +90,7 @@ export default function DeveloperDiagnostics() {
         <p className="text-xs leading-relaxed text-muted-foreground">
           Privacy: records stay in this browser/app's local storage until you export or clear them.
           Exported reports can contain the expressions you entered. Review the report before sharing.
-          “Engine verified” means the current engine verification passed; it does not independently prove
+          “Engine check passed” means the engine self-check passed; it does not independently prove
           that the answer is mathematically correct.
         </p>
       </div>
@@ -113,7 +113,9 @@ function RecordCard({ record }: { record: DiagnosticRecord }) {
       ? "border-destructive/40 text-destructive"
       : record.status === "needs-review"
         ? "border-amber-500/40 text-amber-500"
-        : "border-emerald-500/30 text-emerald-500";
+        : record.status === "info"
+          ? "border-border text-muted-foreground"
+          : "border-emerald-500/30 text-emerald-500";
 
   return (
     <details className="rounded-lg border border-border bg-background p-3">
@@ -129,7 +131,7 @@ function RecordCard({ record }: { record: DiagnosticRecord }) {
             <p className="mt-1 text-xs text-muted-foreground">{record.source} · {new Date(record.timestamp).toLocaleString()}</p>
           </div>
           <span className={`rounded-full border px-2 py-1 text-xs ${statusStyle}`}>
-            {record.status === "passed" ? "Engine verified" : record.status === "error" ? "Error" : "Needs review"}
+            {record.status === "passed" ? "Engine check passed" : record.status === "error" ? "Error" : record.status === "info" ? "Event" : "Needs review"}
           </span>
         </div>
       </summary>
