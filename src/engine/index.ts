@@ -9,7 +9,9 @@ import { solveFactor, solvePolynomial, solveInequality, solveSystem, solveRadica
 export * from "./types";
 export { normalize };
 
-export function solve(input: string): EngineResult {
+export interface SolveOptions { angleUnit?: "deg" | "rad"; }
+
+export function solve(input: string, options: SolveOptions = {}): EngineResult {
   let normalized = "";
   try {
     let text = (input ?? "").replace(/≤/g, "<=").replace(/≥/g, ">=");
@@ -29,7 +31,7 @@ export function solve(input: string): EngineResult {
     }
     const type = classify(normalized);
     switch (type) {
-      case "arithmetic": return solveArithmetic(input, normalized);
+      case "arithmetic": return solveArithmetic(input, normalized, options.angleUnit ?? "rad");
       case "linear_equation": return solveLinear(input, normalized);
       case "quadratic_equation": return solveQuadratic(input, normalized);
       default:
