@@ -24,7 +24,7 @@ export function ScientificKeypad({
     <div className="space-y-3">
       {/* Trigonometric & Logarithmic Section */}
       <div className="glass-panel p-2">
-        <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-2 px-1">Trigonometry & Logs</p>
+        <div className="mb-2 flex items-center justify-between px-1">\n          <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Trigonometry & Logs</p>\n          <div className="flex items-center gap-1" role="group" aria-label="Angle unit">\n            <button type="button" onClick={() => onAngleUnitChange("deg")} aria-pressed={angleUnit === "deg"} className={`rounded px-2 py-1 text-[10px] font-semibold ${angleUnit === "deg" ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"}`}>DEG</button>\n            <button type="button" onClick={() => onAngleUnitChange("rad")} aria-pressed={angleUnit === "rad"} className={`rounded px-2 py-1 text-[10px] font-semibold ${angleUnit === "rad" ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"}`}>RAD</button>\n          </div>\n        </div>
         <div className="grid grid-cols-5 gap-1.5">
           <CalcButton variant="function" onClick={() => onFunction("sin")} className="text-xs py-2">
             sin
