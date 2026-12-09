@@ -23,6 +23,8 @@ export interface DiagnosticRecord {
   steps?: Array<{ description: string; expression: string }>;
   verification?: EngineResult["verification"];
   error?: string;
+  angleUnit?: "deg" | "rad";
+  processingMs?: number;
   details?: Record<string, string | number | boolean | null>;
 }
 
@@ -61,6 +63,7 @@ export function recordEngineCalculation(
   source: string,
   input: string,
   engineResult: EngineResult,
+  context: { angleUnit?: "deg" | "rad"; processingMs?: number } = {},
 ): void {
   if (!NDD_ENABLED) return;
   const status: DiagnosticStatus = !engineResult.ok
@@ -85,6 +88,8 @@ export function recordEngineCalculation(
     })),
     verification: engineResult.verification,
     error: engineResult.error,
+    angleUnit: context.angleUnit,
+    processingMs: context.processingMs,
   });
 }
 
