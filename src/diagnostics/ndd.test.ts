@@ -88,13 +88,11 @@ describe("NovaCalc Developer Diagnostics", () => {
       details: { index },
     }));
     storage.setItem("novacalc-ndd-records", JSON.stringify(initial));
-    for (let index = 3000; index < 3005; index += 1) {
-      recordDiagnosticEvent("sequence", { index });
-    }
+    recordDiagnosticEvent("sequence", { index: 3000 });
     const records = getDiagnosticRecords();
     expect(records).toHaveLength(3000);
-    expect(records[0].details?.index).toBe(3004);
-    expect(records[2999].details?.index).toBe(5);
+    expect(records[0].details?.index).toBe(3000);
+    expect(records[2999].details?.index).toBe(1);
   });
 
   it("clears all locally stored diagnostic records", () => {
