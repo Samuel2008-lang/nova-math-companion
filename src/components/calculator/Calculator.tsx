@@ -76,10 +76,11 @@ export function Calculator() {
   }, []);
 
   const handleModeChange = useCallback((nextMode: CalculatorMode) => {
+    recordDiagnosticEvent("calculator-mode-changed", { from: mode, to: nextMode });
     setActiveWorkspace("mathematics");
     setMode(nextMode);
     setAssistantQuery(undefined);
-  }, []);
+  }, [mode]);
 
   const handleWorkspaceChange = useCallback((workspace: Workspace) => {
     recordDiagnosticEvent("workspace-changed", { workspace });
@@ -91,6 +92,7 @@ export function Calculator() {
   }, []);
 
   const returnToMathematics = useCallback(() => {
+    recordDiagnosticEvent("returned-to-mathematics-workspace");
     setActiveWorkspace("mathematics");
     setMode("basic");
   }, []);
