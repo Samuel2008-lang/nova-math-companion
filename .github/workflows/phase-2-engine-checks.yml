@@ -28,6 +28,8 @@ jobs:
         # npm install allows CI to resolve the declared dependencies while that baseline is repaired.
         run: npm install --no-audit --no-fund
       - name: Run tests
+        env:
+          VITE_NDD_ENABLED: 'true'
         run: npm test
       - name: TypeScript project check
         run: npx tsc -b --pretty false
