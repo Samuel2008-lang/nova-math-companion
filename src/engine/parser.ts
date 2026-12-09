@@ -98,7 +98,7 @@ export function toRPN(tokens: Token[]): Token[] {
 
 export interface TraceStep { a?: number; b: number; op: string; r: number }
 
-export function evalRPN(rpn: Token[], x = 0, trace?: TraceStep[]): number {
+export function evalRPN(rpn: Token[], x = 0, trace?: TraceStep[], angleUnit: "deg" | "rad" = "rad"): number {
   const st: number[] = [];
   for (const tok of rpn) {
     if (tok.t === "num") st.push(tok.v);
@@ -109,9 +109,9 @@ export function evalRPN(rpn: Token[], x = 0, trace?: TraceStep[]): number {
       let r: number;
       switch (tok.v) {
         case "sqrt": if (a < 0) throw new EngineError("Square root of a negative number is not real"); r = Math.sqrt(a); break;
-        case "sin": r = Math.sin(a); break;
-        case "cos": r = Math.cos(a); break;
-        case "tan": r = Math.tan(a); break;
+        case "sin": r = Math.sin(angleUnit === "deg" ? a * Math.PI / 180 : a); break;
+        case "cos": r = Math.cos(angleUnit === "deg" ? a * Math.PI / 180 : a); break;
+        case "tan": r = Math.tan(angleUnit === "deg" ? a * Math.PI / 180 : a); break;
         case "log": if (a <= 0) throw new EngineError("log needs a positive number"); r = Math.log10(a); break;
         case "ln": if (a <= 0) throw new EngineError("ln needs a positive number"); r = Math.log(a); break;
         case "abs": r = Math.abs(a); break;
