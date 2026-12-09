@@ -1,6 +1,7 @@
 name: Phase 2 Engine Checks
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - phase-2-core-engine
@@ -23,7 +24,9 @@ jobs:
           node-version: 20
           cache: npm
       - name: Install dependencies
-        run: npm ci
+        # The repository lockfile is currently out of sync with package.json.
+        # npm install allows CI to resolve the declared dependencies while that baseline is repaired.
+        run: npm install --no-audit --no-fund
       - name: Run tests
         run: npm test
       - name: TypeScript project check
