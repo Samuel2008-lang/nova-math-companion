@@ -7,6 +7,7 @@ export const NDD_ENABLED =
 
 const STORAGE_KEY = "novacalc-ndd-records";
 const MAX_RECORDS = 3000;
+const MAX_STORAGE_CHARS = 2_000_000;
 
 export type DiagnosticStatus = "passed" | "needs-review" | "error" | "info";
 
@@ -49,7 +50,13 @@ function writeRecord(record: DiagnosticRecord): void {
   try {
     const records = readRecords();
     records.unshift(record);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(records.slice(0, MAX_RECORDS)));
+    const bounded = records.slice(0, MAX_RECORDS);
+    let serialized = JSON.stringify(bounded);
+    while (serialized.length > MAX_STORAGE_CHARS && bounded.length > 1) {
+      bounded.pop();
+      serialized = JSON.stringify(bounded);
+    }
+    localStorage.setItem(STORAGE_KEY, serialized);
     if (typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent("novacalc:ndd-updated"));
     }
