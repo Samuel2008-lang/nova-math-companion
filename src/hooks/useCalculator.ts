@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect } from "react";
 import { HistoryItem } from "@/components/calculator/HistoryPanel";
 import { solve } from "@/engine";
+import { recordDiagnosticEvent, recordEngineCalculation } from "@/diagnostics/ndd";
 
 interface Step {
   description: string;
@@ -59,6 +60,10 @@ export function useCalculator() {
     };
   });
 
+  useEffect(() => {
+    recordDiagnosticEvent("calculator-session-started", { workspace: "mathematics" });
+  }, []);
+
   // Save history to localStorage whenever it changes
   useEffect(() => {
     try {
@@ -76,6 +81,7 @@ export function useCalculator() {
   const calculate = useCallback((left: number, operator: string, right: number): { result: number; steps: Step[] } => {
     const expr = `(${left})${operator}(${right})`;
     const r = solve(expr);
+    recordEngineCalculation("basic-keypad", expr, r);
     if (!r.ok || !r.values.length || !Number.isFinite(r.values[0])) {
       return { result: NaN, steps: [{ description: r.error || "Cannot calculate", result: "Error" }] };
     }
@@ -155,7 +161,9 @@ export function useCalculator() {
         "!": `${currentValue}!`, "1/x": `1/(${currentValue})`, EXP: `e^(${currentValue})`,
       };
       if (fn === "π" || fn === "e") {
-        const result = solve(fn === "π" ? "pi" : "e");
+        const constantExpression = fn === "π" ? "pi" : "e";
+        const result = solve(constantExpression);
+        recordEngineCalculation("scientific-keypad", constantExpression, result);
         if (!result.ok || !result.values.length) return { ...prev, steps: [{ description: "Calculation error", result: result.error || "Unable to calculate" }] };
         return { ...prev, display: String(result.values[0]), steps: [{ description: "Insert constant", result: result.result }], waitingForOperand: true };
       }
@@ -164,6 +172,7 @@ export function useCalculator() {
       const expression = expressions[fn];
       if (!expression) return prev;
       const result = solve(expression, { angleUnit: "deg" });
+      recordEngineCalculation("scientific-keypad", expression, result);
       if (!result.ok || !result.values.length || !Number.isFinite(result.values[0])) {
         return { ...prev, steps: [{ description: "Calculation error", result: result.error || "Unable to calculate" }] };
       }
