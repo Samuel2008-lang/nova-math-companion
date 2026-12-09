@@ -1,0 +1,102 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  clearDiagnosticRecords,
+  getDiagnosticRecords,
+  recordDiagnosticEvent,
+  recordEngineCalculation,
+  recordManualCalculation,
+} from "./ndd";
+
+class MemoryStorage {
+  private values = new Map<string, string>();
+  getItem(key: string) { return this.values.get(key) ?? null; }
+  setItem(key: string, value: string) { this.values.set(key, String(value)); }
+  removeItem(key: string) { this.values.delete(key); }
+  clear() { this.values.clear(); }
+}
+
+const storage = new MemoryStorage();
+
+const successfulResult = {
+  ok: true,
+  input: "2+3",
+  normalized: "2+3",
+  problemType: "arithmetic" as const,
+  result: "5",
+  values: [5],
+  steps: [{ description: "Add", expression: "2 + 3 = 5" }],
+  verification: { checked: true, passed: true, detail: "Substitution check passed." },
+};
+
+describe("NovaCalc Developer Diagnostics", () => {
+  beforeEach(() => {
+    storage.clear();
+    vi.stubGlobal("localStorage", storage);
+  });
+
+  it("records engine calculations with result, steps and verification", () => {
+    recordEngineCalculation("unit-test", "2+3", successfulResult);
+    const [record] = getDiagnosticRecords();
+
+    expect(record).toMatchObject({
+      kind: "calculation",
+      source: "unit-test",
+      status: "passed",
+      expression: "2+3",
+      normalized: "2+3",
+      result: "5",
+      values: [5],
+      verification: { checked: true, passed: true },
+    });
+    expect(record.steps).toEqual([{ description: "Add", expression: "2 + 3 = 5" }]);
+    expect(Number.isNaN(Date.parse(record.timestamp))).toBe(false);
+  });
+
+  it("marks engine failures as errors and unchecked results for review", () => {
+    recordEngineCalculation("unit-test", "1/0", {
+      ...successfulResult,
+      ok: false,
+      result: "",
+      values: [],
+      error: "Division by zero",
+      verification: { checked: false, passed: false, detail: "Not verified." },
+    });
+    recordManualCalculation("legacy-solver", "x+1=2", "x=1", ["Subtract 1"]);
+
+    const records = getDiagnosticRecords();
+    expect(records[0]).toMatchObject({ status: "needs-review", source: "legacy-solver" });
+    expect(records[1]).toMatchObject({ status: "error", error: "Division by zero" });
+  });
+
+  it("records app events separately from calculation results", () => {
+    recordDiagnosticEvent("workspace-changed", { workspace: "physics", online: false });
+    expect(getDiagnosticRecords()[0]).toMatchObject({
+      kind: "event",
+      source: "workspace-changed",
+      status: "info",
+      details: { workspace: "physics", online: false },
+    });
+  });
+
+  it("keeps the newest 3,000 records and discards older entries", () => {
+    for (let index = 0; index < 3005; index += 1) {
+      recordDiagnosticEvent("sequence", { index });
+    }
+    const records = getDiagnosticRecords();
+    expect(records).toHaveLength(3000);
+    expect(records[0].details?.index).toBe(3004);
+    expect(records[2999].details?.index).toBe(5);
+  });
+
+  it("clears all locally stored diagnostic records", () => {
+    recordDiagnosticEvent("before-clear");
+    expect(getDiagnosticRecords()).toHaveLength(1);
+    clearDiagnosticRecords();
+    expect(getDiagnosticRecords()).toHaveLength(0);
+  });
+
+  it("recovers safely from malformed local storage data", () => {
+    storage.setItem("novacalc-ndd-records", "{not valid json");
+    expect(getDiagnosticRecords()).toEqual([]);
+  });
+});
