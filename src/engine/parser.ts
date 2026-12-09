@@ -9,7 +9,7 @@ export type Token =
   | { t: "lp" }
   | { t: "rp" };
 
-const FUNCS = ["sqrt", "sin", "cos", "tan", "log", "ln", "abs"];
+const FUNCS = ["sqrt", "cbrt", "asin", "acos", "atan", "sin", "cos", "tan", "log", "ln", "abs"];
 const CONSTS: Record<string, number> = { pi: Math.PI, e: Math.E };
 
 export function tokenize(s: string): Token[] {
@@ -17,18 +17,19 @@ export function tokenize(s: string): Token[] {
   let i = 0;
   while (i < s.length) {
     const c = s[i];
+    if (/\s/.test(c)) { i++; continue; }
     if (/[\d.]/.test(c)) {
       let j = i;
       while (j < s.length && /[\d.]/.test(s[j])) j++;
       const str = s.slice(i, j);
-      if ((str.match(/\./g) || []).length > 1) throw new EngineError(`Invalid number "${str}"`);
-      out.push({ t: "num", v: parseFloat(str) });
-      i = j;
-    } else if (/[a-z]/.test(c)) {
+      if ((str.match(/\./g) || []).length > 1 || str === ".") throw new EngineError(`Invalid number "${str}"`);
+      const n = Number(str);
+      if (!Number.isFinite(n)) throw new EngineError(`Invalid number "${str}"`);
+      out.push({ t: "num", v: n }); i = j;
+    } else if (/[a-z]/i.test(c)) {
       let j = i;
-      while (j < s.length && /[a-z]/.test(s[j])) j++;
-      let word = s.slice(i, j);
-      // split words like "pix" → pi, x
+      while (j < s.length && /[a-z]/i.test(s[j])) j++;
+      let word = s.slice(i, j).toLowerCase();
       while (word.length) {
         const fn = FUNCS.find((f) => word.startsWith(f));
         const k = Object.keys(CONSTS).find((f) => word.startsWith(f));
@@ -39,22 +40,25 @@ export function tokenize(s: string): Token[] {
         if (word.length) out.push({ t: "op", v: "*" });
       }
       i = j;
-    } else if ("+-*/^%".includes(c)) {
+    } else if ("+-*/^!".includes(c)) {
       out.push({ t: "op", v: c }); i++;
+    } else if (c === "%") {
+      // A percent sign followed by another operand is modulo; otherwise it is postfix percent.
+      const rest = s.slice(i + 1);
+      const isModulo = /^[\d.(a-z]/i.test(rest);
+      out.push({ t: "op", v: isModulo ? "%" : "pct" }); i++;
     } else if (c === "(") { out.push({ t: "lp" }); i++; }
     else if (c === ")") { out.push({ t: "rp" }); i++; }
     else throw new EngineError(`Unexpected character "${c}"`);
   }
-  // fn followed directly by number/var (e.g. sqrt9) is not supported without brackets → fine.
   return out;
 }
 
-const PREC: Record<string, number> = { "+": 1, "-": 1, "*": 2, "/": 2, "%": 2, "neg": 3, "^": 4 };
+const PREC: Record<string, number> = { "+": 1, "-": 1, "*": 2, "/": 2, "%": 2, neg: 3, "^": 4 };
 const RIGHT = new Set(["^", "neg"]);
 
 export function toRPN(tokens: Token[]): Token[] {
-  const out: Token[] = [];
-  const stack: Token[] = [];
+  const out: Token[] = [], stack: Token[] = [];
   let prev: Token | null = null;
   for (const tok of tokens) {
     if (tok.t === "num" || tok.t === "var") out.push(tok);
@@ -67,14 +71,16 @@ export function toRPN(tokens: Token[]): Token[] {
       if (stack.length && stack[stack.length - 1].t === "fn") out.push(stack.pop()!);
     } else {
       let op = tok.v;
+      if (op === "!" || op === "pct") {
+        if (!prev || prev.t === "op" || prev.t === "lp") throw new EngineError(`"${op}" needs a value before it`);
+        out.push(tok); prev = tok; continue;
+      }
       const unary = !prev || prev.t === "op" || prev.t === "lp" || prev.t === "fn";
       if (unary) {
         if (op === "+") { prev = tok; continue; }
         if (op === "-") op = "neg";
         else throw new EngineError(`Operator "${op}" is missing a number before it`);
       }
-      // Prefix unary operators bind to the next operand. Do not pop a pending
-      // exponent here: this preserves both -2^2 === -(2^2) and 2^-2 === 2^(-2).
       if (op !== "neg") {
         while (stack.length) {
           const top = stack[stack.length - 1];
@@ -97,40 +103,51 @@ export function toRPN(tokens: Token[]): Token[] {
 }
 
 export interface TraceStep { a?: number; b: number; op: string; r: number }
+type StackValue = { n: number; percent?: boolean };
+
+function factorial(n: number): number {
+  if (!Number.isInteger(n) || n < 0) throw new EngineError("Factorial is defined here only for non-negative whole numbers");
+  if (n > 170) throw new EngineError("Factorial is too large to represent");
+  let result = 1;
+  for (let i = 2; i <= n; i++) result *= i;
+  return result;
+}
 
 export function evalRPN(rpn: Token[], x = 0, trace?: TraceStep[], angleUnit: "deg" | "rad" = "rad"): number {
-  const st: number[] = [];
+  const st: StackValue[] = [];
+  const pop = () => { const v = st.pop(); if (!v) throw new EngineError("Incomplete expression"); return v; };
   for (const tok of rpn) {
-    if (tok.t === "num") st.push(tok.v);
-    else if (tok.t === "var") st.push(x);
+    if (tok.t === "num") st.push({ n: tok.v });
+    else if (tok.t === "var") st.push({ n: x });
     else if (tok.t === "fn") {
-      if (!st.length) throw new EngineError(`${tok.v} needs a value`);
-      const a = st.pop()!;
+      const a = pop().n;
+      const angle = angleUnit === "deg" ? a * Math.PI / 180 : a;
       let r: number;
       switch (tok.v) {
         case "sqrt": if (a < 0) throw new EngineError("Square root of a negative number is not real"); r = Math.sqrt(a); break;
-        case "sin": r = Math.sin(angleUnit === "deg" ? a * Math.PI / 180 : a); break;
-        case "cos": r = Math.cos(angleUnit === "deg" ? a * Math.PI / 180 : a); break;
-        case "tan": r = Math.tan(angleUnit === "deg" ? a * Math.PI / 180 : a); break;
+        case "cbrt": r = Math.cbrt(a); break;
+        case "sin": r = Math.sin(angle); break;
+        case "cos": r = Math.cos(angle); break;
+        case "tan": r = Math.tan(angle); break;
+        case "asin": case "acos": case "atan": {
+          const v = tok.v === "asin" ? Math.asin(a) : tok.v === "acos" ? Math.acos(a) : Math.atan(a);
+          r = angleUnit === "deg" ? v * 180 / Math.PI : v; break;
+        }
         case "log": if (a <= 0) throw new EngineError("log needs a positive number"); r = Math.log10(a); break;
         case "ln": if (a <= 0) throw new EngineError("ln needs a positive number"); r = Math.log(a); break;
         case "abs": r = Math.abs(a); break;
         default: throw new EngineError(`Unknown function ${tok.v}`);
       }
-      trace?.push({ b: a, op: tok.v, r });
-      st.push(r);
+      trace?.push({ b: a, op: tok.v, r }); st.push({ n: r });
     } else if (tok.t === "op") {
-      if (tok.v === "neg") {
-        if (!st.length) throw new EngineError("Incomplete expression");
-        st.push(-st.pop()!);
-        continue;
-      }
-      if (st.length < 2) throw new EngineError("Incomplete expression");
-      const b = st.pop()!, a = st.pop()!;
+      if (tok.v === "neg") { st.push({ n: -pop().n }); continue; }
+      if (tok.v === "pct") { const a = pop().n; st.push({ n: a / 100, percent: true }); continue; }
+      if (tok.v === "!") { const a = pop().n, r = factorial(a); trace?.push({ b: a, op: "!", r }); st.push({ n: r }); continue; }
+      const bv = pop(), av = pop(), a = av.n, b = bv.n;
       let r: number;
       switch (tok.v) {
-        case "+": r = a + b; break;
-        case "-": r = a - b; break;
+        case "+": r = bv.percent ? a + a * b : a + b; break;
+        case "-": r = bv.percent ? a - a * b : a - b; break;
         case "*": r = a * b; break;
         case "/": if (b === 0) throw new EngineError("Cannot divide by zero"); r = a / b; break;
         case "%": if (b === 0) throw new EngineError("Cannot divide by zero"); r = a % b; break;
@@ -141,18 +158,16 @@ export function evalRPN(rpn: Token[], x = 0, trace?: TraceStep[], angleUnit: "de
           r = Math.pow(a, b); break;
         default: throw new EngineError(`Unknown operator ${tok.v}`);
       }
-      trace?.push({ a, b, op: tok.v, r });
-      st.push(r);
+      trace?.push({ a, b, op: tok.v, r }); st.push({ n: r });
     }
   }
   if (st.length !== 1) throw new EngineError("Incomplete expression");
-  if (!Number.isFinite(st[0])) throw new EngineError("The result is outside the real finite number range");
-  return st[0];
+  if (!Number.isFinite(st[0].n)) throw new EngineError("The result is outside the real finite number range");
+  return st[0].n;
 }
 
 export function compile(expr: string) {
   if (!expr) throw new EngineError("Empty expression");
   return toRPN(tokenize(expr));
 }
-
 export const hasVar = (rpn: Token[]) => rpn.some((t) => t.t === "var");
