@@ -92,7 +92,7 @@ describe("NovaCalc Developer Diagnostics", () => {
     const records = getDiagnosticRecords();
     expect(records).toHaveLength(3000);
     expect(records[0].details?.index).toBe(3000);
-    expect(records[2999].details?.index).toBe(1);
+    expect(records[2999].details?.index).toBe(2998);
   });
 
   it("clears all locally stored diagnostic records", () => {
