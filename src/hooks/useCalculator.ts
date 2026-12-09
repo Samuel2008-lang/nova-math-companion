@@ -80,8 +80,9 @@ export function useCalculator() {
   // All keypad maths goes through the offline engine (verified result + steps).
   const calculate = useCallback((left: number, operator: string, right: number): { result: number; steps: Step[] } => {
     const expr = `(${left})${operator}(${right})`;
+    const startedAt = Date.now();
     const r = solve(expr);
-    recordEngineCalculation("basic-keypad", expr, r);
+    recordEngineCalculation("basic-keypad", expr, r, { angleUnit: "rad", processingMs: Date.now() - startedAt });
     if (!r.ok || !r.values.length || !Number.isFinite(r.values[0])) {
       return { result: NaN, steps: [{ description: r.error || "Cannot calculate", result: "Error" }] };
     }
@@ -162,8 +163,9 @@ export function useCalculator() {
       };
       if (fn === "π" || fn === "e") {
         const constantExpression = fn === "π" ? "pi" : "e";
+        const startedAt = Date.now();
         const result = solve(constantExpression);
-        recordEngineCalculation("scientific-keypad", constantExpression, result);
+        recordEngineCalculation("scientific-keypad", constantExpression, result, { angleUnit: "deg", processingMs: Date.now() - startedAt });
         if (!result.ok || !result.values.length) return { ...prev, steps: [{ description: "Calculation error", result: result.error || "Unable to calculate" }] };
         return { ...prev, display: String(result.values[0]), steps: [{ description: "Insert constant", result: result.result }], waitingForOperand: true };
       }
@@ -171,8 +173,9 @@ export function useCalculator() {
       if (fn === "(" || fn === ")") return prev;
       const expression = expressions[fn];
       if (!expression) return prev;
+      const startedAt = Date.now();
       const result = solve(expression, { angleUnit: "deg" });
-      recordEngineCalculation("scientific-keypad", expression, result);
+      recordEngineCalculation("scientific-keypad", expression, result, { angleUnit: "deg", processingMs: Date.now() - startedAt });
       if (!result.ok || !result.values.length || !Number.isFinite(result.values[0])) {
         return { ...prev, steps: [{ description: "Calculation error", result: result.error || "Unable to calculate" }] };
       }
