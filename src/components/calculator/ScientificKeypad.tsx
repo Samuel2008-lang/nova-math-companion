@@ -9,6 +9,8 @@ interface ScientificKeypadProps {
   onClear: () => void;
   onBackspace: () => void;
   onMemory: (action: string) => void;
+  angleUnit: "deg" | "rad";
+  onAngleUnitChange: (unit: "deg" | "rad") => void;
 }
 
 export function ScientificKeypad({
@@ -19,6 +21,8 @@ export function ScientificKeypad({
   onClear,
   onBackspace,
   onMemory,
+  angleUnit,
+  onAngleUnitChange,
 }: ScientificKeypadProps) {
   return (
     <div className="space-y-3">
