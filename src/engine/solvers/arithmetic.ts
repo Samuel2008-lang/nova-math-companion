@@ -89,16 +89,26 @@ function parseExactOperand(source: string) {
 /** Exact integer-backed arithmetic for a single binary rational operation. */
 function exactRationalResult(expression: string, original: string): { text: string; value: number; steps: EngineResult["steps"] } | null {
   const spacedDivision = /^\s*([+-]?\d+\s*\/\s*\d+)\s+\/\s+([+-]?\d+\s*\/\s*\d+)\s*$/.exec(original);
-  const match = spacedDivision
-    ? [spacedDivision[0], spacedDivision[1].replace(/\s/g, ""), "/", spacedDivision[2].replace(/\s/g, "")] as RegExpExecArray
-    : /^(.+?)([+*/-])(.+)$/.exec(expression);
-  if (!match) return null;
-  const left = parseExactOperand(match[1]), right = parseExactOperand(match[3]);
+  let leftText: string;
+  let operator: string;
+  let rightText: string;
+  if (spacedDivision) {
+    leftText = spacedDivision[1].replace(/\s/g, "");
+    operator = "/";
+    rightText = spacedDivision[2].replace(/\s/g, "");
+  } else {
+    const match = /^(.+?)([+*/-])(.+)$/.exec(expression);
+    if (!match) return null;
+    leftText = match[1];
+    operator = match[2];
+    rightText = match[3];
+  }
+  const left = parseExactOperand(leftText), right = parseExactOperand(rightText);
   if (!left || !right) return null;
   let operation;
-  if (match[2] === "+") operation = add(left, right);
-  else if (match[2] === "-") operation = add(left, right, true);
-  else if (match[2] === "*") operation = multiply(left, right);
+  if (operator === "+") operation = add(left, right);
+  else if (operator === "-") operation = add(left, right, true);
+  else if (operator === "*") operation = multiply(left, right);
   else operation = divide(left, right);
   return {
     text: formatRational(operation.value),
