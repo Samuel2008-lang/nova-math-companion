@@ -53,7 +53,7 @@ export function solveLinear(input: string, normalized: string): EngineResult {
 
   return {
     ok: true, input, normalized, problemType: "linear_equation",
-    result: `x = ${fmtNice(x)}`, values: [round(x)], steps,
+    result: `x = ${fmtNice(x)}`, values: [Object.is(x, -0) ? 0 : x], steps,
     verification: verify(left, right, [x]),
   };
 }
