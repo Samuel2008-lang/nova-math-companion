@@ -25,6 +25,7 @@ export default function DeveloperDiagnostics() {
   const errors = calculations.filter((record) => record.status === "error");
   const review = calculations.filter((record) => record.status === "needs-review");
   const passed = calculations.filter((record) => record.status === "passed");
+  const events = records.filter((record) => record.kind === "event");
 
   const clearAll = () => {
     if (window.confirm("Delete all locally stored NDD records? This cannot be undone.")) {
@@ -57,11 +58,12 @@ export default function DeveloperDiagnostics() {
           </div>
         </header>
 
-        <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <section className="grid grid-cols-2 gap-3 md:grid-cols-5">
           <Metric label="Calculations" value={calculations.length} />
           <Metric label="Engine check passed" value={passed.length} />
           <Metric label="Needs review" value={review.length} />
           <Metric label="Engine errors" value={errors.length} />
+          <Metric label="App events" value={events.length} />
         </section>
 
         <section className="rounded-xl border border-border bg-card p-4">
@@ -137,6 +139,9 @@ function RecordCard({ record }: { record: DiagnosticRecord }) {
       </summary>
       <div className="mt-3 space-y-2 border-t border-border pt-3 text-xs">
         {record.normalized && <p><strong>Normalized:</strong> <code>{record.normalized}</code></p>}
+        {record.values && <p><strong>Numeric values:</strong> <code>{record.values.join(", ")}</code></p>}
+        {record.angleUnit && <p><strong>Angle mode:</strong> {record.angleUnit.toUpperCase()}</p>}
+        {record.processingMs !== undefined && <p><strong>Processing time:</strong> {record.processingMs} ms</p>}
         {record.verification && <p><strong>Verification:</strong> {record.verification.detail || "Not available"}</p>}
         {record.error && <p className="text-destructive"><strong>Error:</strong> {record.error}</p>}
         {record.steps?.map((step, index) => (
