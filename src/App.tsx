@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
-import DeveloperDiagnostics from "./pages/DeveloperDiagnostics";
+const DeveloperDiagnostics = lazy(() => import("./pages/DeveloperDiagnostics"));
 import { recordDiagnosticEvent } from "@/diagnostics/ndd";
 
 const queryClient = new QueryClient();
@@ -60,7 +60,7 @@ const App = () => {
             <Route path="/" element={<Index />} />
             {/* NDD route is available only in development builds. */}
             {(import.meta.env.DEV || import.meta.env.MODE === "development") && (
-              <Route path="/__ndd" element={<DeveloperDiagnostics />} />
+              <Route path="/__ndd" element={<Suspense fallback={<div className="p-6 text-sm text-muted-foreground">Loading diagnostics…</div>}><DeveloperDiagnostics /></Suspense>} />
             )}
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
