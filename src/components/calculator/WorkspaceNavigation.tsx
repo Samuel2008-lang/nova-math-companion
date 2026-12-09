@@ -1,9 +1,11 @@
 import { forwardRef, useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
   ArrowLeftRight,
+  Bug,
   Calculator,
   ChevronLeft,
   ChevronRight,
@@ -18,6 +20,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { CalculatorMode } from "./ModeToggle";
+import { NDD_ENABLED } from "@/diagnostics/ndd";
 
 export type Workspace = "mathematics" | "physics";
 
@@ -97,6 +100,7 @@ function NavigationContent({
   mobile?: boolean;
   onClose?: () => void;
 }) {
+  const navigate = useNavigate();
   const chooseWorkspace = (workspace: Workspace) => {
     onWorkspaceChange(workspace);
     onClose?.();
@@ -187,6 +191,15 @@ function NavigationContent({
             collapsed={collapsed && !mobile}
             onClick={() => chooseMode("history")}
           />
+          {NDD_ENABLED && (
+            <NavItem
+              label="Developer diagnostics"
+              icon={Bug}
+              active={false}
+              collapsed={collapsed && !mobile}
+              onClick={() => { navigate("/__ndd"); onClose?.(); }}
+            />
+          )}
         </section>
       </nav>
 
