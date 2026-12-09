@@ -22,6 +22,14 @@ interface CalculatorState {
 const MAX_HISTORY = 100;
 
 export function useCalculator() {
+  const [angleUnit, setAngleUnitState] = useState<"deg" | "rad">(() => {
+    try { return localStorage.getItem("novacalc-angle-unit") === "rad" ? "rad" : "deg"; }
+    catch { return "deg"; }
+  });
+  const setAngleUnit = useCallback((unit: "deg" | "rad") => {
+    setAngleUnitState(unit);
+    try { localStorage.setItem("novacalc-angle-unit", unit); } catch { /* preference remains active for this session */ }
+  }, []);
   const [state, setState] = useState<CalculatorState>(() => {
     // Load history from localStorage
     let history: HistoryItem[] = [];
