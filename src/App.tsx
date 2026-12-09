@@ -6,7 +6,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
-const DeveloperDiagnostics = lazy(() => import("./pages/DeveloperDiagnostics"));
+const isNddBuild = import.meta.env.DEV || import.meta.env.MODE === "development";
+const DeveloperDiagnostics = isNddBuild
+  ? lazy(() => import("./pages/DeveloperDiagnostics"))
+  : null;
 import { recordDiagnosticEvent } from "@/diagnostics/ndd";
 
 const queryClient = new QueryClient();
@@ -59,7 +62,7 @@ const App = () => {
           <Routes>
             <Route path="/" element={<Index />} />
             {/* NDD route is available only in development builds. */}
-            {(import.meta.env.DEV || import.meta.env.MODE === "development") && (
+            {isNddBuild && DeveloperDiagnostics && (
               <Route path="/__ndd" element={<Suspense fallback={<div className="p-6 text-sm text-muted-foreground">Loading diagnostics…</div>}><DeveloperDiagnostics /></Suspense>} />
             )}
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
