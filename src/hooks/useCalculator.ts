@@ -183,7 +183,7 @@ export function useCalculator() {
       if (!expression) return prev;
       const startedAt = Date.now();
       const result = solve(expression, { angleUnit });
-      recordEngineCalculation("scientific-keypad", expression, result, { angleUnit: "deg", processingMs: Date.now() - startedAt });
+      recordEngineCalculation("scientific-keypad", expression, result, { angleUnit, processingMs: Date.now() - startedAt });
       if (!result.ok || !result.values.length || !Number.isFinite(result.values[0])) {
         return { ...prev, steps: [{ description: "Calculation error", result: result.error || "Unable to calculate" }] };
       }
