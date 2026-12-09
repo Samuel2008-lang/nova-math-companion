@@ -1,0 +1,146 @@
+import type { EngineResult } from "@/engine/types";
+
+export const NDD_ENABLED =
+  import.meta.env.DEV || import.meta.env.MODE === "development";
+
+const STORAGE_KEY = "novacalc-ndd-records";
+const MAX_RECORDS = 3000;
+
+export type DiagnosticStatus = "passed" | "needs-review" | "error";
+
+export interface DiagnosticRecord {
+  id: string;
+  kind: "calculation" | "event";
+  timestamp: string;
+  source: string;
+  status: DiagnosticStatus;
+  expression?: string;
+  normalized?: string;
+  result?: string;
+  values?: number[];
+  steps?: Array<{ description: string; expression: string }>;
+  verification?: EngineResult["verification"];
+  error?: string;
+  details?: Record<string, string | number | boolean | null>;
+}
+
+function makeId(): string {
+  return typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+function readRecords(): DiagnosticRecord[] {
+  if (!NDD_ENABLED || typeof localStorage === "undefined") return [];
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    return Array.isArray(parsed) ? (parsed as DiagnosticRecord[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeRecord(record: DiagnosticRecord): void {
+  if (!NDD_ENABLED || typeof localStorage === "undefined") return;
+  try {
+    const records = readRecords();
+    records.unshift(record);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(records.slice(0, MAX_RECORDS)));
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("novacalc:ndd-updated"));
+    }
+  } catch (error) {
+    // Diagnostics must never interrupt a calculation if device storage is full.
+    console.warn("NDD could not save a diagnostic record", error);
+  }
+}
+
+export function recordEngineCalculation(
+  source: string,
+  input: string,
+  engineResult: EngineResult,
+): void {
+  if (!NDD_ENABLED) return;
+  const status: DiagnosticStatus = !engineResult.ok
+    ? "error"
+    : engineResult.verification.checked && engineResult.verification.passed
+      ? "passed"
+      : "needs-review";
+
+  writeRecord({
+    id: makeId(),
+    kind: "calculation",
+    timestamp: new Date().toISOString(),
+    source,
+    status,
+    expression: input,
+    normalized: engineResult.normalized,
+    result: engineResult.result,
+    values: engineResult.values,
+    steps: engineResult.steps.map((step) => ({
+      description: step.description,
+      expression: step.expression,
+    })),
+    verification: engineResult.verification,
+    error: engineResult.error,
+  });
+}
+
+export function recordDiagnosticEvent(
+  source: string,
+  details: Record<string, string | number | boolean | null> = {},
+): void {
+  if (!NDD_ENABLED) return;
+  writeRecord({
+    id: makeId(),
+    kind: "event",
+    timestamp: new Date().toISOString(),
+    source,
+    status: "passed",
+    details,
+  });
+}
+
+export function getDiagnosticRecords(): DiagnosticRecord[] {
+  return readRecords();
+}
+
+export function clearDiagnosticRecords(): void {
+  if (!NDD_ENABLED || typeof localStorage === "undefined") return;
+  localStorage.removeItem(STORAGE_KEY);
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("novacalc:ndd-updated"));
+  }
+}
+
+export function downloadDiagnosticReport(): void {
+  if (!NDD_ENABLED || typeof window === "undefined") return;
+  const report = {
+    product: "NovaCalc STEM",
+    system: "NovaCalc Developer Diagnostics (NDD)",
+    schemaVersion: 1,
+    generatedAt: new Date().toISOString(),
+    app: {
+      mode: import.meta.env.MODE,
+      developmentDiagnosticsEnabled: NDD_ENABLED,
+      userAgent: navigator.userAgent,
+      language: navigator.language,
+      screen: { width: window.screen.width, height: window.screen.height },
+    },
+    records: getDiagnosticRecords(),
+    notes: [
+      "Records are collected locally by the development build.",
+      "A passed status reflects the calculation engine's own verification result; it is not a guarantee of mathematical correctness.",
+      "Review this file before sharing. It may contain expressions you entered.",
+    ],
+  };
+  const blob = new Blob([JSON.stringify(report, null, 2)], {
+    type: "application/json",
+  });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = `novacalc-ndd-report-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
