@@ -3,7 +3,7 @@ import type { EngineResult } from "@/engine/types";
 export const NDD_ENABLED =
   import.meta.env.DEV ||
   import.meta.env.MODE === "development" ||
-  import.meta.env.VITE_NDD_ENABLED === "true";
+  (import.meta.env.MODE === "test" && import.meta.env.VITE_NDD_ENABLED === "true");
 
 const STORAGE_KEY = "novacalc-ndd-records";
 const MAX_RECORDS = 3000;
