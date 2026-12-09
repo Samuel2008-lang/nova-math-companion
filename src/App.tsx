@@ -45,9 +45,17 @@ const App = () => {
       });
     };
 
+    const onConnectivityChange = () => {
+      recordDiagnosticEvent("connectivity-changed", { online: navigator.onLine });
+    };
+
+    window.addEventListener("online", onConnectivityChange);
+    window.addEventListener("offline", onConnectivityChange);
     window.addEventListener("error", onError);
     window.addEventListener("unhandledrejection", onUnhandledRejection);
     return () => {
+      window.removeEventListener("online", onConnectivityChange);
+      window.removeEventListener("offline", onConnectivityChange);
       window.removeEventListener("error", onError);
       window.removeEventListener("unhandledrejection", onUnhandledRejection);
     };
