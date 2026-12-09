@@ -40,7 +40,7 @@ export function solveArithmetic(input: string, normalized: string, angleUnit: "d
   }));
   if (!steps.length) steps.push({ description: "Value", expression: fmt(value), eli5: undefined });
   // Explain common-denominator work for simple exact fraction sums and differences.
-  const fractionMatch = normalized.match(/^(-?\d+)\\/(\d+)([+-])(\d+)\\/(\d+)$/);
+  const fractionMatch = normalized.match(/^(-?\d+)\/(\d+)([+-])(\d+)\/(\d+)$/);
   if (fractionMatch) {
     const [, an, ad, operator, bn, bd] = fractionMatch;
     const gcd = (a: number, b: number): number => b ? gcd(b, a % b) : Math.abs(a);
