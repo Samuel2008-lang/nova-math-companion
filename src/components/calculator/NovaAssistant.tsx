@@ -18,16 +18,6 @@ interface ChatMessage {
   formula?: string;
 }
 
-// Helper: safely evaluate a math expression string
-const safeEval = (expr: string): number | null => {
-  try {
-    const cleaned = expr.replace(/×/g, '*').replace(/÷/g, '/').replace(/\^/g, '**').replace(/π/g, String(Math.PI)).replace(/e(?![a-z])/gi, String(Math.E));
-    if (!/^[\d\s+\-*/().%]+$/.test(cleaned)) return null;
-    const result = new Function(`return (${cleaned})`)();
-    return typeof result === 'number' && isFinite(result) ? result : null;
-  } catch { return null; }
-};
-
 const w2n = (w: string): number => {
   const map: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100 };
   return map[w?.toLowerCase()] || parseInt(w) || 1;
@@ -277,12 +267,7 @@ export function NovaAssistant({ className, eli5Mode = false, onCalculation, init
       if (match) { localResult = pattern.handler(match, eli5Mode); break; }
     }
 
-    if (!localResult) {
-      const evalResult = safeEval(trimmed);
-      if (evalResult !== null) {
-        localResult = { answer: String(evalResult), steps: [`${trimmed} = ${evalResult} ✅`] };
-      }
-    }
+
 
     if (localResult) {
       setMessages(prev => [...prev, { role: "assistant", content: localResult!.answer, steps: localResult!.steps, formula: localResult!.formula }]);
