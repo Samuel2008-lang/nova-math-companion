@@ -138,6 +138,7 @@ export function evalRPN(rpn: Token[], x = 0, trace?: TraceStep[], angleUnit: "de
         case "abs": r = Math.abs(a); break;
         default: throw new EngineError(`Unknown function ${tok.v}`);
       }
+      r = Number(r.toPrecision(15));
       trace?.push({ b: a, op: tok.v, r }); st.push({ n: r });
     } else if (tok.t === "op") {
       if (tok.v === "neg") { st.push({ n: -pop().n }); continue; }
@@ -158,6 +159,7 @@ export function evalRPN(rpn: Token[], x = 0, trace?: TraceStep[], angleUnit: "de
           r = Math.pow(a, b); break;
         default: throw new EngineError(`Unknown operator ${tok.v}`);
       }
+      r = Number(r.toPrecision(15));
       trace?.push({ a, b, op: tok.v, r }); st.push({ n: r });
     }
   }
