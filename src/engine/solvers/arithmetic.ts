@@ -81,16 +81,16 @@ function eli5For(s: TraceStep): string {
 
 
 function parseExactOperand(source: string) {
-  const fraction = /^([+-]?\\d+)\\/([+-]?\\d+)$/.exec(source);
+  const fraction = /^([+-]?\d+)\/([+-]?\d+)$/.exec(source);
   if (fraction) return rational(BigInt(fraction[1]), BigInt(fraction[2]));
   return fromDecimal(source);
 }
 
 /** Exact integer-backed arithmetic for a single binary rational operation. */
 function exactRationalResult(expression: string, original: string): { text: string; value: number; steps: EngineResult["steps"] } | null {
-  const spacedDivision = /^\\s*([+-]?\\d+\\s*\\/\\s*\\d+)\\s+\\/\\s+([+-]?\\d+\\s*\\/\\s*\\d+)\\s*$/.exec(original);
+  const spacedDivision = /^\s*([+-]?\d+\s*\/\s*\d+)\s+\/\s+([+-]?\d+\s*\/\s*\d+)\s*$/.exec(original);
   const match = spacedDivision
-    ? [spacedDivision[0], spacedDivision[1].replace(/\\s/g, ""), "/", spacedDivision[2].replace(/\\s/g, "")] as RegExpExecArray
+    ? [spacedDivision[0], spacedDivision[1].replace(/\s/g, ""), "/", spacedDivision[2].replace(/\s/g, "")] as RegExpExecArray
     : /^(.+?)([+*/-])(.+)$/.exec(expression);
   if (!match) return null;
   const left = parseExactOperand(match[1]), right = parseExactOperand(match[3]);
