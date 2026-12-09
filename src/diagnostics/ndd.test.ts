@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   clearDiagnosticRecords,
+  downloadDiagnosticReport,
   getDiagnosticRecords,
   recordDiagnosticEvent,
   recordEngineCalculation,
@@ -34,8 +35,10 @@ describe("NovaCalc Developer Diagnostics", () => {
     vi.stubGlobal("localStorage", storage);
   });
 
+  afterEach(() => vi.unstubAllGlobals());
+
   it("records engine calculations with result, steps and verification", () => {
-    recordEngineCalculation("unit-test", "2+3", successfulResult);
+    recordEngineCalculation("unit-test", "2+3", successfulResult, { angleUnit: "deg", processingMs: 4 });
     const [record] = getDiagnosticRecords();
 
     expect(record).toMatchObject({
@@ -47,6 +50,8 @@ describe("NovaCalc Developer Diagnostics", () => {
       result: "5",
       values: [5],
       verification: { checked: true, passed: true },
+      angleUnit: "deg",
+      processingMs: 4,
     });
     expect(record.steps).toEqual([{ description: "Add", expression: "2 + 3 = 5" }]);
     expect(Number.isNaN(Date.parse(record.timestamp))).toBe(false);
