@@ -75,3 +75,23 @@ jobs:
             exit 1
           fi
           echo "NDD dashboard markers were not found in production assets."
+
+  development-build:
+    name: Development build includes NDD
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build development application
+        run: npm run build:dev
+      - name: Verify NDD dashboard is included
+        run: |
+          if ! grep -R -E 'Developer Diagnostics|novacalc-ndd-records' dist/assets; then
+            echo "NDD markers were not found in the development build."
+            exit 1
+          fi
+          echo "NDD markers are present in the development build."
