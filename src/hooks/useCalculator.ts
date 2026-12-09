@@ -20,16 +20,6 @@ interface CalculatorState {
 
 const MAX_HISTORY = 100;
 
-const factorial = (n: number): number => {
-  if (n < 0) return NaN;
-  if (n === 0 || n === 1) return 1;
-  let result = 1;
-  for (let i = 2; i <= n; i++) {
-    result *= i;
-  }
-  return result;
-};
-
 export function useCalculator() {
   const [state, setState] = useState<CalculatorState>(() => {
     // Load history from localStorage
@@ -156,105 +146,28 @@ export function useCalculator() {
 
   const inputFunction = useCallback((fn: string) => {
     setState((prev) => {
-      const currentValue = parseFloat(prev.display);
-      let result: number;
-      let description: string;
-      let resultStr: string;
-
-      switch (fn) {
-        case "±":
-          result = -currentValue;
-          description = "Negate the value";
-          resultStr = `-(${currentValue}) = ${result}`;
-          break;
-        case "%":
-          result = currentValue / 100;
-          description = "Convert to percentage";
-          resultStr = `${currentValue}% = ${result}`;
-          break;
-        case "sin":
-          result = Math.sin(currentValue * Math.PI / 180);
-          description = `Calculate sine of ${currentValue}°`;
-          resultStr = `sin(${currentValue}°) = ${result}`;
-          break;
-        case "cos":
-          result = Math.cos(currentValue * Math.PI / 180);
-          description = `Calculate cosine of ${currentValue}°`;
-          resultStr = `cos(${currentValue}°) = ${result}`;
-          break;
-        case "tan":
-          result = Math.tan(currentValue * Math.PI / 180);
-          description = `Calculate tangent of ${currentValue}°`;
-          resultStr = `tan(${currentValue}°) = ${result}`;
-          break;
-        case "log":
-          result = Math.log10(currentValue);
-          description = `Calculate base-10 logarithm of ${currentValue}`;
-          resultStr = `log(${currentValue}) = ${result}`;
-          break;
-        case "ln":
-          result = Math.log(currentValue);
-          description = `Calculate natural logarithm of ${currentValue}`;
-          resultStr = `ln(${currentValue}) = ${result}`;
-          break;
-        case "x²":
-          result = currentValue * currentValue;
-          description = `Square ${currentValue}`;
-          resultStr = `${currentValue}² = ${result}`;
-          break;
-        case "√":
-          result = Math.sqrt(currentValue);
-          description = `Calculate square root of ${currentValue}`;
-          resultStr = `√${currentValue} = ${result}`;
-          break;
-        case "π":
-          result = Math.PI;
-          description = "Insert π (pi)";
-          resultStr = `π = ${result}`;
-          break;
-        case "e":
-          result = Math.E;
-          description = "Insert e (Euler's number)";
-          resultStr = `e = ${result}`;
-          break;
-        case "!":
-          result = factorial(Math.floor(currentValue));
-          description = `Calculate ${Math.floor(currentValue)} factorial`;
-          resultStr = `${Math.floor(currentValue)}! = ${result}`;
-          break;
-        case "1/x":
-          result = 1 / currentValue;
-          description = `Calculate reciprocal of ${currentValue}`;
-          resultStr = `1/${currentValue} = ${result}`;
-          break;
-        case "EXP":
-          result = Math.exp(currentValue);
-          description = `Calculate e raised to power ${currentValue}`;
-          resultStr = `e^${currentValue} = ${result}`;
-          break;
-        case "^":
-          return {
-            ...prev,
-            pendingOperator: "^",
-            pendingValue: currentValue,
-            expression: `${currentValue}^`,
-            waitingForOperand: true,
-          };
-        case "(":
-        case ")":
-          return prev;
-        default:
-          return prev;
-      }
-
-      const steps: Step[] = [{ description, result: resultStr }];
-
-      return {
-        ...prev,
-        display: String(result),
-        steps,
-        waitingForOperand: true,
+      const currentValue = Number(prev.display);
+      const expressions: Record<string, string> = {
+        "±": `-(${currentValue})`, "%": `${currentValue}%`,
+        sin: `sin(${currentValue})`, cos: `cos(${currentValue})`, tan: `tan(${currentValue})`,
+        log: `log(${currentValue})`, ln: `ln(${currentValue})`,
+        "x²": `(${currentValue})^2`, "√": `sqrt(${currentValue})`,
+        "!": `${currentValue}!`, "1/x": `1/(${currentValue})`, EXP: `e^(${currentValue})`,
       };
+      if (fn === "π" || fn === "e") {
+        const result = solve(fn === "π" ? "pi" : "e");
+        if (!result.ok || !result.values.length) return { ...prev, steps: [{ description: "Calculation error", result: result.error || "Unable to calculate" }] };
+        return { ...prev, display: String(result.values[0]), steps: [{ description: "Insert constant", result: result.result }], waitingForOperand: true };
+      }
+      if (fn === "^") return { ...prev, pendingOperator: "^", pendingValue: currentValue, expression: `${currentValue}^`, waitingForOperand: true };
+      if (fn === "(" || fn === ")") return prev;
+      const expression = expressions[fn];
+      if (!expression) return prev;
+      const result = solve(expression, { angleUnit: "deg" });
+      if (!result.ok || !result.values.length || !Number.isFinite(result.values[0])) {
+        return { ...prev, steps: [{ description: "Calculation error", result: result.error || "Unable to calculate" }] };
+      }
+      return { ...prev, display: String(result.values[0]), steps: result.steps.map(step => ({ description: step.description, result: step.expression })), waitingForOperand: true };
     });
   }, []);
 
