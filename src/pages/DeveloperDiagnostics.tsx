@@ -70,7 +70,7 @@ export default function DeveloperDiagnostics() {
           <div className="mb-3 flex items-center justify-between gap-3">
             <div>
               <h2 className="font-semibold">Recorded activity</h2>
-              <p className="text-xs text-muted-foreground">{records.length} records · newest first · maximum 3,000 records</p>
+              <p className="text-xs text-muted-foreground">{records.length} records · newest first · up to 3,000 records / 2 MB</p>
             </div>
             <button onClick={clearAll} className="inline-flex items-center gap-2 rounded-lg border border-destructive/40 px-3 py-2 text-xs text-destructive">
               <Trash2 className="h-4 w-4" /> Clear records
