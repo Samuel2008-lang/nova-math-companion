@@ -125,7 +125,7 @@ describe("NovaCalc Developer Diagnostics", () => {
     downloadDiagnosticReport();
 
     expect(click).toHaveBeenCalledOnce();
-    expect(anchor.download).toMatch(/^novacalc-ndd-report-.*\\.json$/);
+    expect(anchor.download).toMatch(/^novacalc-ndd-report-.*\.json$/);
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:ndd-report");
     const reportBlob = createObjectURL.mock.calls[0][0];
     const report = JSON.parse(await reportBlob.text());
