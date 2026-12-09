@@ -73,12 +73,16 @@ export function toRPN(tokens: Token[]): Token[] {
         if (op === "-") op = "neg";
         else throw new EngineError(`Operator "${op}" is missing a number before it`);
       }
-      while (stack.length) {
-        const top = stack[stack.length - 1];
-        if (top.t !== "op") break;
-        const pt = PREC[top.v], po = PREC[op];
-        if (pt > po || (pt === po && !RIGHT.has(op))) out.push(stack.pop()!);
-        else break;
+      // Prefix unary operators bind to the next operand. Do not pop a pending
+      // exponent here: this preserves both -2^2 === -(2^2) and 2^-2 === 2^(-2).
+      if (op !== "neg") {
+        while (stack.length) {
+          const top = stack[stack.length - 1];
+          if (top.t !== "op") break;
+          const pt = PREC[top.v], po = PREC[op];
+          if (pt > po || (pt === po && !RIGHT.has(op))) out.push(stack.pop()!);
+          else break;
+        }
       }
       stack.push({ t: "op", v: op });
     }
