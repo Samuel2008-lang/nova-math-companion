@@ -20,7 +20,7 @@ export function solveArithmetic(input: string, normalized: string, angleUnit: "d
     };
   }
 
-  const exact = exactRationalResult(normalized);
+  const exact = exactRationalResult(normalized, input);
   if (exact) {
     return {
       ok: true, input, normalized, problemType: "arithmetic",
@@ -102,8 +102,11 @@ function parseExactOperand(source: string): ExactFraction | null {
   return reduceFraction(numerator, denominator);
 }
 /** Exact integer-backed arithmetic for a single binary rational operation. */
-function exactRationalResult(expression: string): { numerator: bigint; denominator: bigint; text: string; steps: EngineResult["steps"] } | null {
-  const match = /^(.+?)([+*/-])(.+)$/.exec(expression);
+function exactRationalResult(expression: string, original: string): { numerator: bigint; denominator: bigint; text: string; steps: EngineResult["steps"] } | null {
+  const spacedDivision = /^\\s*([+-]?\\d+\\s*\\/\\s*\\d+)\\s+\\/\\s+([+-]?\\d+\\s*\\/\\s*\\d+)\\s*$/.exec(original);
+  const match = spacedDivision
+    ? [spacedDivision[0], spacedDivision[1].replace(/\\s/g, ""), "/", spacedDivision[2].replace(/\\s/g, "")] as RegExpExecArray
+    : /^(.+?)([+*/-])(.+)$/.exec(expression);
   if (!match) return null;
   const left = parseExactOperand(match[1]), right = parseExactOperand(match[3]);
   if (!left || !right) return null;
