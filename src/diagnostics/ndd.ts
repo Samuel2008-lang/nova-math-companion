@@ -86,6 +86,34 @@ export function recordEngineCalculation(
   });
 }
 
+
+export function recordManualCalculation(
+  source: string,
+  expression: string,
+  result: string,
+  steps: string[] = [],
+): void {
+  if (!NDD_ENABLED) return;
+  writeRecord({
+    id: makeId(),
+    kind: "calculation",
+    timestamp: new Date().toISOString(),
+    source,
+    status: "needs-review",
+    expression,
+    result,
+    steps: steps.map((step, index) => ({
+      description: `Step ${index + 1}`,
+      expression: step,
+    })),
+    verification: {
+      checked: false,
+      passed: false,
+      detail: "This feature did not provide an engine verification result.",
+    },
+  });
+}
+
 export function recordDiagnosticEvent(
   source: string,
   details: Record<string, string | number | boolean | null> = {},
