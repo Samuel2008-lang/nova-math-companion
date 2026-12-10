@@ -95,3 +95,10 @@ jobs:
             exit 1
           fi
           echo "NDD markers are present in the development build."
+      - name: Upload NDD development build
+        uses: actions/upload-artifact@v4
+        with:
+          name: novacalc-ndd-development-build
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
