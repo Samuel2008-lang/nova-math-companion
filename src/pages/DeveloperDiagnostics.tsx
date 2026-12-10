@@ -59,7 +59,9 @@ export default function DeveloperDiagnostics() {
           </div>
         </header>
 
-        <SelfTestRunner />\n\n        <section className="grid grid-cols-2 gap-3 md:grid-cols-5">
+        <SelfTestRunner />
+
+        <section className="grid grid-cols-2 gap-3 md:grid-cols-5">
           <Metric label="Calculations" value={calculations.length} />
           <Metric label="Engine check passed" value={passed.length} />
           <Metric label="Needs review" value={review.length} />
