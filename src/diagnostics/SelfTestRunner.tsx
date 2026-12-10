@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { solveAsync } from "@/engine/client";
 
 type TestCase = { category: string; expression: string; expected: number[] };
@@ -27,15 +27,15 @@ export default function SelfTestRunner() {
   const [running, setRunning] = useState(false);
   const [paused, setPaused] = useState(false);
   const [cursor, setCursor] = useState(0);
-  const [runId, setRunId] = useState(0);
+  const pauseRequested = useRef(false);
 
   async function run(startAt = 0, existing: TestResult[] = []) {
     if (running) return;
     setRunning(true); setPaused(false);
-    const id = runId + 1; setRunId(id);
+    pauseRequested.current = false;
     const collected = [...existing];
     for (let i = startAt; i < TESTS.length; i++) {
-      if (id !== runId + 1) break;
+
       setCursor(i);
       const test = TESTS[i];
       const started = performance.now();
@@ -47,7 +47,7 @@ export default function SelfTestRunner() {
         collected[i] = { ...test, actual: "Execution error", values: [], passed: false, durationMs: Math.round(performance.now() - started), error: error instanceof Error ? error.message : String(error) };
       }
       setResults([...collected]);
-      if (paused) break;
+      if (pauseRequested.current) break;
     }
     setRunning(false);
   }
@@ -58,7 +58,7 @@ export default function SelfTestRunner() {
     <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-semibold">Automated Self-Test</h2><p className="text-xs text-muted-foreground">Runs a fixed set of engine checks, one at a time.</p></div>
       <div className="flex flex-wrap gap-2">
         {!running && <button className="rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground" onClick={() => { setResults([]); setCursor(0); void run(0, []); }}>Start / Restart</button>}
-        {running && <button className="rounded-lg border border-border px-3 py-2 text-sm" onClick={() => setPaused(true)}>Pause after current</button>}
+        {running && <button className="rounded-lg border border-border px-3 py-2 text-sm" onClick={() => { pauseRequested.current = true; setPaused(true); }}>Pause after current</button>}
         {!running && completed > 0 && completed < TESTS.length && <button className="rounded-lg border border-border px-3 py-2 text-sm" onClick={() => void run(completed, results)}>Resume</button>}
       </div>
     </div>
