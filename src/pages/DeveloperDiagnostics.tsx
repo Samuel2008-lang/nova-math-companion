@@ -1,3 +1,4 @@
+import SelfTestRunner from "@/diagnostics/SelfTestRunner";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Activity, AlertTriangle, ArrowLeft, Bug, Download, RefreshCw, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
