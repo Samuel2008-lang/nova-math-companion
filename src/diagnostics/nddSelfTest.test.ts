@@ -8,7 +8,7 @@ import {
 
 describe("NDD calculation acceptance catalogue", () => {
   it("contains the full Phase One and Phase Two catalogue plus expression-entry regressions", () => {
-    expect(NDD_SELF_TEST_STEPS).toHaveLength(143);
+    expect(NDD_SELF_TEST_STEPS).toHaveLength(144);
   });
 
   it("uses unique, stable test IDs", () => {
@@ -17,7 +17,7 @@ describe("NDD calculation acceptance catalogue", () => {
   });
 
   it("accounts for every catalogue case as runnable or explicitly blocked", () => {
-    expect(NDD_SELF_TEST_RUNNABLE.length + NDD_SELF_TEST_BLOCKED.length).toBe(143);
+    expect(NDD_SELF_TEST_RUNNABLE.length + NDD_SELF_TEST_BLOCKED.length).toBe(144);
     expect(NDD_SELF_TEST_RUNNABLE.every((step) => step.actions.length > 0)).toBe(true);
     expect(NDD_SELF_TEST_BLOCKED.every((step) => Boolean(step.blockedReason))).toBe(true);
   });
@@ -30,13 +30,13 @@ describe("NDD calculation acceptance catalogue", () => {
 
   it("assigns the remaining advanced calculation cases to Phase Two", () => {
     const phaseTwo = NDD_SELF_TEST_STEPS.filter((step) => step.phase === "Phase Two");
-    expect(phaseTwo).toHaveLength(133);
+    expect(phaseTwo).toHaveLength(134);
   });
 
 
   it("runs every new expression-entry regression through visible calculator actions", () => {
     const expressionCases = NDD_SELF_TEST_STEPS.filter((step) => step.id.startsWith("expr-"));
-    expect(expressionCases).toHaveLength(35);
+    expect(expressionCases).toHaveLength(36);
     expect(expressionCases.every((step) =>
       step.runnable &&
       step.actions.some((action) => action.type === "expression") &&
