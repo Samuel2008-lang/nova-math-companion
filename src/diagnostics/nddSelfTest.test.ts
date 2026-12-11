@@ -32,6 +32,20 @@ describe("NDD calculation acceptance catalogue", () => {
     expect(phaseTwo).toHaveLength(98);
   });
 
+  it("drives the 150% of 60 test through the intended basic keypad sequence", () => {
+    const test = NDD_SELF_TEST_STEPS.find((step) => step.id === "percent-009");
+    expect(test?.actions.filter((action) => action.type === "key").map((action) => action.key)).toEqual([
+      "AC", "6", "0", "×", "1", "5", "0", "%", "=",
+    ]);
+    expect(test?.expected).toBe("90");
+  });
+
+  it("keeps division-by-zero checks explicitly classified as error-state tests", () => {
+    const errorTests = NDD_SELF_TEST_STEPS.filter((step) => step.id === "error-001" || step.id === "error-002");
+    expect(errorTests).toHaveLength(2);
+    expect(errorTests.every((step) => step.expectedKind === "error" && step.runnable)).toBe(true);
+  });
+
   it("does not mark unsupported calculator operations as runnable", () => {
     const unsupported = NDD_SELF_TEST_STEPS.filter((step) =>
       /expression parser|modulo|nth-root|fraction simplification|parenthesis|error presentation|empty-input/i.test(step.blockedReason || ""),
