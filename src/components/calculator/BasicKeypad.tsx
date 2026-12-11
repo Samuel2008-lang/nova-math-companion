@@ -13,7 +13,7 @@ interface BasicKeypadProps {
 
 export function BasicKeypad({ onNumber, onOperator, onFunction, onEquals, onClear, onBackspace, onMemory }: BasicKeypadProps) {
   return (
-    <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
+    <div data-ndd-keypad="basic" className="grid grid-cols-4 gap-1.5 sm:gap-2">
       <CalcButton data-ndd-key="MC" variant="memory" onClick={() => onMemory("MC")}>MC</CalcButton>
       <CalcButton data-ndd-key="MR" variant="memory" onClick={() => onMemory("MR")}>MR</CalcButton>
       <CalcButton data-ndd-key="M+" variant="memory" onClick={() => onMemory("M+")}>M+</CalcButton>
