@@ -166,7 +166,7 @@ export function Calculator() {
         let passed = false;
         if (step.expectedKind === "number" || step.expectedKind === "error") {
           actual = document.querySelector(".calc-display .text-5xl")?.textContent?.replace(/,/g, "").trim() || "";
-          const numeric = Number(actual);
+          const fraction = actual.match(/^(-?\\d+)\\/(\\d+)$/);\n          const numeric = fraction ? Number(fraction[1]) / Number(fraction[2]) : Number(actual);
           if (step.expectedKind === "number") {
             passed = Number.isFinite(numeric) && Math.abs(numeric - Number(step.expected)) <= (step.tolerance ?? 1e-9);
           } else {
