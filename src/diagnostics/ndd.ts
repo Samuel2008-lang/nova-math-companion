@@ -173,9 +173,19 @@ export function downloadDiagnosticReport(): void {
       screen: { width: window.screen.width, height: window.screen.height },
     },
     records: getDiagnosticRecords(),
+    selfTestSession: (() => {
+      try {
+        const raw = sessionStorage.getItem("novacalc-ndd-native-self-test");
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    })(),
     notes: [
       "Records are collected locally by the development build.",
-      "A passed status reflects the calculation engine's own verification result; it is not a guarantee of mathematical correctness.",
+      "A passed calculation self-test means the displayed result matched the catalogue expectation through the selected calculator workspace.",
+      "Tests marked blocked require calculator UI or input functionality that is not yet implemented; blocked tests are not passed.",
+      "The self-test session includes expected and actual values, status, duration, and timestamps.",
       "Review this file before sharing. It may contain expressions you entered.",
     ],
   };
