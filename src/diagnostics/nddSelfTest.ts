@@ -60,7 +60,7 @@ export const NDD_SELF_TEST_STEPS: NativeSelfTestStep[] = [
   num("negative-006", "Negative numbers", "(−3) × (−3)", "basic", k("AC", "3", "±", "×", "3", "±", "="), "9"),
   blocked("negative-007", "Negative numbers", "−3²", "scientific", "-9", "The current keypad evaluates unary square on the displayed value; it does not parse the conventional −3² precedence expression."),
   num("negative-008", "Negative numbers", "(−3)²", "scientific", k("AC", "3", "±", "x²"), "9"),
-  num("negative-009", "Negative numbers", "5 + (−2 × 3)", "basic", k("AC", "2", "±", "×", "3", "=", "M+", "AC", "5", "+", "MR", "="), "-1"),
+  num("negative-009", "Negative numbers", "5 + (−2 × 3)", "basic", k("MC", "AC", "2", "±", "×", "3", "=", "M+", "AC", "5", "+", "MR", "="), "-1"),
   num("negative-010", "Negative numbers", "−2³", "scientific", k("AC", "2", "±", "^", "3", "="), "-8"),
 
   // 3. Fractions — 10 (division and memory-based fraction arithmetic are runnable)
@@ -69,9 +69,9 @@ export const NDD_SELF_TEST_STEPS: NativeSelfTestStep[] = [
   num("fraction-003", "Fractions", "3/4", "basic", k("AC", "3", "÷", "4", "="), "0.75"),
   num("fraction-004", "Fractions", "5/6", "basic", k("AC", "5", "÷", "6", "="), "0.8333333333333334", 1e-8),
   num("fraction-005", "Fractions", "7/8", "basic", k("AC", "7", "÷", "8", "="), "0.875"),
-  num("fraction-006", "Fractions", "1/2 + 1/3 (decimal result)", "basic", k("AC", "1", "÷", "2", "=", "M+", "AC", "1", "÷", "3", "=", "M+", "MR"), "0.8333333333333333", 1e-8),
-  num("fraction-007", "Fractions", "3/4 − 1/4 (decimal result)", "basic", k("AC", "3", "÷", "4", "=", "M+", "AC", "1", "÷", "4", "=", "M-", "MR"), "0.5"),
-  num("fraction-008", "Fractions", "2/3 × 3/4 (decimal result)", "basic", k("AC", "2", "÷", "3", "=", "M+", "AC", "3", "÷", "4", "=", "×", "MR", "="), "0.5", 1e-8),
+  num("fraction-006", "Fractions", "1/2 + 1/3 (decimal result)", "basic", k("MC", "AC", "1", "÷", "2", "=", "M+", "AC", "1", "÷", "3", "=", "M+", "MR"), "0.8333333333333333", 1e-8),
+  num("fraction-007", "Fractions", "3/4 − 1/4 (decimal result)", "basic", k("MC", "AC", "3", "÷", "4", "=", "M+", "AC", "1", "÷", "4", "=", "M-", "MR"), "0.5"),
+  num("fraction-008", "Fractions", "2/3 × 3/4 (decimal result)", "basic", k("MC", "AC", "2", "÷", "3", "=", "M+", "AC", "3", "÷", "4", "=", "×", "MR", "="), "0.5", 1e-8),
   blocked("fraction-009", "Fractions", "3/4 ÷ 1/2", "basic", "1.5", "The current keypad cannot retain an exact fractional operand while entering a second fraction without an additional expression-entry workflow."),
   blocked("fraction-010", "Fractions", "12/18 simplified to 2/3", "basic", "2/3", "The current calculator displays decimal values and has no fraction simplification/display control."),
 
@@ -80,8 +80,8 @@ export const NDD_SELF_TEST_STEPS: NativeSelfTestStep[] = [
   num("percent-002", "Percentages", "50% of 200", "basic", k("AC", "2", "0", "0", "×", "5", "0", "%", "="), "100"),
   num("percent-003", "Percentages", "15% of 240", "basic", k("AC", "2", "4", "0", "×", "1", "5", "%", "="), "36"),
   num("percent-004", "Percentages", "10% of 850", "basic", k("AC", "8", "5", "0", "×", "1", "0", "%", "="), "85"),
-  num("percent-005", "Percentages", "200 increased by 10%", "basic", k("AC", "2", "0", "0", "×", "1", "0", "%", "=", "M+", "AC", "2", "0", "0", "+", "MR", "="), "220"),
-  num("percent-006", "Percentages", "200 decreased by 10%", "basic", k("AC", "2", "0", "0", "×", "1", "0", "%", "=", "M+", "AC", "2", "0", "0", "-", "MR", "="), "180"),
+  num("percent-005", "Percentages", "200 increased by 10%", "basic", k("MC", "AC", "2", "0", "0", "×", "1", "0", "%", "=", "M+", "AC", "2", "0", "0", "+", "MR", "="), "220"),
+  num("percent-006", "Percentages", "200 decreased by 10%", "basic", k("MC", "AC", "2", "0", "0", "×", "1", "0", "%", "=", "M+", "AC", "2", "0", "0", "-", "MR", "="), "180"),
   num("percent-007", "Percentages", "20 is what percentage of 80?", "basic", k("AC", "2", "0", "÷", "8", "0", "=", "×", "1", "0", "0", "="), "25"),
   num("percent-008", "Percentages", "45 is what percentage of 90?", "basic", k("AC", "4", "5", "÷", "9", "0", "=", "×", "1", "0", "0", "="), "50"),
   num("percent-009", "Percentages", "150% of 60", "basic", k("AC", "6", "0", "×", "1", "5", "0", "%", "="), "90"),
