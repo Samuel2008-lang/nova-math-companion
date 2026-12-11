@@ -69,9 +69,12 @@ const App = () => {
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<Index />} />
-            {/* NDD route is available only in development builds. */}
+            {/* NDD routes are available only in development builds. */}
             {isNddBuild && DeveloperDiagnostics && (
-              <Route path="/__ndd" element={<Suspense fallback={<div className="p-6 text-sm text-muted-foreground">Loading diagnostics…</div>}><DeveloperDiagnostics /></Suspense>} />
+              <>
+                <Route path="/ndd" element={<Suspense fallback={<div className="p-6 text-sm text-muted-foreground">Loading diagnostics…</div>}><DeveloperDiagnostics /></Suspense>} />
+                <Route path="/__ndd" element={<Suspense fallback={<div className="p-6 text-sm text-muted-foreground">Loading diagnostics…</div>}><DeveloperDiagnostics /></Suspense>} />
+              </>
             )}
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
