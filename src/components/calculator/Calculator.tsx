@@ -45,6 +45,7 @@ export function Calculator() {
   });
   const [modeCalc, setModeCalc] = useState<{ expression: string; result: string; steps?: string[] }>({ expression: "", result: "" });
   const [assistantQuery, setAssistantQuery] = useState<string | undefined>(undefined);
+  const [expressionInput, setExpressionInput] = useState("");
   const [nativeTest, setNativeTest] = useState(() => readNativeSelfTest());
   const [nativeTestStatus, setNativeTestStatus] = useState<"ready" | "running" | "paused" | "done" | "stopped">("ready");
   const nativeTestPauseRef = useRef(false);
@@ -57,7 +58,7 @@ export function Calculator() {
 
   const {
     display, expression, memory, history, steps, angleUnit, setAngleUnit,
-    inputNumber, inputOperator, inputFunction, performEquals,
+    inputNumber, inputOperator, inputFunction, solveExpression, performEquals,
     clear, backspace, handleMemory, selectHistoryItem,
     deleteHistoryItem, toggleHistoryFavorite, clearHistory, setDisplayValue,
   } = useCalculator();
@@ -563,6 +564,26 @@ export function Calculator() {
                       </Button>
                     </div>
                     <Display expression={expression} result={display} memory={memory} />
+                    <form
+                      className="flex flex-col gap-2 sm:flex-row"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        solveExpression(expressionInput);
+                      }}
+                    >
+                      <label htmlFor="novacalc-expression-input" className="sr-only">Enter a complete mathematical expression</label>
+                      <input
+                        id="novacalc-expression-input"
+                        data-ndd-expression-input="true"
+                        value={expressionInput}
+                        onChange={(event) => setExpressionInput(event.target.value)}
+                        placeholder="Enter expression, e.g. (2 + 3) × 4²"
+                        autoComplete="off"
+                        spellCheck={false}
+                        className="min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary"
+                      />
+                      <Button type="submit" data-ndd-action="solve-expression" disabled={!expressionInput.trim()} className="sm:min-w-28">Calculate</Button>
+                    </form>
                     <MistakeDetector expression={expression} result={display} />
                     {mode === "basic" ? (
                       <BasicKeypad onNumber={inputNumber} onOperator={inputOperator} onFunction={inputFunction} onEquals={performEquals} onClear={clear} onBackspace={backspace} onMemory={handleMemory} />
