@@ -31,8 +31,15 @@ export default function SelfTestRunner() {
   const runTest = useCallback(async (testIndex: number) => {
     const frame = frameRef.current;
     const test = TESTS[testIndex];
-    if (!frame?.contentWindow || !frame.contentDocument?.querySelector(".calc-display")) {
-      setError("The calculator preview is not ready. Wait for it to load, then retry.");
+    if (!frame) return;
+    setStatus("running");
+    setError("Waiting for the calculator to finish loading…");
+    for (let attempt = 0; attempt < 60; attempt++) {
+      if (frame.contentWindow && frame.contentDocument?.querySelector(".calc-display")) break;
+      await wait(500);
+    }
+    if (!frame.contentWindow || !frame.contentDocument?.querySelector(".calc-display")) {
+      setError("Calculator preview did not become ready. Check the embedded preview, then retry.");
       setStatus("awaiting");
       return;
     }
