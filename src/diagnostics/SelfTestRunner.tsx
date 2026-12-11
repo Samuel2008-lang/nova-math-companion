@@ -1,7 +1,9 @@
 import { NDD_SELF_TEST_BLOCKED, NDD_SELF_TEST_RUNNABLE, NDD_SELF_TEST_STEPS, writeNativeSelfTest, type NativeSelfTestSession } from "./nddSelfTest";
 import { recordDiagnosticEvent } from "./ndd";
+import { useState } from "react";
 
 export default function SelfTestRunner() {
+  const [runMode, setRunMode] = useState<"manual" | "continuous">("manual");
   const begin = () => {
     const startedAt = new Date().toISOString();
     const blockedResults = NDD_SELF_TEST_BLOCKED.map((step) => ({
@@ -16,7 +18,7 @@ export default function SelfTestRunner() {
       timestamp: startedAt,
       error: step.blockedReason,
     }));
-    const session: NativeSelfTestSession = { active: true, index: 0, results: blockedResults, startedAt };
+    const session: NativeSelfTestSession = { active: true, index: 0, results: blockedResults, startedAt, runMode };
     writeNativeSelfTest(session);
     recordDiagnosticEvent("ndd-self-test-started", {
       catalogueCount: NDD_SELF_TEST_STEPS.length,
@@ -33,7 +35,7 @@ export default function SelfTestRunner() {
         reason: step.blockedReason || "Not implemented",
       });
     }
-    window.location.assign("/?nddSelfTest=1");
+    window.location.assign(`/?nddSelfTest=1&nddMode=${runMode}`);
   };
 
   const categories = [...new Set(NDD_SELF_TEST_STEPS.map((step) => step.category))];
@@ -64,9 +66,20 @@ export default function SelfTestRunner() {
           </div>;
         })}
       </div>
-      <button className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50" onClick={begin} disabled={NDD_SELF_TEST_RUNNABLE.length === 0}>
-        Start Calculation Self-Test
-      </button>
+      <div className="space-y-2 rounded-lg border border-border p-3">
+        <p className="text-sm font-medium">Test run mode</p>
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" aria-pressed={runMode === "manual"} onClick={() => setRunMode("manual")} className={`rounded-lg border px-3 py-2 text-sm ${runMode === "manual" ? "border-primary bg-primary/10 text-primary" : "border-border"}`}>
+            Manual · approve each test
+          </button>
+          <button type="button" aria-pressed={runMode === "continuous"} onClick={() => setRunMode("continuous")} className={`rounded-lg border px-3 py-2 text-sm ${runMode === "continuous" ? "border-primary bg-primary/10 text-primary" : "border-border"}`}>
+            Continuous · run automatically
+          </button>
+        </div>
+        <button className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50" onClick={begin} disabled={NDD_SELF_TEST_RUNNABLE.length === 0}>
+          Start {runMode === "manual" ? "Manual" : "Continuous"} Self-Test
+        </button>
+      </div>
       <p className="text-xs text-muted-foreground">
         Unsupported tests remain in the catalogue and are recorded as BLOCKED, never as passed. The current preview is a browser build; Android-native verification must be performed separately on the installed Android app.
       </p>
