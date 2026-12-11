@@ -47,6 +47,8 @@ export function Calculator() {
   const [assistantQuery, setAssistantQuery] = useState<string | undefined>(undefined);
   const [nativeTest, setNativeTest] = useState(() => readNativeSelfTest());
   const [nativeTestStatus, setNativeTestStatus] = useState<"ready" | "running" | "paused" | "done" | "stopped">("ready");
+  const nativeTestPauseRef = useRef(false);
+  const [nativeTestRunToken, setNativeTestRunToken] = useState(0);
   const speak = useSpeakResult();
 
   useEffect(() => {
@@ -88,13 +90,18 @@ export function Calculator() {
 
     let cancelled = false;
     const pause = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
+    const waitIfPaused = async () => {
+      while (nativeTestPauseRef.current && !cancelled) await pause(120);
+    };
     const run = async () => {
       const startedAt = Date.now();
       setNativeTestStatus("running");
       try {
+        await waitIfPaused();
         await pause(450);
         for (const action of step.actions) {
           if (cancelled) return;
+          await waitIfPaused();
           if (action.type === "key") {
             const button = [...document.querySelectorAll<HTMLButtonElement>("[data-ndd-key]")]
               .filter((candidate) => candidate.getClientRects().length > 0 && !candidate.disabled)
@@ -121,6 +128,7 @@ export function Calculator() {
             button.click();
           }
           await pause(330);
+          await waitIfPaused();
         }
 
         if (step.mode === "algebra") {
@@ -172,9 +180,25 @@ export function Calculator() {
           durationMs: Date.now() - startedAt,
         };
         const updated = { ...nativeTest, results: [...nativeTest.results.filter((item) => item.id !== step.id), result] };
-        writeNativeSelfTest(updated);
-        setNativeTest(updated);
-        setNativeTestStatus("paused");
+        const continuous = nativeTest.runMode === "continuous";
+        const nextIndex = nativeTest.index + 1;
+        const sessionAfterResult = continuous
+          ? { ...updated, index: nextIndex, active: nextIndex < NDD_SELF_TEST_RUNNABLE.length, ...(nextIndex >= NDD_SELF_TEST_RUNNABLE.length ? { completedAt: new Date().toISOString() } : {}) }
+          : updated;
+        writeNativeSelfTest(sessionAfterResult);
+        setNativeTest(sessionAfterResult);
+        if (continuous && nextIndex >= NDD_SELF_TEST_RUNNABLE.length) {
+          setNativeTestStatus("done");
+          const passedCount = sessionAfterResult.results.filter((item) => item.status === "passed").length;
+          const failedCount = sessionAfterResult.results.filter((item) => item.status === "failed").length;
+          const blockedCount = sessionAfterResult.results.filter((item) => item.status === "blocked").length;
+          recordDiagnosticEvent("ndd-self-test-completed", { totalCatalogue: NDD_SELF_TEST_STEPS.length, executed: NDD_SELF_TEST_RUNNABLE.length, passed: passedCount, failed: failedCount, blocked: blockedCount });
+        } else if (continuous) {
+          setMode(NDD_SELF_TEST_RUNNABLE[nextIndex].mode);
+          setNativeTestStatus(nativeTestPauseRef.current ? "paused" : "ready");
+        } else {
+          setNativeTestStatus("paused");
+        }
         recordDiagnosticEvent("ndd-self-test-result", {
           testId: step.id,
           category: step.category,
@@ -230,7 +254,7 @@ export function Calculator() {
   // Depend on the session identity, not the whole session object. Refreshing
   // the same session from sessionStorage must not cancel an in-flight key sequence.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nativeTest?.active, nativeTest?.index, mode, showSplash]);
+  }, [nativeTest?.active, nativeTest?.index, mode, showSplash, nativeTestRunToken]);
 
   const handleVoiceInput = useCallback((result: string, expressionText?: string) => {
     recordManualCalculation("voice-input", expressionText || "Voice input", result);
@@ -353,7 +377,22 @@ export function Calculator() {
             </div>
             <span className="text-xs text-muted-foreground">{nativeTestStatus === "running" ? "Entering on calculator…" : nativeTestStatus === "paused" ? "Awaiting your approval" : nativeTestStatus}</span>
           </div>
-          {nativeTestStatus === "paused" && (() => {
+          {nativeTest.runMode === "continuous" && (
+            <div className="mt-2 flex flex-wrap gap-2">
+              {nativeTestStatus === "running" ? (
+                <Button size="sm" variant="outline" onClick={() => { nativeTestPauseRef.current = true; setNativeTestStatus("paused"); }}>Pause</Button>
+              ) : nativeTestStatus === "paused" ? (
+                <Button size="sm" onClick={() => { nativeTestPauseRef.current = false; setNativeTestStatus("ready"); setNativeTestRunToken((value) => value + 1); }}>Resume continuous test</Button>
+              ) : null}
+              <Button size="sm" variant="destructive" onClick={() => {
+                nativeTestPauseRef.current = false;
+                const stopped = { ...nativeTest, active: false };
+                writeNativeSelfTest(stopped); setNativeTest(stopped); setNativeTestStatus("stopped");
+                recordDiagnosticEvent("ndd-self-test-stopped", { completed: nativeTest.index, total: NDD_SELF_TEST_RUNNABLE.length });
+              }}>Stop</Button>
+            </div>
+          )}
+          {nativeTest.runMode !== "continuous" && nativeTestStatus === "paused" && (() => {
             const step = NDD_SELF_TEST_RUNNABLE[nativeTest.index];
             const result = nativeTest.results.find((item) => item.id === step.id);
             return <div className="mt-2 space-y-2">
