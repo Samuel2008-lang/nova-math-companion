@@ -103,9 +103,11 @@ export function Calculator() {
           if (cancelled) return;
           await waitIfPaused();
           if (action.type === "key") {
-            const button = [...document.querySelectorAll<HTMLButtonElement>("[data-ndd-key]")]
-              .filter((candidate) => candidate.getClientRects().length > 0 && !candidate.disabled)
-              .find((candidate) => candidate.dataset.nddKey === action.key);
+            const keypad = document.querySelector<HTMLElement>(`[data-ndd-keypad="${step.mode}"]`);
+            const button = keypad
+              ? [...keypad.querySelectorAll<HTMLButtonElement>("[data-ndd-key]")]
+                  .find((candidate) => candidate.dataset.nddKey === action.key && !candidate.disabled)
+              : undefined;
             if (!button) throw new Error(`Calculator key not found: ${action.key}`);
             button.click();
           } else if (action.type === "angle") {
