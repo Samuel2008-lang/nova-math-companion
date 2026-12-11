@@ -227,9 +227,28 @@ export function Calculator() {
           error: message,
         };
         const updated = { ...nativeTest, results: [...nativeTest.results.filter((item) => item.id !== step.id), result] };
-        writeNativeSelfTest(updated);
-        setNativeTest(updated);
-        setNativeTestStatus("paused");
+        const continuous = nativeTest.runMode === "continuous";
+        const nextIndex = nativeTest.index + 1;
+        const sessionAfterFailure = continuous
+          ? { ...updated, index: nextIndex, active: nextIndex < NDD_SELF_TEST_RUNNABLE.length, ...(nextIndex >= NDD_SELF_TEST_RUNNABLE.length ? { completedAt: new Date().toISOString() } : {}) }
+          : updated;
+        writeNativeSelfTest(sessionAfterFailure);
+        setNativeTest(sessionAfterFailure);
+        if (continuous && nextIndex >= NDD_SELF_TEST_RUNNABLE.length) {
+          setNativeTestStatus("done");
+          recordDiagnosticEvent("ndd-self-test-completed", {
+            totalCatalogue: NDD_SELF_TEST_STEPS.length,
+            executed: NDD_SELF_TEST_RUNNABLE.length,
+            passed: sessionAfterFailure.results.filter((item) => item.status === "passed").length,
+            failed: sessionAfterFailure.results.filter((item) => item.status === "failed").length,
+            blocked: sessionAfterFailure.results.filter((item) => item.status === "blocked").length,
+          });
+        } else if (continuous) {
+          setMode(NDD_SELF_TEST_RUNNABLE[nextIndex].mode);
+          setNativeTestStatus(nativeTestPauseRef.current ? "paused" : "ready");
+        } else {
+          setNativeTestStatus("paused");
+        }
         recordDiagnosticEvent("ndd-self-test-result", {
           testId: step.id,
           category: step.category,
