@@ -138,8 +138,8 @@ export const NDD_SELF_TEST_STEPS: NativeSelfTestStep[] = [
   num("trig-013", "Trigonometry", "tan(π/4) in RAD (numeric input)", "scientific", [...k("AC", "0", ".", "7", "8", "5", "3", "9", "8", "1", "6", "3", "3", "9", "7", "4", "4", "8", "3"), angle("rad"), ...k("tan")], "1", 1e-8),
 
   // 9. Error and invalid-input handling — 10
-  { id: "error-001", category: "Error handling", label: "10 ÷ 0", mode: "basic", actions: k("AC", "1", "0", "÷", "0", "="), expected: "error", expectedKind: "error", runnable: true },
-  { id: "error-002", category: "Error handling", label: "0 ÷ 0", mode: "basic", actions: k("AC", "0", "÷", "0", "="), expected: "error", expectedKind: "error", runnable: true },
+  { id: "error-001", category: "Error handling", phase: "Phase Two", label: "10 ÷ 0", mode: "basic", actions: k("AC", "1", "0", "÷", "0", "="), expected: "error", expectedKind: "error", runnable: true },
+  { id: "error-002", category: "Error handling", phase: "Phase Two", label: "0 ÷ 0", mode: "basic", actions: k("AC", "0", "÷", "0", "="), expected: "error", expectedKind: "error", runnable: true },
   blocked("error-003", "Error handling", "√(−9)", "scientific", "Domain error", "The current calculator does not expose a dedicated visible error state for invalid real-domain results."),
   blocked("error-004", "Error handling", "0⁰", "scientific", "Undefined/domain error", "Undefined-power error presentation needs a dedicated result state."),
   blocked("error-005", "Error handling", "Incomplete expression: 5 +", "basic", "Input error", "The keypad's immediate-operation model does not expose an editable incomplete expression."),
