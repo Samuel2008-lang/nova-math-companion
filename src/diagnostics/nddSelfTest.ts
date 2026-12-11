@@ -8,6 +8,7 @@ export type NativeSelfTestAction =
 export type NativeSelfTestStep = {
   id: string;
   category: string;
+  phase: "Phase One" | "Phase Two";
   label: string;
   mode: NativeSelfTestMode;
   actions: NativeSelfTestAction[];
@@ -23,13 +24,13 @@ const angle = (unit: "deg" | "rad"): NativeSelfTestAction => ({ type: "angle", u
 const field = (name: "graph-equation" | "algebra-equation", value: string): NativeSelfTestAction => ({ type: "field", field: name, value });
 const solve = (): NativeSelfTestAction => ({ type: "click", action: "solve-equation" });
 const num = (id: string, category: string, label: string, mode: NativeSelfTestMode, actions: NativeSelfTestAction[], expected: string, tolerance = 1e-9): NativeSelfTestStep =>
-  ({ id, category, label, mode, actions, expected, expectedKind: "number", tolerance, runnable: true });
+  ({ id, category, phase: category === "Basic arithmetic" ? "Phase One" : "Phase Two", label, mode, actions, expected, expectedKind: "number", tolerance, runnable: true });
 const blocked = (id: string, category: string, label: string, mode: NativeSelfTestMode, expected: string, reason: string): NativeSelfTestStep =>
-  ({ id, category, label, mode, actions: [], expected, expectedKind: "number", runnable: false, blockedReason: reason });
+  ({ id, category, phase: category === "Basic arithmetic" ? "Phase One" : "Phase Two", label, mode, actions: [], expected, expectedKind: "number", runnable: false, blockedReason: reason });
 const algebra = (id: string, label: string, equation: string, expected: string): NativeSelfTestStep =>
-  ({ id, category: "Equation solving", label, mode: "algebra", actions: [field("algebra-equation", equation), solve()], expected, expectedKind: "contains", runnable: true });
+  ({ id, category: "Equation solving", phase: "Phase Two", label, mode: "algebra", actions: [field("algebra-equation", equation), solve()], expected, expectedKind: "contains", runnable: true });
 const graph = (id: string, label: string, equation: string): NativeSelfTestStep =>
-  ({ id, category: "Graphing", label, mode: "graphing", actions: [field("graph-equation", equation)], expected: equation, expectedKind: "graph", runnable: true });
+  ({ id, category: "Graphing", phase: "Phase Two", label, mode: "graphing", actions: [field("graph-equation", equation)], expected: equation, expectedKind: "graph", runnable: true });
 
 /**
  * Phase One + Phase Two calculation acceptance catalogue.
@@ -172,6 +173,7 @@ export const NDD_SELF_TEST_BLOCKED = NDD_SELF_TEST_STEPS.filter((step) => !step.
 export type NativeSelfTestResult = {
   id: string;
   category: string;
+  phase: "Phase One" | "Phase Two";
   mode: string;
   expected: string;
   actual: string;
