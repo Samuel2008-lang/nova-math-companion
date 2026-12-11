@@ -132,6 +132,13 @@ export function Calculator() {
             setter?.call(input, action.value);
             input.dispatchEvent(new Event("input", { bubbles: true }));
             input.dispatchEvent(new Event("change", { bubbles: true }));
+          } else if (action.type === "expression") {
+            const input = document.querySelector<HTMLInputElement>('[data-ndd-expression-input="true"]');
+            if (!input) throw new Error("Complete expression input not found");
+            const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+            setter?.call(input, action.value);
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+            input.dispatchEvent(new Event("change", { bubbles: true }));
           } else if (action.type === "click") {
             const button = [...document.querySelectorAll<HTMLButtonElement>(`[data-ndd-action="${action.action}"]`)]
               .find((candidate) => candidate.getClientRects().length > 0 && !candidate.disabled);
