@@ -34,7 +34,11 @@ export function Calculator() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
-  const [showSplash, setShowSplash] = useState(true);
+  const [showSplash, setShowSplash] = useState(() => {
+    // A self-test launch returns from the diagnostics route; do not replay the splash
+    // screen while an active test session is waiting to drive the calculator.
+    return !readNativeSelfTest()?.active;
+  });
   const [eli5Mode, setEli5Mode] = useState(() => {
     const saved = localStorage.getItem("novacalc-eli5");
     return saved === "true";
@@ -64,6 +68,8 @@ export function Calculator() {
       if (session?.active) {
         const step = NDD_SELF_TEST_RUNNABLE[session.index];
         if (step) {
+          setShowSplash(false);
+          setMobileMenuOpen(false);
           setActiveWorkspace("mathematics");
           setMode(step.mode);
           setNativeTestStatus("ready");
@@ -91,22 +97,26 @@ export function Calculator() {
           if (cancelled) return;
           if (action.type === "key") {
             const button = [...document.querySelectorAll<HTMLButtonElement>("[data-ndd-key]")]
+              .filter((candidate) => candidate.getClientRects().length > 0 && !candidate.disabled)
               .find((candidate) => candidate.dataset.nddKey === action.key);
             if (!button) throw new Error(`Calculator key not found: ${action.key}`);
             button.click();
           } else if (action.type === "angle") {
-            const button = document.querySelector<HTMLButtonElement>(`[data-ndd-angle="${action.unit}"]`);
+            const button = [...document.querySelectorAll<HTMLButtonElement>(`[data-ndd-angle="${action.unit}"]`)]
+              .find((candidate) => candidate.getClientRects().length > 0 && !candidate.disabled);
             if (!button) throw new Error(`Angle mode control not found: ${action.unit}`);
             button.click();
           } else if (action.type === "field") {
-            const input = document.querySelector<HTMLInputElement>(`[data-ndd-field="${action.field}"]`);
+            const input = [...document.querySelectorAll<HTMLInputElement>(`[data-ndd-field="${action.field}"]`)]
+              .find((candidate) => candidate.getClientRects().length > 0 && !candidate.disabled);
             if (!input) throw new Error(`Workspace input not found: ${action.field}`);
             const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
             setter?.call(input, action.value);
             input.dispatchEvent(new Event("input", { bubbles: true }));
             input.dispatchEvent(new Event("change", { bubbles: true }));
           } else if (action.type === "click") {
-            const button = document.querySelector<HTMLButtonElement>(`[data-ndd-action="${action.action}"]`);
+            const button = [...document.querySelectorAll<HTMLButtonElement>(`[data-ndd-action="${action.action}"]`)]
+              .find((candidate) => candidate.getClientRects().length > 0 && !candidate.disabled);
             if (!button) throw new Error(`Workspace action not found: ${action.action}`);
             button.click();
           }
@@ -327,7 +337,7 @@ export function Calculator() {
 
 
       {nativeTest?.active && NDD_SELF_TEST_RUNNABLE[nativeTest.index] && (
-        <div className="fixed bottom-3 left-3 right-3 z-[100] mx-auto max-w-xl rounded-xl border border-primary/40 bg-card p-3 shadow-2xl">
+        <div className="fixed bottom-3 left-3 right-3 z-[100] mx-auto max-h-[34dvh] max-w-xl overflow-y-auto rounded-xl border border-primary/40 bg-card p-3 shadow-2xl">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
               <p className="text-xs text-muted-foreground">NDD CALCULATION SELF-TEST · {nativeTest.index + 1}/{NDD_SELF_TEST_RUNNABLE.length}</p>
@@ -465,7 +475,7 @@ export function Calculator() {
             />
           </div>
         ) : (
-          <div className="calculator-wrapper flex flex-col gap-3 p-3 sm:gap-4 sm:p-4 xl:flex-row">
+          <div className={cn("calculator-wrapper flex flex-col gap-3 p-3 sm:gap-4 sm:p-4 xl:flex-row", nativeTest?.active && "pb-44 sm:pb-48")}>
             <div className="flex min-w-0 flex-1 flex-col space-y-3 overflow-hidden sm:space-y-4">
               <div className="glass-panel min-h-0 flex-1 space-y-3 overflow-auto p-3 sm:space-y-4 sm:p-4">
                 {showCalculator && (
