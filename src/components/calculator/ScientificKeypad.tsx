@@ -15,7 +15,7 @@ interface ScientificKeypadProps {
 
 export function ScientificKeypad({ onNumber, onOperator, onFunction, onEquals, onClear, onBackspace, onMemory, angleUnit, onAngleUnitChange }: ScientificKeypadProps) {
   return (
-    <div className="space-y-3">
+    <div data-ndd-keypad="scientific" className="space-y-3">
       <div className="glass-panel p-2">
         <div className="mb-2 flex items-center justify-between px-1">
           <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Trigonometry & Logs</p>
