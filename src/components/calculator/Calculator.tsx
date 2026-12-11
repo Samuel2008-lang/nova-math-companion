@@ -89,6 +89,14 @@ export function Calculator() {
     if (!step || mode !== step.mode) return;
 
     let cancelled = false;
+    const continuousRun = nativeTest.runMode === "continuous";
+    // Continuous mode keeps the real UI interactions but removes most of the
+    // human-paced delays used by the inspect-each-step mode.
+    const actionDelayMs = continuousRun ? 55 : 330;
+    const startupDelayMs = continuousRun ? 120 : 450;
+    const resultDelayMs = continuousRun ? 90 : 350;
+    const graphDelayMs = continuousRun ? 280 : 900;
+    const algebraPollMs = continuousRun ? 90 : 250;
     const pause = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
     const waitIfPaused = async () => {
       while (nativeTestPauseRef.current && !cancelled) await pause(120);
@@ -98,7 +106,7 @@ export function Calculator() {
       setNativeTestStatus("running");
       try {
         await waitIfPaused();
-        await pause(450);
+        await pause(startupDelayMs);
         for (const action of step.actions) {
           if (cancelled) return;
           await waitIfPaused();
@@ -129,7 +137,7 @@ export function Calculator() {
             if (!button) throw new Error(`Workspace action not found: ${action.action}`);
             button.click();
           }
-          await pause(330);
+          await pause(actionDelayMs);
           await waitIfPaused();
         }
 
@@ -139,10 +147,10 @@ export function Calculator() {
             const solveButton = document.querySelector<HTMLButtonElement>('[data-ndd-action="solve-equation"]');
             const solution = document.querySelector<HTMLElement>('[data-ndd-result="algebra-solution"]')?.textContent?.trim();
             if (solveButton && !solveButton.disabled && solution) break;
-            await pause(250);
+            await pause(algebraPollMs);
           }
         } else {
-          await pause(step.mode === "graphing" ? 900 : 350);
+          await pause(step.mode === "graphing" ? graphDelayMs : resultDelayMs);
         }
         if (cancelled) return;
 
