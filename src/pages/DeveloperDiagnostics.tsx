@@ -47,7 +47,7 @@ export default function DeveloperDiagnostics() {
               <Activity className="h-6 w-6 text-primary" />
               <h1 className="text-2xl font-bold">Developer Diagnostics</h1>
             </div>
-            <p className="mt-1 text-sm text-muted-foreground">NDD · Development build only · Stored on this device</p>
+            <p className="mt-1 text-sm text-muted-foreground">NDD · Development build only · One concise JSON report</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <button onClick={refresh} className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm">
@@ -94,7 +94,7 @@ export default function DeveloperDiagnostics() {
 
         <p className="text-xs leading-relaxed text-muted-foreground">
           Privacy: records stay in this browser/app's local storage until you export or clear them.
-          Exported reports can contain the expressions you entered. Review the report before sharing.
+          The concise export includes test totals and only failed, blocked, skipped, or unverified items. Review it before sharing.
           “Engine check passed” means the engine self-check passed; it does not independently prove
           that the answer is mathematically correct.
         </p>
