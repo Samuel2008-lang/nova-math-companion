@@ -113,7 +113,17 @@ export function Calculator() {
           await pause(330);
         }
 
-        await pause(step.mode === "algebra" ? 1600 : step.mode === "graphing" ? 900 : 350);
+        if (step.mode === "algebra") {
+          for (let attempt = 0; attempt < 22; attempt += 1) {
+            if (cancelled) return;
+            const solveButton = document.querySelector<HTMLButtonElement>('[data-ndd-action="solve-equation"]');
+            const solution = document.querySelector<HTMLElement>('[data-ndd-result="algebra-solution"]')?.textContent?.trim();
+            if (solveButton && !solveButton.disabled && solution) break;
+            await pause(250);
+          }
+        } else {
+          await pause(step.mode === "graphing" ? 900 : 350);
+        }
         if (cancelled) return;
 
         let actual = "";
