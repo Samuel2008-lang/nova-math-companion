@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - ndd-live-self-test-v2
+      - ndd-screen-native-self-test-v3
   workflow_dispatch:
 
 permissions:
@@ -16,7 +17,7 @@ jobs:
       - name: Checkout feature branch
         uses: actions/checkout@v4
         with:
-          ref: ndd-live-self-test-v2
+          ref: ndd-screen-native-self-test-v3
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
@@ -28,9 +29,9 @@ jobs:
         run: npm run build:dev
       - name: Verify NDD is included
         run: |
-          grep -R -l "Live Calculator Self-Test" dist/assets
+          grep -R -l "Native Calculator Self-Test" dist/assets
       - name: Deploy preview
-        run: npx wrangler@4 pages deploy dist --project-name=nova-math-companion --branch=ndd-live-self-test
+        run: npx wrangler@4 pages deploy dist --project-name=nova-math-companion --branch=ndd-screen-native-self-test
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
