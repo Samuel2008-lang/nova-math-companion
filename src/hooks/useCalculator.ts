@@ -238,6 +238,37 @@ export function useCalculator() {
     });
   }, [calculate]);
 
+  const solveExpression = useCallback((rawExpression: string) => {
+    const expressionText = rawExpression.trim();
+    if (!expressionText) return;
+    const startedAt = Date.now();
+    const result = solve(expressionText, { angleUnit });
+    recordEngineCalculation("expression-entry", expressionText, result, { angleUnit, processingMs: Date.now() - startedAt });
+    const resultText = result.ok ? result.result : "Error";
+    const nextSteps: Step[] = result.ok
+      ? result.steps.map((step) => ({ description: step.description, result: step.expression }))
+      : [{ description: "Calculation error", result: result.error || "Invalid expression" }];
+    if (result.ok && result.verification.checked) nextSteps.push({ description: "Check", result: result.verification.detail });
+    const historyItem: HistoryItem = {
+      id: Date.now().toString(),
+      expression: expressionText,
+      result: resultText,
+      timestamp: new Date(),
+      isFavorite: false,
+    };
+    setState((prev) => ({
+      ...prev,
+      display: resultText,
+      expression: expressionText + " =",
+      pendingOperator: null,
+      pendingValue: null,
+      history: [historyItem, ...prev.history].slice(0, MAX_HISTORY),
+      steps: nextSteps,
+      waitingForOperand: true,
+    }));
+    recordDiagnosticEvent("expression-entry-submitted", { length: expressionText.length, success: result.ok, problemType: result.problemType });
+  }, [angleUnit]);
+
   const clear = useCallback(() => {
     setState((prev) => ({
       ...prev,
@@ -348,6 +379,7 @@ export function useCalculator() {
     inputNumber,
     inputOperator,
     inputFunction,
+    solveExpression,
     performEquals,
     clear,
     backspace,
