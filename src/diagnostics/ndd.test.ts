@@ -129,9 +129,10 @@ describe("NovaCalc Developer Diagnostics", () => {
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:ndd-report");
     const reportBlob = createObjectURL.mock.calls[0][0];
     const report = JSON.parse(await reportBlob.text());
-    expect(report.system).toBe("NovaCalc Developer Diagnostics (NDD)");
-    expect(report.records[0].source).toBe("report-test");
-    expect(report.notes.join(" ")).toMatch(/Review this file before sharing/);
+    expect(report.report).toBe("NDD concise diagnostic report");
+    expect(report.calculationDiagnostics.total).toBe(0);
+    expect(report.selfTest).toBeNull();
+    expect(report.interpretation.join(" ")).toMatch(/non-passing/);
   });
 
   it("does not interrupt app operations when local storage writes fail", () => {
