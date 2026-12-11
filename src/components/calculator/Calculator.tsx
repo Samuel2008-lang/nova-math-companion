@@ -227,7 +227,10 @@ export function Calculator() {
   // run this effect's cleanup and cancel the automation it just started.
   // Session/index changes and workspace changes still restart the runner.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nativeTest, mode, showSplash]);
+  // Depend on the session identity, not the whole session object. Refreshing
+  // the same session from sessionStorage must not cancel an in-flight key sequence.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nativeTest?.active, nativeTest?.index, mode, showSplash]);
 
   const handleVoiceInput = useCallback((result: string, expressionText?: string) => {
     recordManualCalculation("voice-input", expressionText || "Voice input", result);
