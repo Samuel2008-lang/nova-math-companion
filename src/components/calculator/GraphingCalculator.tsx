@@ -109,7 +109,7 @@ export function GraphingCalculator({ className, onCalculation }: GraphingCalcula
       <div className="flex gap-2">
         <div className="flex-1 relative">
           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground font-mono">y =</span>
-          <input type="text" value={equation} onChange={(e) => setEquation(e.target.value)} placeholder="Enter equation" className="ndd-graph-equation w-full bg-secondary/50 border-0 rounded-lg pl-12 pr-4 py-3 font-mono text-lg focus:ring-2 focus:ring-primary focus:outline-none" />
+          <input type="text" value={equation} onChange={(e) => setEquation(e.target.value)} placeholder="Enter equation" data-ndd-field="graph-equation" className="ndd-graph-equation w-full bg-secondary/50 border-0 rounded-lg pl-12 pr-4 py-3 font-mono text-lg focus:ring-2 focus:ring-primary focus:outline-none" />
         </div>
         <button onClick={toggleExplanation} className={cn("p-3 rounded-lg transition-colors", explanation ? "bg-primary text-primary-foreground" : "bg-calc-function hover:bg-calc-function-hover text-foreground")} title="Toggle explanation">
           <Info className="w-5 h-5" />
@@ -148,7 +148,7 @@ export function GraphingCalculator({ className, onCalculation }: GraphingCalcula
         </div>
       )}
 
-      <div className="glass-panel p-4 h-[300px]">
+      <div data-ndd-graph-output className="glass-panel p-4 h-[300px]">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.5} />
