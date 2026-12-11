@@ -189,6 +189,7 @@ export type NativeSelfTestSession = {
   index: number;
   results: NativeSelfTestResult[];
   startedAt: string;
+  runMode?: "manual" | "continuous";
   completedAt?: string;
 };
 
