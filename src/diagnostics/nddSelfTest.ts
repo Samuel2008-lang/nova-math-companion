@@ -3,7 +3,8 @@ export type NativeSelfTestAction =
   | { type: "key"; key: string }
   | { type: "angle"; unit: "deg" | "rad" }
   | { type: "field"; field: "graph-equation" | "algebra-equation"; value: string }
-  | { type: "click"; action: "solve-equation" };
+  | { type: "click"; action: "solve-equation" | "solve-expression" }
+  | { type: "expression"; value: string };
 
 export type NativeSelfTestStep = {
   id: string;
@@ -23,6 +24,7 @@ const k = (...keys: string[]): NativeSelfTestAction[] => keys.map((key) => ({ ty
 const angle = (unit: "deg" | "rad"): NativeSelfTestAction => ({ type: "angle", unit });
 const field = (name: "graph-equation" | "algebra-equation", value: string): NativeSelfTestAction => ({ type: "field", field: name, value });
 const solve = (): NativeSelfTestAction => ({ type: "click", action: "solve-equation" });
+const expr = (value: string): NativeSelfTestAction[] => [{ type: "expression", value }, { type: "click", action: "solve-expression" }];
 const num = (id: string, category: string, label: string, mode: NativeSelfTestMode, actions: NativeSelfTestAction[], expected: string, tolerance = 1e-9): NativeSelfTestStep =>
   ({ id, category, phase: category === "Basic arithmetic" ? "Phase One" : "Phase Two", label, mode, actions, expected, expectedKind: "number", tolerance, runnable: true });
 const blocked = (id: string, category: string, label: string, mode: NativeSelfTestMode, expected: string, reason: string): NativeSelfTestStep =>
