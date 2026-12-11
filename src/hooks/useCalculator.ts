@@ -138,6 +138,17 @@ export function useCalculator() {
 
       if (prev.pendingOperator && !prev.waitingForOperand) {
         const { result, steps } = calculate(prev.pendingValue, prev.pendingOperator, inputValue);
+        if (!Number.isFinite(result)) {
+          return {
+            ...prev,
+            display: "Error",
+            pendingOperator: null,
+            pendingValue: null,
+            expression: `${prev.pendingValue} ${prev.pendingOperator} ${inputValue} =`,
+            steps,
+            waitingForOperand: true,
+          };
+        }
 
         return {
           ...prev,
@@ -201,7 +212,7 @@ export function useCalculator() {
       const { result, steps } = calculate(prev.pendingValue, prev.pendingOperator, inputValue);
 
       const fullExpression = `${prev.pendingValue} ${prev.pendingOperator} ${inputValue}`;
-      const resultStr = String(result);
+      const resultStr = Number.isFinite(result) ? String(result) : "Error";
 
       const historyItem: HistoryItem = {
         id: Date.now().toString(),
