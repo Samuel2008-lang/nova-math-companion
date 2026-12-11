@@ -54,3 +54,29 @@ describe("NDD calculation acceptance catalogue", () => {
     expect(unsupported.every((step) => !step.runnable)).toBe(true);
   });
 });
+
+
+describe("NDD concise report", () => {
+  it("exports one compact summary and retains actionable non-passing cases only", () => {
+    const report = buildConciseDiagnosticReport([], {
+      active: false,
+      index: 2,
+      startedAt: "2026-12-11T10:00:00.000Z",
+      completedAt: "2026-12-11T10:00:02.000Z",
+      runMode: "continuous",
+      results: [
+        { id: "a", category: "Basic arithmetic", phase: "Phase One", mode: "basic", expected: "2", actual: "2", status: "passed", passed: true, timestamp: "2026-12-11T10:00:01.000Z" },
+        { id: "b", category: "Powers and roots", phase: "Phase Two", mode: "scientific", expected: "8", actual: "7", status: "failed", passed: false, timestamp: "2026-12-11T10:00:02.000Z", error: "Result mismatch" },
+        { id: "c", category: "Fractions", phase: "Phase Two", mode: "basic", expected: "1/2", actual: "NOT RUN", status: "blocked", passed: false, timestamp: "2026-12-11T10:00:02.000Z", error: "Unsupported input" },
+      ],
+    }, "development");
+
+    expect(report.selfTest?.passed).toBe(1);
+    expect(report.selfTest?.failed).toBe(1);
+    expect(report.selfTest?.blocked).toBe(1);
+    expect(report.selfTest?.issues).toHaveLength(2);
+    expect(JSON.stringify(report)).not.toContain('"status":"passed"');
+    expect(JSON.stringify(report)).toContain("Result mismatch");
+    expect(report.calculationDiagnostics.total).toBe(0);
+  });
+});
