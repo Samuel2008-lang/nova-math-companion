@@ -47,7 +47,7 @@ export default function SelfTestRunner() {
       <div>
         <h2 className="font-semibold">Calculator Calculation Self-Test</h2>
         <p className="mt-1 text-xs text-muted-foreground">
-          Runs supported tests inside NovaCalc's real calculator workspaces. Each test enters through the visible keypad or the actual graph/equation screen, displays the result, and pauses for your approval.
+          Runs supported tests inside NovaCalc's real calculator workspaces. Manual mode pauses after every result; continuous mode rapidly runs the full supported set without waiting for approval between tests.
         </p>
       </div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
@@ -73,7 +73,7 @@ export default function SelfTestRunner() {
             Manual · approve each test
           </button>
           <button type="button" aria-pressed={runMode === "continuous"} onClick={() => setRunMode("continuous")} className={`rounded-lg border px-3 py-2 text-sm ${runMode === "continuous" ? "border-primary bg-primary/10 text-primary" : "border-border"}`}>
-            Continuous · run automatically
+            Continuous · fast automatic run
           </button>
         </div>
         <button className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50" onClick={begin} disabled={NDD_SELF_TEST_RUNNABLE.length === 0}>
