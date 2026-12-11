@@ -223,7 +223,11 @@ export function Calculator() {
 
     void run();
     return () => { cancelled = true; };
-  }, [nativeTest, nativeTestStatus, mode, showSplash]);
+  // Do not depend on nativeTestStatus here: changing ready -> running would
+  // run this effect's cleanup and cancel the automation it just started.
+  // Session/index changes and workspace changes still restart the runner.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nativeTest, mode, showSplash]);
 
   const handleVoiceInput = useCallback((result: string, expressionText?: string) => {
     recordManualCalculation("voice-input", expressionText || "Voice input", result);
