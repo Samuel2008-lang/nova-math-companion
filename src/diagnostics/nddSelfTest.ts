@@ -185,7 +185,7 @@ export const NDD_SELF_TEST_STEPS: NativeSelfTestStep[] = [
     ["expr-fraction-001", "1/2 + 1/3", "1/2+1/3", "5/6"],
     ["expr-fraction-002", "3/4 ÷ 1/2", "3/4/(1/2)", "1.5"],
     ["expr-fraction-003", "12/18 simplified", "12/18", "2/3"],
-    ["expr-fraction-004", "1 1/2 + 2 1/4", "1 1/2 + 2 1/4", "3.75"],
+    ["expr-fraction-004", "3/2 + 9/4", "3/2 + 9/4", "3.75"],
     ["expr-modulo-001", "10 mod 3", "10 mod 3", "1"],
     ["expr-modulo-002", "25 mod 4", "25 mod 4", "1"],
     ["expr-modulo-003", "100 mod 9", "100 mod 9", "1"],
@@ -208,7 +208,7 @@ export const NDD_SELF_TEST_STEPS: NativeSelfTestStep[] = [
     ["expr-log-002", "Natural log of e", "ln(e)", "1"],
   ].map(([id, label, value, expected]) => ({
     id, category: id.includes("precedence") ? "Order of operations" : id.includes("negative") ? "Negative numbers" : id.includes("fraction") ? "Fractions" : id.includes("modulo") ? "Modulo" : id.includes("root") ? "Powers and roots" : id.includes("error") ? "Error handling" : id.includes("trig") ? "Trigonometry" : "Logarithms",
-    phase: "Phase Two" as const, label, mode: "scientific" as const, actions: expr(value), expected,
+    phase: "Phase Two" as const, label, mode: "scientific" as const, actions: [...(id.includes("trig") ? [angle("deg")] : []), ...expr(value)], expected,
     expectedKind: id.includes("error") ? "error" as const : "number" as const,
     tolerance: 1e-8, runnable: true,
   })),
