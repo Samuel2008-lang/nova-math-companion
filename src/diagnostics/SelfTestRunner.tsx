@@ -37,6 +37,8 @@ export default function SelfTestRunner() {
   };
 
   const categories = [...new Set(NDD_SELF_TEST_STEPS.map((step) => step.category))];
+  const phaseOneCount = NDD_SELF_TEST_STEPS.filter((step) => step.phase === "Phase One").length;
+  const phaseTwoCount = NDD_SELF_TEST_STEPS.filter((step) => step.phase === "Phase Two").length;
 
   return (
     <section className="space-y-4 rounded-xl border border-border bg-card p-4">
@@ -46,8 +48,10 @@ export default function SelfTestRunner() {
           Runs supported tests inside NovaCalc's real calculator workspaces. Each test enters through the visible keypad or the actual graph/equation screen, displays the result, and pauses for your approval.
         </p>
       </div>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         <div className="rounded-lg border border-border p-3"><p className="text-2xl font-bold tabular-nums">{NDD_SELF_TEST_STEPS.length}</p><p className="text-xs text-muted-foreground">Catalogue tests</p></div>
+        <div className="rounded-lg border border-border p-3"><p className="text-2xl font-bold tabular-nums">{phaseOneCount}</p><p className="text-xs text-muted-foreground">Phase One</p></div>
+        <div className="rounded-lg border border-border p-3"><p className="text-2xl font-bold tabular-nums">{phaseTwoCount}</p><p className="text-xs text-muted-foreground">Phase Two</p></div>
         <div className="rounded-lg border border-emerald-500/30 p-3"><p className="text-2xl font-bold tabular-nums text-emerald-500">{NDD_SELF_TEST_RUNNABLE.length}</p><p className="text-xs text-muted-foreground">Runnable now</p></div>
         <div className="rounded-lg border border-amber-500/30 p-3"><p className="text-2xl font-bold tabular-nums text-amber-500">{NDD_SELF_TEST_BLOCKED.length}</p><p className="text-xs text-muted-foreground">Awaiting UI support</p></div>
       </div>
