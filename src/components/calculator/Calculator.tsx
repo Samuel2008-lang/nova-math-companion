@@ -142,6 +142,7 @@ export function Calculator() {
         const result: NativeSelfTestResult = {
           id: step.id,
           category: step.category,
+          phase: step.phase,
           mode: step.mode,
           expected: step.expected,
           actual,
@@ -157,6 +158,7 @@ export function Calculator() {
         recordDiagnosticEvent("ndd-self-test-result", {
           testId: step.id,
           category: step.category,
+          phase: step.phase,
           mode: step.mode,
           expected: step.expected,
           actual,
@@ -170,6 +172,7 @@ export function Calculator() {
         const result: NativeSelfTestResult = {
           id: step.id,
           category: step.category,
+          phase: step.phase,
           mode: step.mode,
           expected: step.expected,
           actual: "Test could not complete",
@@ -186,6 +189,7 @@ export function Calculator() {
         recordDiagnosticEvent("ndd-self-test-result", {
           testId: step.id,
           category: step.category,
+          phase: step.phase,
           mode: step.mode,
           expected: step.expected,
           actual: result.actual,
@@ -318,7 +322,7 @@ export function Calculator() {
             <div className="min-w-0">
               <p className="text-xs text-muted-foreground">NDD CALCULATION SELF-TEST · {nativeTest.index + 1}/{NDD_SELF_TEST_RUNNABLE.length}</p>
               <p className="truncate text-sm font-semibold">{NDD_SELF_TEST_RUNNABLE[nativeTest.index].label}</p>
-              <p className="text-xs text-muted-foreground">{NDD_SELF_TEST_RUNNABLE[nativeTest.index].category} · {NDD_SELF_TEST_RUNNABLE[nativeTest.index].mode} workspace</p>
+              <p className="text-xs text-muted-foreground">{NDD_SELF_TEST_RUNNABLE[nativeTest.index].phase} · {NDD_SELF_TEST_RUNNABLE[nativeTest.index].category} · {NDD_SELF_TEST_RUNNABLE[nativeTest.index].mode} workspace</p>
             </div>
             <span className="text-xs text-muted-foreground">{nativeTestStatus === "running" ? "Entering on calculator…" : nativeTestStatus === "paused" ? "Awaiting your approval" : nativeTestStatus}</span>
           </div>
@@ -353,7 +357,7 @@ export function Calculator() {
                   writeNativeSelfTest(updated); setNativeTest(updated); setNativeTestStatus("ready");
                 }}>Retry</Button>
                 <Button size="sm" variant="outline" onClick={() => {
-                  const skipped: NativeSelfTestResult = { id: step.id, category: step.category, mode: step.mode, expected: step.expected, actual: "Skipped by user", status: "skipped", passed: false, timestamp: new Date().toISOString() };
+                  const skipped: NativeSelfTestResult = { id: step.id, category: step.category, phase: step.phase, mode: step.mode, expected: step.expected, actual: "Skipped by user", status: "skipped", passed: false, timestamp: new Date().toISOString() };
                   const next = nativeTest.index + 1;
                   const updated = { ...nativeTest, index: Math.min(next, NDD_SELF_TEST_RUNNABLE.length - 1), results: [...nativeTest.results.filter((item) => item.id !== step.id), skipped] };
                   writeNativeSelfTest(updated); setNativeTest(updated);
