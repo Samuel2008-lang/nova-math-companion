@@ -7,6 +7,7 @@ export default function SelfTestRunner() {
     const blockedResults = NDD_SELF_TEST_BLOCKED.map((step) => ({
       id: step.id,
       category: step.category,
+      phase: step.phase,
       mode: step.mode,
       expected: step.expected,
       actual: `NOT RUN — ${step.blockedReason || "Required calculator input is not implemented"}`,
