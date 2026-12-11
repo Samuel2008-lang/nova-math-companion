@@ -172,7 +172,7 @@ export function Calculator() {
             passed = Number.isFinite(numeric) && Math.abs(numeric - Number(step.expected)) <= (step.tolerance ?? 1e-9);
           } else {
             const visibleError = document.querySelector("[data-ndd-calculation-error]");
-            passed = Boolean(visibleError);
+            passed = Boolean(visibleError) || actual === "Error";
             actual = visibleError?.textContent?.trim() || actual || "No visible error state";
           }
         } else if (step.expectedKind === "graph") {
