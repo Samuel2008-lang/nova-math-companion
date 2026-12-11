@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { buildConciseDiagnosticReport } from "./ndd";
 import {
   NDD_SELF_TEST_BLOCKED,
   NDD_SELF_TEST_RUNNABLE,
