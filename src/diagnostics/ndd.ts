@@ -1,4 +1,5 @@
 import type { EngineResult } from "@/engine/types";
+import { readNativeSelfTest, type NativeSelfTestResult, type NativeSelfTestSession } from "./nddSelfTest";
 
 export const NDD_ENABLED =
   import.meta.env.DEV ||
@@ -57,11 +58,8 @@ function writeRecord(record: DiagnosticRecord): void {
       serialized = JSON.stringify(bounded);
     }
     localStorage.setItem(STORAGE_KEY, serialized);
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("novacalc:ndd-updated"));
-    }
+    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("novacalc:ndd-updated"));
   } catch (error) {
-    // Diagnostics must never interrupt a calculation if device storage is full.
     console.warn("NDD could not save a diagnostic record", error);
   }
 }
@@ -80,118 +78,126 @@ export function recordEngineCalculation(
       : "needs-review";
 
   writeRecord({
-    id: makeId(),
-    kind: "calculation",
-    timestamp: new Date().toISOString(),
-    source,
-    status,
-    expression: input,
-    normalized: engineResult.normalized,
-    result: engineResult.result,
+    id: makeId(), kind: "calculation", timestamp: new Date().toISOString(), source, status,
+    expression: input, normalized: engineResult.normalized, result: engineResult.result,
     values: engineResult.values,
-    steps: engineResult.steps.map((step) => ({
-      description: step.description,
-      expression: step.expression,
-    })),
-    verification: engineResult.verification,
-    error: engineResult.error,
-    angleUnit: context.angleUnit,
-    processingMs: context.processingMs,
+    steps: engineResult.steps.map((step) => ({ description: step.description, expression: step.expression })),
+    verification: engineResult.verification, error: engineResult.error,
+    angleUnit: context.angleUnit, processingMs: context.processingMs,
   });
 }
 
-export function recordManualCalculation(
-  source: string,
-  expression: string,
-  result: string,
-  steps: string[] = [],
-): void {
+export function recordManualCalculation(source: string, expression: string, result: string, steps: string[] = []): void {
   if (!NDD_ENABLED) return;
   writeRecord({
-    id: makeId(),
-    kind: "calculation",
-    timestamp: new Date().toISOString(),
-    source,
-    status: "needs-review",
-    expression,
-    result,
-    steps: steps.map((step, index) => ({
-      description: `Step ${index + 1}`,
-      expression: step,
-    })),
-    verification: {
-      checked: false,
-      passed: false,
-      detail: "This feature did not provide an engine verification result.",
-    },
+    id: makeId(), kind: "calculation", timestamp: new Date().toISOString(), source,
+    status: "needs-review", expression, result,
+    steps: steps.map((step, index) => ({ description: `Step ${index + 1}`, expression: step })),
+    verification: { checked: false, passed: false, detail: "This feature did not provide an engine verification result." },
   });
 }
 
-export function recordDiagnosticEvent(
-  source: string,
-  details: Record<string, string | number | boolean | null> = {},
-): void {
+export function recordDiagnosticEvent(source: string, details: Record<string, string | number | boolean | null> = {}): void {
   if (!NDD_ENABLED) return;
-  writeRecord({
-    id: makeId(),
-    kind: "event",
-    timestamp: new Date().toISOString(),
-    source,
-    status: "info",
-    details,
-  });
+  writeRecord({ id: makeId(), kind: "event", timestamp: new Date().toISOString(), source, status: "info", details });
 }
 
-export function getDiagnosticRecords(): DiagnosticRecord[] {
-  return readRecords();
-}
+export function getDiagnosticRecords(): DiagnosticRecord[] { return readRecords(); }
 
 export function clearDiagnosticRecords(): void {
   if (!NDD_ENABLED || typeof localStorage === "undefined") return;
   try {
     localStorage.removeItem(STORAGE_KEY);
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("novacalc:ndd-updated"));
-    }
+    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("novacalc:ndd-updated"));
   } catch (error) {
     console.warn("NDD could not clear diagnostic records", error);
   }
 }
 
-export function downloadDiagnosticReport(): void {
-  if (!NDD_ENABLED || typeof window === "undefined") return;
-  const report = {
-    product: "NovaCalc STEM",
-    system: "NovaCalc Developer Diagnostics (NDD)",
-    schemaVersion: 1,
+function durationBetween(start?: string, end?: string): number | null {
+  if (!start || !end) return null;
+  const duration = Date.parse(end) - Date.parse(start);
+  return Number.isFinite(duration) && duration >= 0 ? duration : null;
+}
+
+function compactResult(result: NativeSelfTestResult) {
+  return {
+    id: result.id,
+    category: result.category,
+    phase: result.phase,
+    mode: result.mode,
+    status: result.status,
+    expected: result.expected,
+    actual: result.actual,
+    ...(result.error ? { reason: result.error } : {}),
+    ...(result.durationMs !== undefined ? { durationMs: result.durationMs } : {}),
+  };
+}
+
+/** Builds one concise, actionable report. Passing test rows and verbose calculation traces are intentionally omitted. */
+export function buildConciseDiagnosticReport(
+  records: DiagnosticRecord[],
+  session: NativeSelfTestSession | null,
+  appMode: string,
+) {
+  const calculations = records.filter((record) => record.kind === "calculation");
+  const selfResults = session?.results ?? [];
+  const count = (status: NativeSelfTestResult["status"]) => selfResults.filter((result) => result.status === status).length;
+  const issues = selfResults.filter((result) => result.status !== "passed").map(compactResult);
+  const engineIssues = calculations
+    .filter((record) => record.status === "error" || record.status === "needs-review")
+    .slice(0, 10)
+    .map((record) => ({
+      source: record.source,
+      status: record.status,
+      expression: record.expression ?? "",
+      ...(record.result ? { result: record.result } : {}),
+      ...(record.error ? { error: record.error } : {}),
+      ...(record.verification?.detail ? { verification: record.verification.detail } : {}),
+      time: record.timestamp,
+    }));
+
+  return {
+    product: "NovaCalc",
+    report: "NDD concise diagnostic report",
+    version: 2,
     generatedAt: new Date().toISOString(),
-    app: {
-      mode: import.meta.env.MODE,
-      developmentDiagnosticsEnabled: NDD_ENABLED,
-      userAgent: navigator.userAgent,
-      language: navigator.language,
-      screen: { width: window.screen.width, height: window.screen.height },
+    appMode,
+    selfTest: session ? {
+      runMode: session.runMode ?? "manual",
+      startedAt: session.startedAt,
+      ...(session.completedAt ? { completedAt: session.completedAt } : {}),
+      durationMs: durationBetween(session.startedAt, session.completedAt),
+      totalCatalogueTests: 108,
+      recorded: selfResults.length,
+      passed: count("passed"),
+      failed: count("failed"),
+      blocked: count("blocked"),
+      skipped: count("skipped"),
+      remaining: Math.max(0, 108 - selfResults.length),
+      issues,
+    } : null,
+    calculationDiagnostics: {
+      total: calculations.length,
+      passed: calculations.filter((record) => record.status === "passed").length,
+      needsReview: calculations.filter((record) => record.status === "needs-review").length,
+      errors: calculations.filter((record) => record.status === "error").length,
+      latestIssues: engineIssues,
     },
-    records: getDiagnosticRecords(),
-    selfTestSession: (() => {
-      try {
-        const raw = sessionStorage.getItem("novacalc-ndd-native-self-test");
-        return raw ? JSON.parse(raw) : null;
-      } catch {
-        return null;
-      }
-    })(),
-    notes: [
-      "Records are collected locally by the development build.",
-      "A passed calculation self-test means the displayed result matched the catalogue expectation through the selected calculator workspace.",
-      "Tests marked blocked require calculator UI or input functionality that is not yet implemented; blocked tests are not passed.",
-      "The self-test session includes expected and actual values, status, duration, and timestamps.",
-      "Review this file before sharing. It may contain expressions you entered.",
+    interpretation: [
+      "Only non-passing self-test cases are listed; passing cases are included in the totals.",
+      "BLOCKED means the required calculator UI/function is not available; it is not a failed or passed test.",
+      "NEEDS REVIEW means the calculation was not independently verified by the engine.",
     ],
   };
-  const blob = new Blob([JSON.stringify(report, null, 2)], {
-    type: "application/json",
-  });
+}
+
+export function downloadDiagnosticReport(): void {
+  if (!NDD_ENABLED || typeof window === "undefined") return;
+  let session: NativeSelfTestSession | null = null;
+  try { session = readNativeSelfTest(); } catch { /* session storage may be unavailable */ }
+  const report = buildConciseDiagnosticReport(getDiagnosticRecords(), session, import.meta.env.MODE);
+  const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
