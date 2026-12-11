@@ -22,7 +22,7 @@ import { FeedbackDialog } from "./FeedbackDialog";
 import { NavigationMenuButton, WorkspaceNavigation, type Workspace } from "./WorkspaceNavigation";
 import { PhysicsWorkspace } from "./PhysicsWorkspace";
 import { recordDiagnosticEvent, recordManualCalculation } from "@/diagnostics/ndd";
-import { NDD_SELF_TEST_RUNNABLE, readNativeSelfTest, writeNativeSelfTest, type NativeSelfTestResult } from "@/diagnostics/nddSelfTest";
+import { NDD_SELF_TEST_STEPS, NDD_SELF_TEST_RUNNABLE, readNativeSelfTest, writeNativeSelfTest, type NativeSelfTestResult } from "@/diagnostics/nddSelfTest";
 import { useCalculator } from "@/hooks/useCalculator";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
