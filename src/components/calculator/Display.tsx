@@ -8,8 +8,10 @@ interface DisplayProps {
 }
 
 export function Display({ expression, result, memory, className }: DisplayProps) {
+  const isCalculationError = result === "Error" || result === "NaN" || result === "Infinity" || result === "-Infinity";
   const formatDisplay = (value: string) => {
     if (!value) return "0";
+    if (value === "NaN" || value === "Infinity" || value === "-Infinity") return "Error";
     // Add thousands separators for the integer part
     const parts = value.split(".");
     parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
@@ -35,7 +37,12 @@ export function Display({ expression, result, memory, className }: DisplayProps)
       </div>
 
       {/* Result */}
-      <div className="text-right font-mono text-5xl font-semibold tracking-tight text-foreground mt-2 overflow-x-auto scrollbar-thin">
+      <div
+        className={cn("text-right font-mono text-5xl font-semibold tracking-tight text-foreground mt-2 overflow-x-auto scrollbar-thin", isCalculationError && "text-destructive")}
+        data-ndd-calculation-error={isCalculationError ? "true" : undefined}
+        role={isCalculationError ? "alert" : undefined}
+        aria-live={isCalculationError ? "assertive" : "polite"}
+      >
         {formatDisplay(result)}
       </div>
     </div>
