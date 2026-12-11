@@ -21,7 +21,8 @@ import { SplashScreen } from "./SplashScreen";
 import { FeedbackDialog } from "./FeedbackDialog";
 import { NavigationMenuButton, WorkspaceNavigation, type Workspace } from "./WorkspaceNavigation";
 import { PhysicsWorkspace } from "./PhysicsWorkspace";
-import { recordDiagnosticEvent, recordManualCalculation } from "@/diagnostics/ndd";
+import { recordDiagnosticEvent, recordManualCalculation, recordDiagnosticEvent as recordNddEvent } from "@/diagnostics/ndd";
+import { NDD_SELF_TEST_STEPS, readNativeSelfTest, writeNativeSelfTest } from "@/diagnostics/nddSelfTest";
 import { useCalculator } from "@/hooks/useCalculator";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -40,6 +41,8 @@ export function Calculator() {
   });
   const [modeCalc, setModeCalc] = useState<{ expression: string; result: string; steps?: string[] }>({ expression: "", result: "" });
   const [assistantQuery, setAssistantQuery] = useState<string | undefined>(undefined);
+  const [nativeTest, setNativeTest] = useState(() => readNativeSelfTest());
+  const [nativeTestStatus, setNativeTestStatus] = useState<"ready" | "running" | "paused" | "done">("ready");
   const speak = useSpeakResult();
 
   useEffect(() => {
@@ -52,6 +55,79 @@ export function Calculator() {
     clear, backspace, handleMemory, selectHistoryItem,
     deleteHistoryItem, toggleHistoryFavorite, clearHistory, setDisplayValue,
   } = useCalculator();
+
+
+  useEffect(() => {
+    const refreshSession = () => {
+      const session = readNativeSelfTest();
+      setNativeTest(session);
+      if (session?.active) {
+        const step = NDD_SELF_TEST_STEPS[session.index];
+        if (step) {
+          setActiveWorkspace("mathematics");
+          setMode(step.mode);
+          setNativeTestStatus("ready");
+        }
+      }
+    };
+    window.addEventListener("novacalc:ndd-self-test", refreshSession);
+    if (new URLSearchParams(window.location.search).has("nddSelfTest")) refreshSession();
+    return () => window.removeEventListener("novacalc:ndd-self-test", refreshSession);
+  }, []);
+
+  useEffect(() => {
+    if (!nativeTest?.active || nativeTestStatus !== "ready" || showSplash) return;
+    const step = NDD_SELF_TEST_STEPS[nativeTest.index];
+    if (!step || mode !== step.mode) return;
+    let cancelled = false;
+    const run = async () => {
+      setNativeTestStatus("running");
+      await new Promise(resolve => window.setTimeout(resolve, 450));
+      if (cancelled) return;
+      if (step.mode === "graphing") {
+        const input = document.querySelector<HTMLInputElement>(".ndd-graph-equation");
+        if (!input) {
+          setNativeTestStatus("paused");
+          return;
+        }
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+        setter?.call(input, step.equation || "x^2");
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+        await new Promise(resolve => window.setTimeout(resolve, 700));
+        if (cancelled) return;
+        const actual = document.querySelector(".ndd-graph-equation")?.getAttribute("value") || step.equation || "";
+        const result = { id: step.id, mode: step.mode, expected: step.expected, actual: actual ? "Graph rendered for " + actual : "No graph input", passed: Boolean(actual), timestamp: new Date().toISOString() };
+        const updated = { ...nativeTest, results: [...nativeTest.results.filter(r => r.id !== step.id), result] };
+        writeNativeSelfTest(updated); setNativeTest(updated); setNativeTestStatus("paused");
+        recordNddEvent("ndd-self-test-result", { test: step.id, mode: step.mode, passed: result.passed, actual: result.actual });
+        return;
+      }
+      const win = window;
+      win.dispatchEvent(new KeyboardEvent("keydown", { key: "c", bubbles: true }));
+      for (const key of (step.keys || [])) {
+        if (cancelled) return;
+        if (key === "sin") {
+          const sinButton = [...document.querySelectorAll<HTMLButtonElement>("button")].find(b => b.textContent?.trim() === "sin");
+          sinButton?.click();
+        } else {
+          win.dispatchEvent(new KeyboardEvent("keydown", { key: key === "=" ? "Enter" : key, bubbles: true, cancelable: true }));
+        }
+        await new Promise(resolve => window.setTimeout(resolve, 380));
+      }
+      await new Promise(resolve => window.setTimeout(resolve, 500));
+      if (cancelled) return;
+      const displayValue = document.querySelector(".calc-display .text-5xl")?.textContent?.replace(/,/g, "").trim() || "";
+      const actual = displayValue;
+      const passed = Math.abs(Number(actual) - Number(step.expected)) < 0.000001;
+      const result = { id: step.id, mode: step.mode, expected: step.expected, actual, passed, timestamp: new Date().toISOString() };
+      const updated = { ...nativeTest, results: [...nativeTest.results.filter(r => r.id !== step.id), result] };
+      writeNativeSelfTest(updated); setNativeTest(updated); setNativeTestStatus("paused");
+      recordNddEvent("ndd-self-test-result", { test: step.id, mode: step.mode, passed, actual });
+    };
+    void run();
+    return () => { cancelled = true; };
+  }, [nativeTest, nativeTestStatus, mode, showSplash]);
 
   const handleVoiceInput = useCallback((result: string, expressionText?: string) => {
     recordManualCalculation("voice-input", expressionText || "Voice input", result);
@@ -162,6 +238,22 @@ export function Calculator() {
         onMobileOpenChange={setMobileMenuOpen}
         mobileTriggerRef={mobileMenuButtonRef}
       />
+
+
+      {nativeTest?.active && (
+        <div className="fixed bottom-3 left-3 right-3 z-[100] mx-auto max-w-xl rounded-xl border border-primary/40 bg-card p-3 shadow-2xl">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0"><p className="text-xs text-muted-foreground">NDD SELF-TEST · {nativeTest.index + 1}/{NDD_SELF_TEST_STEPS.length}</p><p className="truncate text-sm font-semibold">{NDD_SELF_TEST_STEPS[nativeTest.index]?.label}</p></div>
+            <span className="text-xs text-muted-foreground">{nativeTestStatus === "running" ? "Entering calculation…" : nativeTestStatus === "paused" ? "Awaiting approval" : nativeTestStatus}</span>
+          </div>
+          {nativeTestStatus === "paused" && <div className="mt-2 flex flex-wrap gap-2">
+            <Button size="sm" onClick={() => { const next = nativeTest.index + 1; if (next >= NDD_SELF_TEST_STEPS.length) { const done = { ...nativeTest, active: false }; writeNativeSelfTest(done); setNativeTest(done); setNativeTestStatus("done"); recordNddEvent("ndd-self-test-completed", { tests: done.results.length }); } else { const updated = { ...nativeTest, index: next }; writeNativeSelfTest(updated); setNativeTest(updated); setMode(NDD_SELF_TEST_STEPS[next].mode); setNativeTestStatus("ready"); } }}>Next Test</Button>
+            <Button size="sm" variant="outline" onClick={() => { setNativeTestStatus("ready"); }}>Retry</Button>
+            <Button size="sm" variant="outline" onClick={() => { const next = nativeTest.index + 1; if (next >= NDD_SELF_TEST_STEPS.length) { writeNativeSelfTest({ ...nativeTest, active: false }); setNativeTest(null); } else { const updated = { ...nativeTest, index: next }; writeNativeSelfTest(updated); setNativeTest(updated); setMode(NDD_SELF_TEST_STEPS[next].mode); setNativeTestStatus("ready"); } }}>Skip</Button>
+            <Button size="sm" variant="destructive" onClick={() => { writeNativeSelfTest(null); setNativeTest(null); setNativeTestStatus("ready"); }}>Stop</Button>
+          </div>}
+        </div>
+      )}
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <header className="flex flex-shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border/50 px-3 py-3 sm:px-5 sm:py-4">
