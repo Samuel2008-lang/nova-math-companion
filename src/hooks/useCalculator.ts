@@ -303,7 +303,11 @@ export function useCalculator() {
           newMemory = 0;
           break;
         case "MR":
+        case "RCL":
           return { ...prev, display: String(prev.memory), waitingForOperand: true };
+        case "STO":
+          newMemory = currentValue;
+          break;
         case "M+":
           newMemory = prev.memory + currentValue;
           break;
