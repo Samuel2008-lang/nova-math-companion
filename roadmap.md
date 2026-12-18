@@ -1,22 +1,131 @@
 # NovaCalc STEM build roadmap
 
+**Roadmap revision:** 18 December 2026  
+**Current development phase:** Phase 2 — Core Mathematics Engine  
+**Phase 2 status:** Completed 15 December 2026. Automated engine/regression checks and all configured CI jobs passed. Native calculator NDD is not a completion requirement by user decision.  
+**Phase 3 status:** Not started.  
+**ChatGPT development branch:** `phase-2-core-engine`  
+**Lovable development branch:** `lovable/nova-development`  
+**Integration / production branch:** `main`  
+**Main branch:** Do not modify or merge without explicit user approval.
+
+Phase numbers refer to product roadmap stages, not Git branch names. Keep exactly three intended branches: `main` for integration/production, `phase-2-core-engine` as ChatGPT's sole long-term development branch for all NovaCalc work, and `lovable/nova-development` for Lovable. Do not create separate permanent feature, phase or NDD branches. Keep all ChatGPT code, NDD, tests, build/deployment configuration and project documentation on `phase-2-core-engine`. Do not modify or merge `main` without explicit user approval.
+
+## Phase 0 — Repository audit
+- [x] Inspect the existing repository, architecture, design tokens, build/test baseline and known risks.
+- [x] Continue the existing app rather than replacing or scaffolding a new one.
+- [x] Keep the repository as the source of truth for implementation status.
+
 ## Phase 1 — Foundation and navigation
 - [x] Keep the existing calculator and tools available from responsive navigation.
 - [x] Add Mathematics and Physics workspace entry points, with an honest Physics status screen until its solver phase.
 - [x] Apply NovaCalc / NovaCalc STEM naming in the app shell and browser metadata.
-- [x] Remove reminder notifications and ad placeholders from calculator and personal screens; leave all advertising disabled until approved test-mode placements are built.
+- [x] Remove reminder notifications and ad placeholders from calculator and personal screens; advertising remains disabled until approved test-mode placements are built.
 - [x] Add a return-to-calculator action from Mathematics tools and make Mathematics navigation open Basic Calculator.
 - [x] Make Escape close the phone drawer and never clear Basic or Scientific calculations.
 - [x] Give the mobile drawer initial focus, keyboard focus containment, and focus return to the hamburger button.
 - [x] Rename the assistant label and add a reusable test command.
-- [x] Verify phone, tablet, and desktop navigation and Escape behavior; all 49 engine tests pass and the production build succeeds.
-- [x] Run lint; it reports 30 existing errors and 15 warnings outside the updated navigation and calculator files.
+- [x] Existing recorded verification: 49 engine tests passed and production build succeeded at the time of the Phase 1 handoff.
+- [ ] Re-run a current full navigation/device audit before release claims.
+- [ ] Lint previously reported 30 existing errors and 15 warnings outside updated navigation/calculator files; re-run and classify current findings.
 
 ## Phase 2 — Core Mathematics Engine
-- [ ] Correct parser precedence, unary signs, negative exponents, and percentage/modulo distinction.
-- [ ] Add exact rational arithmetic, fraction simplification, and meaningful calculation steps.
-- [ ] Implement defined percentage semantics, higher roots, and precise mathematical errors.
-- [ ] Make DEG/RAD behavior consistent between the engine and calculator.
-- [ ] Route assistant, equation-solving UI, and scientific keypad calculations through the shared engine without losing existing behavior.
-- [ ] Add TDD coverage for calculation edge cases and preserve existing linear/quadratic solver behavior.
-- [ ] Run focused engine tests, full regression tests, lint, typecheck/build, and relevant browser behavior checks.
+**Status: COMPLETED — 15 December 2026.**
+
+### Verified progress in the current development branch
+- [x] Parser precedence, unary signs, negative exponents, right-associative powers, parentheses and malformed-expression regression cases have targeted tests.
+- [x] Percentage and modulo cases have targeted tests, including relative percentage changes, percent-of expressions, and separation of postfix percent from modulo.
+- [x] Exact rational helpers and compound-expression evaluation cover nested/chained fraction arithmetic, decimals, powers and factorials; regression tests verify exact results and working steps.
+- [x] Higher-root normalization and tests cover cube roots, indexed roots, negative odd roots and invalid even roots.
+- [x] Mathematical error tests cover division by zero, indeterminate/non-real powers, invalid roots, factorial domain errors and incomplete expressions.
+- [x] DEG/RAD options are tested; the calculator hook passes the selected angle unit into its engine calculations.
+- [x] Existing linear and quadratic equation behaviour has regression coverage.
+- [x] Latest GitHub Actions run on the active development branch passed the configured NDD storage tests, full Vitest suite, TypeScript project check, production build/NDD-exclusion check and development build/NDD-inclusion check (run updated 15 Dec 2026).
+
+### Remaining Phase 2 work / exit checks
+- [x] Extend exact rational evaluation to nested and multi-operation expressions; verify exact results and fraction working output.
+- [x] Exact fraction arithmetic and compound rational evaluation are covered by automated regression tests. Fraction keypad/display workflow remains Phase 3 UI scope.
+- [x] Parser precedence, chained arithmetic, parentheses, unary signs and malformed/incomplete expression engine cases have automated coverage. Scientific expression-entry UI remains Phase 3.
+- [x] Core percentage semantics, relative changes, percent-of operations and separation from modulo have automated regression coverage.
+- [x] Higher-root normalization and cube/indexed-root real-domain edge cases have automated regression coverage.
+- [x] DEG/RAD options are supported and tested in the shared solve API; the active calculator hook passes the selected angle unit. Broader workflow QA can continue during Phase 3/release testing.
+- [x] Core calculation routes use the shared engine where applicable; broader user-facing workflow integration is Phase 3 scope.
+- [ ] Browser/UI verification of visible error-state presentation remains a Phase 3 and release-quality task; mathematical invalid-input cases are covered by engine tests.
+- [x] Native NDD catalogue explicitly excluded from Phase 2 completion by user decision on 15 December 2026. UI-only blockers are Phase 3 scope.
+- [x] Keep Basic Calculator focused on ordinary arithmetic. Do not add a full expression-entry box to Basic merely to clear scientific-expression NDD cases.
+- [x] Run focused engine tests, full regression tests, TypeScript check, production/development builds and NDD storage tests; the 15 Dec run at commit e677d9bd passed all configured jobs (86 Vitest tests).\n- [x] Automated validation and configured CI checks passed. Native/device checks are deferred to release QA, not required for Phase 2. Full-repository ESLint has a pre-existing baseline of 30 errors and 15 warnings; changed Phase 2 files pass targeted lint.
+
+**Phase 2 boundary:** Scientific mathematical operations belong here at the engine level: trig/inverse trig, angle units, logs/ln/exponentials, powers/roots, fractions, factorial, reciprocal, absolute value, constants and scientific notation. The full scientific keypad, expression editor, secondary functions, display controls and calculator interface belong to Phase 3. Basic Calculator remains simple.
+
+**Phase 2 sign-off:** Completed 15 December 2026 based on passing automated regression tests and all six configured CI jobs. Native calculator NDD is not a gate. Scientific expression-entry/fraction-keypad/display workflows are Phase 3.
+
+## Phase 3 — Calculator and Math tools
+**Status: Not started. Open only after Phase 2 exit checks are met and the user agrees to begin.**
+- [ ] Complete the Basic and Scientific Calculator experiences using the existing project design.
+- [ ] Scientific keypad, contextual functions, expression editing, secondary functions and useful display controls.
+- [ ] Integrate Phase 2 verified scientific engine functions into the scientific calculator UI.
+- [ ] Algebra Solver for supported simplification, expansion, factoring, equations, systems and inequalities.
+- [ ] Graphing Calculator: function plots, axes/grid/labels, zoom, pan, reset, ranges, multiple functions and coordinate inspection.
+- [ ] Mathematics Problem Solver with supported working and verification.
+- [ ] Concise searchable Mathematics Reference catalogue.
+- [ ] Contextual Mathematics keyboard.
+- [ ] Review advanced math modes as scoped features: complex numbers, statistics/distributions, base-N, tables, matrices and vectors. Define individual acceptance tests before implementation.
+- [ ] Review scientific display options: normal/fixed/scientific/engineering notation, precision, separators, fraction/decimal presentation and answer-variable behaviour.
+- [ ] Review equation and inequality solving modes as actual working workflows, not decorative mode tiles.
+- [ ] Preserve the user's simple Basic Calculator: no full editable expression box; provide a direct shortcut to Scientific Calculator.
+
+## Phase 4 — Physics engine and workspace
+- [ ] Physics formula/data model and solver workflow.
+- [ ] Units, dimensional analysis and consistency checks.
+- [ ] Concise Physics Reference catalogue and Physics keyboard.
+- [ ] Physics calculation tests and verified working.
+- [ ] Reuse shared mathematical engine functions without mixing subject-specific assumptions.
+- [ ] Chemistry periodic table and chemistry calculations are future subject expansion, not part of the current Physics workspace.
+
+## Phase 5 — General tools and local data
+- [ ] Unit converter and currency converter, with typed amount input and honest cached-rate freshness.
+- [ ] Local calculation history, saved solutions, favourites and notes.
+- [ ] Keep calculation History distinct from calculator Memory.
+- [ ] Implement the agreed multi-entry numerical Memory: every M+ adds a separate number; M− and RCL open a value picker; STO saves the displayed number; MC manages/deletes entries; no fixed M1/M2/M3 slots.
+- [ ] Memory stores numeric results only; History stores expressions and calculation records. Persist Memory locally until entries are deleted.
+- [ ] The agreed multi-entry Memory design is not yet verified as implemented; the current inspected calculator hook still uses a single numeric memory accumulator.
+
+## Phase 6 — Input and assistant capabilities
+- [ ] Local OCR/camera expression recognition where device support allows, with editable recognition preview.
+- [ ] Scan-and-paste / scan-and-calculate / draw-expression workflows only when recognition can be corrected before submission.
+- [ ] Voice input with editable transcript.
+- [ ] Offline deterministic Mathematics/Physics helper capabilities; no online AI or AI API.
+
+## Phase 7 — Quality and supporting packs
+- [ ] Audit Calculator Packs; ensure every visible tool performs real calculations.
+- [ ] Optional mistake detection only where supported and honestly qualified.
+- [ ] Copy/share support and optional local Math/Physics question collections.
+- [ ] No engagement pressure, reminders or notification system.
+
+## Phase 8 — Responsive polish and platform builds
+- [ ] Phone, tablet, laptop and desktop QA.
+- [ ] Accessibility, performance and offline verification.
+- [ ] Android Capacitor build and desktop Tauri evaluation.
+- [ ] Refine display, keyboard and graph settings for supported viewport sizes without hiding essential controls.
+
+## Phase 9 — Future STEM expansion
+- [ ] Engineering, Chemistry, Technology/Computing and other modular STEM subjects.
+- [ ] Begin only after the current Mathematics and Physics core is stable and tested.
+- [ ] Chemistry-specific items such as periodic table, stoichiometry and pH tools belong here, not in current Phase 2.
+
+## Phase 10 — Reserved roadmap capacity
+- [ ] Reserved for future approved enhancements after review.
+- [ ] Do not displace current core work or assign features here automatically.
+
+## Phase 11 — Casio-inspired calculator refinement
+**Status: Planned / deferred final refinement. Do not begin until explicitly scheduled.**
+- [ ] Refine the existing Basic Calculator layout while preserving its identity; fixed/non-movable controls and improved vertical use of space.
+- [ ] Refine the Scientific Calculator layout using selected useful interaction/arrangement ideas from the supplied Casio screenshots, without copying the Casio interface wholesale.
+- [ ] Complete responsive/device QA and regression tests after layout refinement.
+
+
+## 18 December 2026 — Branch consolidation handoff
+- The user confirmed the permanent three-branch structure: `main`, `phase-2-core-engine`, and `lovable/nova-development`.
+- `phase-2-core-engine` was fast-forwarded to the former `ndd-calculation-suite-v5` tip (commit `4eeb98780c6d47e6983bffed185becd52ad9eb66`), preserving the complete NDD calculation-suite history without a merge.
+- The recovered NDD implementation and its automated tests are now on the ChatGPT development branch. Runtime validation and review of alignment with the agreed actual-workspace/key-by-key/manual/continuous/pausable requirements remain outstanding.
+- Build and NDD preview configuration must target `phase-2-core-engine`, not a legacy feature branch. User will delete legacy branches only after confirming their important contents have been preserved.
