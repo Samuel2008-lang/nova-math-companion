@@ -72,6 +72,8 @@ Phase numbers refer to product roadmap stages, not Git branch names. Keep exactl
 - [ ] Review advanced math modes as scoped features: complex numbers, statistics/distributions, base-N, tables, matrices and vectors. Define individual acceptance tests before implementation.
 - [ ] Review scientific display options: normal/fixed/scientific/engineering notation, precision, separators, fraction/decimal presentation and answer-variable behaviour.
 - [ ] Review equation and inequality solving modes as actual working workflows, not decorative mode tiles.
+- [ ] Graph options may include Cartesian, polar and parametric plots, multiple curves, grid/axes/labels, line/dot styles, range/step controls, zoom and graph appearance settings.
+- [ ] Calculator preferences may include angle units, result formatting, keyboard layout, key legends, input behaviour, font/accessibility preferences and sound/haptics where appropriate.
 - [ ] Preserve the user's simple Basic Calculator: no full editable expression box; provide a direct shortcut to Scientific Calculator.
 
 ## Phase 4 — Physics engine and workspace
@@ -122,7 +124,27 @@ Phase numbers refer to product roadmap stages, not Git branch names. Keep exactl
 - [ ] Refine the existing Basic Calculator layout while preserving its identity; fixed/non-movable controls and improved vertical use of space.
 - [ ] Refine the Scientific Calculator layout using selected useful interaction/arrangement ideas from the supplied Casio screenshots, without copying the Casio interface wholesale.
 - [ ] Complete responsive/device QA and regression tests after layout refinement.
+- [ ] Keep the complete Casio screenshot feature inventory as a reference catalogue, but assign each functional feature to the phase where it belongs (Phases 2–9) rather than postponing all of it to Phase 11.
+- [ ] Phase 11 is primarily the final interface/layout refinement and compatibility pass, not a bucket for all scientific mathematics features.
 
+
+## Casio reference feature placement summary
+| Casio-derived feature group | NovaCalc phase |
+|---|---|
+| Scientific calculation algorithms: trig, inverse trig, logs, exponentials, powers, roots, factorial, fractions, constants, correct errors | Phase 2 engine; Phase 3 UI |
+| Scientific keypad, SHIFT/ALPHA/secondary functions, expression editing, fractions/decimal toggle, Ans, ENG and scientific display | Phase 3 |
+| Complex, statistics/distributions, base-N, table, matrix and vector modes | Phase 3 scope review; implement only with defined tests |
+| Equation, polynomial, simultaneous-equation and inequality workflows | Phase 2 engine foundations; Phase 3 solver UI |
+| Cartesian/polar/parametric graphing and graph controls | Phase 3 |
+| Mathematics formulas/reference library | Phase 3 |
+| Physics formula/reference catalogue and dimensional data | Phase 4 |
+| Unit and currency conversion | Phase 5 |
+| Local camera/OCR and draw/scan expression workflows | Phase 6 |
+| Voice input and deterministic offline assistant capabilities | Phase 6 |
+| Notebook, saved results, favourites and calculation history | Phase 5 |
+| Themes, display preferences, keyboard customization, accessibility and device layout validation | Phase 3 for calculator-specific controls; Phase 8 for responsive/release QA |
+| Chemistry periodic table and chemistry reference/calculation tools | Phase 9 |
+| Final fixed Basic/Scientific calculator layout refinement inspired by Casio references | Phase 11 |
 
 ## 18 December 2026 — Branch consolidation handoff
 - The user confirmed the permanent three-branch structure: `main`, `phase-2-core-engine`, and `lovable/nova-development`.
