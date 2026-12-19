@@ -2,6 +2,31 @@
 
 Record durable decisions here. Distinguish agreed product direction, implemented work and verified results.
 
+## 19 December 2026 — Legacy branch retirement and what was preserved
+**Status: User-authorised. Content ported to `phase-2-core-engine`; branches deleted afterwards. Items marked HELD need a user decision.**
+- The user asked Claude to port anything important from the legacy branches into `phase-2-core-engine`, then delete them, leaving only `main`, `lovable/nova-development` and `phase-2-core-engine`. This supersedes the 18 December line "Do not delete branches on the user's behalf".
+- **Fully contained already** in `phase-2-core-engine` (no unique commits): `ndd-calculation-suite-v4`, `ndd-calculation-suite-v5`, `ndd-live-self-test`, `ndd-live-self-test-v2`, `ndd-report-fixes-v1`, `ndd-screen-native-self-test-v3`.
+- **Ported:** Casio feature placement table and missing Phase 3/11 roadmap items (from `phase-2-roadmap-sync`); STO/RCL logic in `useCalculator.ts` (`84707cd`) and a grouped scientific Memory panel with STO and RCL added beside MC/MR/M+/M- (every key keeps its `data-ndd-key`); a changed-engine lint CI job (from `phase-10-ndd-stabilization`).
+- **Already equivalent or superseded, not ported:** `phase-10`'s engine commits (the engine on `phase-2-core-engine` is identical); `phase-10` NDD commits `9acceb4`, `6c3d8ed`, `1de791a`, `bc29fa3`, `eed3d6b`, `3d56545`, `7469381` (they target an older 3-step self-test; the current NDD already has run modes, pause and continuous); the `ndd-preview-deploy` workflow and older preview workflows (the current `ndd-live-self-test-preview.yml` already runs tests and a typecheck and targets `phase-2-core-engine`); `phase-10`'s `build.sh` and docs (they target the legacy branch name or are older).
+- **HELD — Basic Calculator simplification** (`phase-10` commits `fcc798d` hide expression line, `f6a5546` remove memory row from Basic keypad, `b5d5e8e` remove automatic solution panel and add a Scientific shortcut). Not applied because current NDD Basic-mode tests press MC, M+ and MR on the Basic keypad, so removing those keys would turn them BLOCKED. Needs a product decision and matching NDD catalogue changes.
+- **HELD — NDD review recording** (`ndd-phase-calculation-self-test-v4` commits `2eaff28` manual approval and reviewed-result recording, `70434bc` duplicate-record guard). Not applied because they depend on the older self-test flow and could not be verified without running the NDD UI.
+- **Memory:** the multi-entry numeric Memory with pickers is still not implemented; the hook still keeps one numeric accumulator. STO/RCL now operate on that single value.
+- **Not verified in this session:** no typecheck, lint or production build was run (no installed dependencies, no network). Engine tests were run with Bun only. Check the GitHub Actions run on `phase-2-core-engine` before relying on the UI changes.
+- **Retired branch tips** (restore with `git branch NAME SHA`, then push):
+
+| Branch | Final commit |
+|---|---|
+| `ndd-calculation-suite-v4` | `2acbc7f0d8e1c1299628d8778f11c7996689e46b` |
+| `ndd-calculation-suite-v5` | `4eeb98780c6d47e6983bffed185becd52ad9eb66` |
+| `ndd-live-self-test` | `199dc1e9269f6138da22186465f237bcf2d764e9` |
+| `ndd-live-self-test-v2` | `9fc4b0074e07a16a84ea8659393d48572218156d` |
+| `ndd-phase-calculation-self-test-v4` | `5e7903654b83db97a3b3975d825ed4096d2559f7` |
+| `ndd-preview-deploy` | `bb12090acd7d177fcb79fb460d2c763e77f70a1e` |
+| `ndd-report-fixes-v1` | `34a44e662b43e797b242f6eaf586d1c559d12fe6` |
+| `ndd-screen-native-self-test-v3` | `01726f6c226af58a3f76bb59f10db6d34c12c99c` |
+| `phase-10-ndd-stabilization` | `2df62d5f59f7e2aaf41d2e95adaad871e5e84b84` |
+| `phase-2-roadmap-sync` | `f6465f7122b0dab66710cba789371a8c85551d8b` |
+
 ## 18 December 2026 — Permanent branch structure
 **Status: User-confirmed and authoritative.**
 - Keep exactly three intended branches: `main`, `phase-2-core-engine`, and `lovable/nova-development`.
