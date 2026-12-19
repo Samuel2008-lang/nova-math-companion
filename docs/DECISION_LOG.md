@@ -3,7 +3,8 @@
 Record durable decisions here. Distinguish agreed product direction, implemented work and verified results.
 
 ## 19 December 2026 — Legacy branch retirement and what was preserved
-**Status: User-authorised. Content ported to `phase-2-core-engine`; branches deleted afterwards. Items marked HELD need a user decision.**
+**Status: Content ported and pushed to `phase-2-core-engine` on 19 December 2026 (commit `90aaa91`). The 10 legacy branches in the table below are SAFE TO DELETE: each was re-checked on 19 December 2026 and its tip still matched the commit recorded here. The user is deleting them in the GitHub web interface (Claude's own delete attempt was refused with HTTP 403). Items marked HELD still need a user decision.**
+- **How to tell it is done:** `git ls-remote --heads origin` lists only `main`, `lovable/nova-development` and `phase-2-core-engine`. Do not look for the legacy branches or recreate them; restore one only from the commit IDs in the table below.
 - The user asked Claude to port anything important from the legacy branches into `phase-2-core-engine`, then delete them, leaving only `main`, `lovable/nova-development` and `phase-2-core-engine`. This supersedes the 18 December line "Do not delete branches on the user's behalf".
 - **Fully contained already** in `phase-2-core-engine` (no unique commits): `ndd-calculation-suite-v4`, `ndd-calculation-suite-v5`, `ndd-live-self-test`, `ndd-live-self-test-v2`, `ndd-report-fixes-v1`, `ndd-screen-native-self-test-v3`.
 - **Ported:** Casio feature placement table and missing Phase 3/11 roadmap items (from `phase-2-roadmap-sync`); STO/RCL logic in `useCalculator.ts` (`84707cd`) and a grouped scientific Memory panel with STO and RCL added beside MC/MR/M+/M- (every key keeps its `data-ndd-key`); a changed-engine lint CI job (from `phase-10-ndd-stabilization`).

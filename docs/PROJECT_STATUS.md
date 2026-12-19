@@ -53,7 +53,7 @@ The NDD preview workflow and build script must target `phase-2-core-engine`, not
 2. Finalize the branch-specific build script and preview workflow on `phase-2-core-engine`.
 3. Verify the preview is deployed from that branch and let the user review it.
 4. Do not start Phase 3 or change `main` until the user approves.
-5. Legacy branches were retired on 19 December 2026 at the user's request after useful work was preserved; see `docs/DECISION_LOG.md` for what was ported, what is HELD for a decision, and the restore commit IDs. Only `main`, `lovable/nova-development` and `phase-2-core-engine` remain.
+5. Legacy branches are being deleted by the user on 19 December 2026 (via the GitHub web interface) after useful work was preserved here; see `docs/DECISION_LOG.md` for what was ported, what is HELD for a decision, and the restore commit IDs. Only `main`, `lovable/nova-development` and `phase-2-core-engine` remain.
 
 ## Documentation protocol
 After substantial work, update `roadmap.md`, this file and `docs/DECISION_LOG.md` on `phase-2-core-engine`. Report the exact branch, files, commit, tests actually run, results and remaining limitations.
