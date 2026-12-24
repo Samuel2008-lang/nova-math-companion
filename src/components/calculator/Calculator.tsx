@@ -166,10 +166,20 @@ export function Calculator() {
         let passed = false;
         if (step.expectedKind === "number" || step.expectedKind === "error") {
           actual = document.querySelector(".calc-display .text-5xl")?.textContent?.replace(/,/g, "").trim() || "";
-          const fraction = actual.match(/^(-?\d+)\/(\d+)$/);
-            const numeric = fraction ? Number(fraction[1]) / Number(fraction[2]) : Number(actual);
+          const parseNumericDisplay = (raw: string): number => {
+            const normalized = raw.replace(/,/g, "").trim();
+            const fraction = normalized.match(/^(-?\\d+)\\/(\\d+)$/);
+            if (fraction) {
+              const denominator = Number(fraction[2]);
+              return denominator === 0 ? Number.NaN : Number(fraction[1]) / denominator;
+            }
+            return Number(normalized);
+          };
+          const numeric = parseNumericDisplay(actual);
           if (step.expectedKind === "number") {
-            passed = Number.isFinite(numeric) && Math.abs(numeric - Number(step.expected)) <= (step.tolerance ?? 1e-9);
+            const expectedNumeric = parseNumericDisplay(step.expected);
+            const tolerance = (step.tolerance ?? 1e-9) * Math.max(1, Math.abs(expectedNumeric));
+            passed = Number.isFinite(numeric) && Number.isFinite(expectedNumeric) && Math.abs(numeric - expectedNumeric) <= tolerance;
           } else {
             const visibleError = document.querySelector("[data-ndd-calculation-error]");
             passed = Boolean(visibleError) || actual === "Error";
