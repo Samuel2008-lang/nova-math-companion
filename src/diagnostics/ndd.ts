@@ -1,5 +1,5 @@
 import type { EngineResult } from "@/engine/types";
-import { readNativeSelfTest, type NativeSelfTestResult, type NativeSelfTestSession } from "./nddSelfTest";
+import { NDD_SELF_TEST_STEPS, readNativeSelfTest, type NativeSelfTestResult, type NativeSelfTestSession } from "./nddSelfTest";
 
 export const NDD_ENABLED =
   import.meta.env.DEV ||
@@ -168,13 +168,13 @@ export function buildConciseDiagnosticReport(
       startedAt: session.startedAt,
       ...(session.completedAt ? { completedAt: session.completedAt } : {}),
       durationMs: durationBetween(session.startedAt, session.completedAt),
-      totalCatalogueTests: 108,
+      totalCatalogueTests: NDD_SELF_TEST_STEPS.length,
       recorded: selfResults.length,
       passed: count("passed"),
       failed: count("failed"),
       blocked: count("blocked"),
       skipped: count("skipped"),
-      remaining: Math.max(0, 108 - selfResults.length),
+      remaining: Math.max(0, NDD_SELF_TEST_STEPS.length - selfResults.length),
       issues,
     } : null,
     calculationDiagnostics: {
