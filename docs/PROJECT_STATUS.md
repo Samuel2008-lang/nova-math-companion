@@ -1,20 +1,20 @@
 # NovaCalc — Project Status and Cross-Chat Handoff
 
-**Updated:** 18 December 2026  
+**Updated:** 24 December 2026  
 **Repository:** https://github.com/Samuel2008-lang/nova-math-companion  
-**Primary development branch:** `phase-2-core-engine`  
+**Primary development branch:** `chatgpt-development`  
 **Integration / production branch:** `main`  
 **Lovable development branch:** `lovable/nova-development`  
-**Current product phase:** Phase 2 — Core Mathematics Engine (**completed and signed off 15 December 2026**)  
+**Current product phase:** Phase 2 — Core Mathematics Engine (**repair and verification in progress; not signed off**)  
 **Next product phase:** Phase 3 — Calculator and Math Tools (**not started; wait for user review of preview**)
 
-## Branch policy — authoritative
-Exactly three intended branches:
+## Branch policy — current observed state
+Intended roles:
 - `main`: integration/production only. Do not modify or merge into it without explicit user approval.
-- `phase-2-core-engine`: ChatGPT's sole long-term development branch for all NovaCalc work, including calculator features, NDD, tests, deployment configuration, roadmap, project status and decision log. The name is historical; it is not limited to Phase 2.
+- `chatgpt-development`: ChatGPT's long-term development branch for all NovaCalc work.
 - `lovable/nova-development`: Lovable's development branch.
 
-Do not create feature/phase/NDD branches. Do not scatter work across additional permanent branches. Older branches are being retired by the user only after their useful work and documentation have been preserved here. This file is the current source of truth for branch roles.
+The live GitHub branch listing also contains `claude-development`, so the repository currently has four branches rather than the intended three. It points to the same commit as `chatgpt-development` at the time of inspection. Do not delete or rename it until its purpose and contents are confirmed. Do not create more feature/phase/NDD branches.
 
 ## Product boundaries
 - Offline-first calculator and problem-solving app; Mathematics is the default workspace, with a separate Physics workspace.
@@ -26,12 +26,12 @@ Do not create feature/phase/NDD branches. Do not scatter work across additional 
 
 ## Phase status
 - Phase 1 — Foundation and navigation: marked complete in the roadmap.
-- Phase 2 — Core Mathematics Engine: completed and signed off 15 December 2026. User explicitly decided native calculator NDD/APK/device UI testing is not a Phase 2 completion requirement.
+- Phase 2 — Core Mathematics Engine: under repair and re-verification as of 24 December 2026. Native calculator NDD/APK/device UI testing is not a Phase 2 completion requirement, but automated engine tests, TypeScript, builds and targeted lint must pass.
 - Phase 3 — Calculator and Math Tools: not started. User wants to review the web preview before beginning Phase 3.
 - Phase 11 — deferred final Casio-inspired calculator layout refinement; do not start until scheduled.
 
 ## Phase 2 completion evidence and boundary
-The documented GitHub Actions run 49495702892 (run 95) completed successfully with all six configured jobs passing: full Vitest suite, NDD storage tests, TypeScript check, production build/NDD exclusion, development build/NDD inclusion, and targeted lint for changed Phase 2 engine files. The documented validation included 86 tests across 6 files. Treat this as historical evidence, not a claim that tests were rerun on 18 December.
+Historical evidence: GitHub Actions run 49495702892 (run 95) passed six configured jobs with 86 tests across 6 files. This does not establish the current branch state. The 19 December 2026 run 50473903968 failed all six jobs. A fresh run on 24 December 2026 from `chatgpt-development` also failed all six jobs; job logs could not be retrieved through the available GitHub connection, so the precise CI failure causes remain unconfirmed. Do not sign off Phase 2 until these failures are diagnosed and a current clean run is obtained.
 
 Scientific expression-entry controls, fraction keypad/display workflows and other missing calculator UI belong to Phase 3. Do not expand Basic Calculator into a full expression editor merely to clear blocked NDD UI tests. Existing full-repository lint baseline was 30 errors and 15 warnings outside the changed Phase 2 files; targeted changed-engine lint passed.
 
@@ -44,16 +44,22 @@ Scientific expression-entry controls, fraction keypad/display workflows and othe
 - Previous user-supplied report (11 December 2026): 108 catalogue tests; 144 recorded entries; 109 passed; 5 failed; 30 blocked; 0 skipped; 0 remaining. This is historical, not current status.
 
 ## Current recovery / branch consolidation
-On 18 December 2026, `phase-2-core-engine` was fast-forwarded to the `ndd-calculation-suite-v5` commit (4eeb98780c6d47e6983bffed185becd52ad9eb66), preserving that branch's 65 commits of work without merging branches. This brings its NDD catalogue, runner, calculator/keypad integration, diagnostic storage and related tests onto the sole ChatGPT development branch.
+On 18 December 2026, the development history was consolidated onto the former `phase-2-core-engine` tip (commit `4eeb98780c6d47e6983bffed185becd52ad9eb66`). The active ChatGPT branch was subsequently renamed to `chatgpt-development`. This brings its NDD catalogue, runner, calculator/keypad integration, diagnostic storage and related tests onto the sole ChatGPT development branch.
 
-The NDD preview workflow and build script must target `phase-2-core-engine`, not historical NDD branch names. Cloudflare Pages production branch remains `main`; preview branch should be `phase-2-core-engine`; build command `bash build.sh`; output `dist`; React/Vite project root remains blank. Cloudflare's GitHub connection/token has not been independently verified by the ChatGPT connector.
+The Phase 2 and NDD preview workflows now target `chatgpt-development`. Cloudflare Pages production branch should remain `main`; preview branch should be `chatgpt-development`; build command `bash build.sh`; output `dist`; React/Vite project root remains blank. Cloudflare's GitHub connection/token has not been independently verified by the ChatGPT connector.
+
+## Current repair work — 24 December 2026
+- Corrected both GitHub Actions workflow branch filters and NDD checkout/deployment refs from the obsolete `phase-2-core-engine` name to `chatgpt-development`.
+- Corrected NDD numeric comparison to parse fractions on both the actual and expected sides and compare using a scale-aware tolerance.
+- Corrected the concise NDD report to use the live 144-case catalogue length instead of a hard-coded 108; added a regression assertion for total and remaining counts.
+- These changes are committed to `chatgpt-development`; current CI still fails and Phase 2 remains unverified.
 
 ## Next steps
-1. Inspect the recovered NDD implementation for alignment with the actual-workspace, visible-key, manual/continuous/pausable requirements and keep Basic Calculator simple.
+1. Diagnose why every current CI job fails; retrieve usable job logs or reproduce the checks in a local checkout. for alignment with the actual-workspace, visible-key, manual/continuous/pausable requirements and keep Basic Calculator simple.
 2. Finalize the branch-specific build script and preview workflow on `phase-2-core-engine`.
 3. Verify the preview is deployed from that branch and let the user review it.
 4. Do not start Phase 3 or change `main` until the user approves.
-5. Legacy branches are being deleted by the user on 19 December 2026 (via the GitHub web interface) after useful work was preserved here; see `docs/DECISION_LOG.md` for what was ported, what is HELD for a decision, and the restore commit IDs. Only `main`, `lovable/nova-development` and `phase-2-core-engine` remain.
+5. Legacy branches are being deleted by the user on 19 December 2026 (via the GitHub web interface) after useful work was preserved here; see `docs/DECISION_LOG.md` for what was ported, what is HELD for a decision, and the restore commit IDs. The live branch list currently includes `main`, `lovable/nova-development`, `chatgpt-development`, and `claude-development`; reconcile the extra branch before deleting anything.
 
 ## Documentation protocol
 After substantial work, update `roadmap.md`, this file and `docs/DECISION_LOG.md` on `phase-2-core-engine`. Report the exact branch, files, commit, tests actually run, results and remaining limitations.
