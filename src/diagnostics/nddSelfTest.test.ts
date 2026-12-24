@@ -84,6 +84,8 @@ describe("NDD concise report", () => {
     }, "development");
 
     expect(report.selfTest?.passed).toBe(1);
+    expect(report.selfTest?.totalCatalogueTests).toBe(NDD_SELF_TEST_STEPS.length);
+    expect(report.selfTest?.remaining).toBe(NDD_SELF_TEST_STEPS.length - 3);
     expect(report.selfTest?.failed).toBe(1);
     expect(report.selfTest?.blocked).toBe(1);
     expect(report.selfTest?.issues).toHaveLength(2);
