@@ -1,15 +1,15 @@
 # NovaCalc STEM build roadmap
 
-**Roadmap revision:** 18 December 2026  
+**Roadmap revision:** 24 December 2026  
 **Current development phase:** Phase 2 — Core Mathematics Engine  
-**Phase 2 status:** Completed 15 December 2026. Automated engine/regression checks and all configured CI jobs passed. Native calculator NDD is not a completion requirement by user decision.  
+**Phase 2 status:** Repair and verification in progress. Historical checks passed on 15 December, but the latest 19 and 24 December CI runs failed; do not treat Phase 2 as signed off. Native calculator NDD is not a completion requirement by user decision.  
 **Phase 3 status:** Not started.  
-**ChatGPT development branch:** `phase-2-core-engine`  
+**ChatGPT development branch:** `chatgpt-development`  
 **Lovable development branch:** `lovable/nova-development`  
 **Integration / production branch:** `main`  
 **Main branch:** Do not modify or merge without explicit user approval.
 
-Phase numbers refer to product roadmap stages, not Git branch names. Keep exactly three intended branches: `main` for integration/production, `phase-2-core-engine` as ChatGPT's sole long-term development branch for all NovaCalc work, and `lovable/nova-development` for Lovable. Do not create separate permanent feature, phase or NDD branches. Keep all ChatGPT code, NDD, tests, build/deployment configuration and project documentation on `phase-2-core-engine`. Do not modify or merge `main` without explicit user approval.
+Phase numbers refer to product roadmap stages, not Git branch names. Intended branches: `main` for integration/production, `chatgpt-development` as ChatGPT's long-term development branch for all NovaCalc work, and `lovable/nova-development` for Lovable. The live branch list also currently contains `claude-development`; do not delete it until its purpose and contents are confirmed. Do not create separate permanent feature, phase or NDD branches. Keep all ChatGPT code, NDD, tests, build/deployment configuration and project documentation on `phase-2-core-engine`. Do not modify or merge `main` without explicit user approval.
 
 ## Phase 0 — Repository audit
 - [x] Inspect the existing repository, architecture, design tokens, build/test baseline and known risks.
@@ -30,7 +30,7 @@ Phase numbers refer to product roadmap stages, not Git branch names. Keep exactl
 - [ ] Lint previously reported 30 existing errors and 15 warnings outside updated navigation/calculator files; re-run and classify current findings.
 
 ## Phase 2 — Core Mathematics Engine
-**Status: COMPLETED — 15 December 2026.**
+**Status: REOPENED FOR REPAIR AND VERIFICATION — 24 December 2026.**
 
 ### Verified progress in the current development branch
 - [x] Parser precedence, unary signs, negative exponents, right-associative powers, parentheses and malformed-expression regression cases have targeted tests.
@@ -57,7 +57,7 @@ Phase numbers refer to product roadmap stages, not Git branch names. Keep exactl
 
 **Phase 2 boundary:** Scientific mathematical operations belong here at the engine level: trig/inverse trig, angle units, logs/ln/exponentials, powers/roots, fractions, factorial, reciprocal, absolute value, constants and scientific notation. The full scientific keypad, expression editor, secondary functions, display controls and calculator interface belong to Phase 3. Basic Calculator remains simple.
 
-**Phase 2 sign-off:** Completed 15 December 2026 based on passing automated regression tests and all six configured CI jobs. Native calculator NDD is not a gate. Scientific expression-entry/fraction-keypad/display workflows are Phase 3.
+**Phase 2 sign-off:** Not currently approved. Historical tests passed on 15 December, but all six jobs failed in the 19 December run and again in the 24 December run on `chatgpt-development`. Native calculator NDD UI execution is not a gate. Scientific expression-entry/fraction-keypad/display workflows remain Phase 3.
 
 ## Phase 3 — Calculator and Math tools
 **Status: Not started. Open only after Phase 2 exit checks are met and the user agrees to begin.**
@@ -145,6 +145,13 @@ Phase numbers refer to product roadmap stages, not Git branch names. Keep exactl
 | Themes, display preferences, keyboard customization, accessibility and device layout validation | Phase 3 for calculator-specific controls; Phase 8 for responsive/release QA |
 | Chemistry periodic table and chemistry reference/calculation tools | Phase 9 |
 | Final fixed Basic/Scientific calculator layout refinement inspired by Casio references | Phase 11 |
+
+## 24 December 2026 — Phase 2 repair handoff
+- Current ChatGPT development branch is `chatgpt-development`.
+- Updated Phase 2 and NDD workflow refs to target that branch.
+- Corrected NDD fraction/decimal numeric comparison and dynamic catalogue totals (144 cases).
+- CI still fails; job logs were unavailable through the current GitHub connection. Phase 2 remains open pending root-cause diagnosis and a clean verification run.
+- The live branch list contains an additional `claude-development` branch; preserve it until its purpose is checked.
 
 ## 18 December 2026 — Branch consolidation handoff
 - The user confirmed the permanent three-branch structure: `main`, `phase-2-core-engine`, and `lovable/nova-development`.
