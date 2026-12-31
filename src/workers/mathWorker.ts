@@ -1,8 +1,8 @@
 /// <reference lib="webworker" />
-import { solve } from "../engine";
+import { solve, type SolveOptions } from "../engine";
 
-self.onmessage = (e: MessageEvent<{ id: number; input: string }>) => {
-  const { id, input } = e.data;
-  const result = solve(input);
+self.onmessage = (e: MessageEvent<{ id: number; input: string; options?: SolveOptions }>) => {
+  const { id, input, options } = e.data;
+  const result = solve(input, options);
   (self as unknown as Worker).postMessage({ id, result });
 };

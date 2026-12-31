@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect } from "react";
 import { HistoryItem } from "@/components/calculator/HistoryPanel";
 import { solve } from "@/engine";
+import { getStoredAngleUnit, storeAngleUnit, type AngleUnit } from "@/engine/angleSetting";
 import { recordDiagnosticEvent, recordEngineCalculation } from "@/diagnostics/ndd";
 
 interface Step {
@@ -22,13 +23,10 @@ interface CalculatorState {
 const MAX_HISTORY = 100;
 
 export function useCalculator() {
-  const [angleUnit, setAngleUnitState] = useState<"deg" | "rad">(() => {
-    try { return localStorage.getItem("novacalc-angle-unit") === "rad" ? "rad" : "deg"; }
-    catch { return "deg"; }
-  });
-  const setAngleUnit = useCallback((unit: "deg" | "rad") => {
+  const [angleUnit, setAngleUnitState] = useState<AngleUnit>(getStoredAngleUnit);
+  const setAngleUnit = useCallback((unit: AngleUnit) => {
     setAngleUnitState(unit);
-    try { localStorage.setItem("novacalc-angle-unit", unit); } catch { /* preference remains active for this session */ }
+    storeAngleUnit(unit);
   }, []);
   const [state, setState] = useState<CalculatorState>(() => {
     // Load history from localStorage

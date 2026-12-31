@@ -9,7 +9,7 @@ export type Token =
   | { t: "lp" }
   | { t: "rp" };
 
-const FUNCS = ["sqrt", "cbrt", "asin", "acos", "atan", "sin", "cos", "tan", "log", "ln", "abs"];
+const FUNCS = ["sqrt", "cbrt", "floor", "ceil", "round", "exp", "asin", "acos", "atan", "sin", "cos", "tan", "log", "ln", "abs"];
 const CONSTS: Record<string, number> = { pi: Math.PI, e: Math.E };
 
 export function tokenize(s: string): Token[] {
@@ -147,6 +147,10 @@ export function evalRPN(rpn: Token[], x = 0, trace?: TraceStep[], angleUnit: "de
         case "log": if (a <= 0) throw new EngineError("log needs a positive number"); r = Math.log10(a); break;
         case "ln": if (a <= 0) throw new EngineError("ln needs a positive number"); r = Math.log(a); break;
         case "abs": r = Math.abs(a); break;
+        case "exp": r = Math.exp(a); break;
+        case "floor": r = Math.floor(a); break;
+        case "ceil": r = Math.ceil(a); break;
+        case "round": r = Math.round(a); break;
         default: throw new EngineError(`Unknown function ${tok.v}`);
       }
       if ((tok.v === "sin" || tok.v === "cos" || tok.v === "tan") && Math.abs(r) < 1e-14) r = 0;
