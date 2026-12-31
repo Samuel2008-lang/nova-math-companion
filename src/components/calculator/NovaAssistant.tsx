@@ -38,7 +38,7 @@ type PatternHandler = (m: RegExpMatchArray, eli5: boolean) => PatternResult;
 
 const patterns: { regex: RegExp; handler: PatternHandler }[] = [
   // Quadratic
-  { regex: /(-?\d*)x\s*[²2^]\s*([+\-]\s*\d*)x\s*([+\-]\s*\d+)\s*=\s*0/i, handler: (m, eli5) => {
+  { regex: /(-?\d*)x\s*[²2^]\s*([+-]\s*\d*)x\s*([+-]\s*\d+)\s*=\s*0/i, handler: (m, eli5) => {
     const a = parseInt(m[1] || "1") || 1, b = parseInt(m[2].replace(/\s/g, '')) || 0, c = parseInt(m[3].replace(/\s/g, '')) || 0;
     const disc = b * b - 4 * a * c;
     const steps: string[] = [];
@@ -53,7 +53,7 @@ const patterns: { regex: RegExp; handler: PatternHandler }[] = [
     return { answer: disc === 0 ? `x = ${x1.toFixed(4)}` : `x₁ = ${x1.toFixed(4)}, x₂ = ${x2.toFixed(4)}`, formula: `Quadratic formula`, steps };
   }},
   // Linear
-  { regex: /(-?\d*)x\s*([+\-]\s*\d+)?\s*=\s*(-?\d*)x?\s*([+\-]\s*\d+)?$/i, handler: (m, eli5) => {
+  { regex: /(-?\d*)x\s*([+-]\s*\d+)?\s*=\s*(-?\d*)x?\s*([+-]\s*\d+)?$/i, handler: (m, eli5) => {
     const a = parseInt(m[1] || "1") || 1, b = parseInt((m[2] || "0").replace(/\s/g, '')) || 0;
     const hasRightX = m[0].indexOf('x') !== m[0].lastIndexOf('x');
     const d = hasRightX ? (parseInt(m[3] || "1") || 1) : 0, e = hasRightX ? (parseInt((m[4] || "0").replace(/\s/g, '')) || 0) : (parseInt(m[3] || "0") || 0);
@@ -64,12 +64,12 @@ const patterns: { regex: RegExp; handler: PatternHandler }[] = [
     return { answer: `x = ${x}`, steps };
   }},
   // Simple x + a = b
-  { regex: /x\s*([+\-])\s*(\d+)\s*=\s*(-?\d+)/i, handler: (m, eli5) => {
+  { regex: /x\s*([+-])\s*(\d+)\s*=\s*(-?\d+)/i, handler: (m, eli5) => {
     const op = m[1], val = parseInt(m[2]), rhs = parseInt(m[3]), x = op === '+' ? rhs - val : rhs + val;
     return { answer: `x = ${x}`, steps: eli5 ? [`x ${op} ${val} = ${rhs}`, `Move ${val}: x = ${rhs} ${op === '+' ? '-' : '+'} ${val}`, `x = ${x}`, `Check: ${x} ${op} ${val} = ${x + (op === '+' ? val : -val)} ✅`] : [`x = ${rhs} ${op === '+' ? '-' : '+'} ${val} = ${x}`] };
   }},
   // Brackets
-  { regex: /(-?\d*)\(\s*(-?\d*)x\s*([+\-]\s*\d+)\s*\)\s*=\s*(-?\d*)x\s*([+\-]\s*\d+)?/i, handler: (m, eli5) => {
+  { regex: /(-?\d*)\(\s*(-?\d*)x\s*([+-]\s*\d+)\s*\)\s*=\s*(-?\d*)x\s*([+-]\s*\d+)?/i, handler: (m, eli5) => {
     const mult = parseInt(m[1] || "1") || 1, innerCoeff = parseInt(m[2] || "1") || 1, innerConst = parseInt(m[3].replace(/\s/g, '')) || 0;
     const rightCoeff = parseInt(m[4] || "1") || 1, rightConst = parseInt((m[5] || "0").replace(/\s/g, '')) || 0;
     const leftCoeff = mult * innerCoeff, leftConst = mult * innerConst, netCoeff = leftCoeff - rightCoeff, netConst = rightConst - leftConst;
@@ -79,13 +79,13 @@ const patterns: { regex: RegExp; handler: PatternHandler }[] = [
     return { answer: `x = ${x}`, steps };
   }},
   // (x ± a)²
-  { regex: /\(\s*x\s*([+\-])\s*(\d+)\s*\)\s*[²2^]\s*=\s*(\d+)/i, handler: (m, eli5) => {
+  { regex: /\(\s*x\s*([+-])\s*(\d+)\s*\)\s*[²2^]\s*=\s*(\d+)/i, handler: (m, eli5) => {
     const sign = m[1] === '+' ? 1 : -1, a = parseInt(m[2]), b = parseInt(m[3]), sqrtB = Math.sqrt(b);
     const x1 = sqrtB - sign * a, x2 = -sqrtB - sign * a;
     return { answer: `x₁ = ${x1.toFixed(4)}, x₂ = ${x2.toFixed(4)}`, steps: eli5 ? [`(x ${m[1]} ${a})² = ${b}`, `Take square root of both sides: x ${m[1]} ${a} = ±${sqrtB.toFixed(4)}`, `x₁ = ${x1.toFixed(4)}, x₂ = ${x2.toFixed(4)}`, `Check: (${x1.toFixed(2)} ${m[1]} ${a})² = ${Math.pow(x1 + sign * a, 2).toFixed(2)} ✅`] : [`x ${m[1]} ${a} = ±${sqrtB.toFixed(4)}`, `x₁ = ${x1.toFixed(4)}, x₂ = ${x2.toFixed(4)}`] };
   }},
   // Simultaneous
-  { regex: /(-?\d*)x\s*([+\-])\s*(\d*)y\s*=\s*(-?\d+)\s*(?:and|,)\s*(-?\d*)x\s*([+\-])\s*(\d*)y\s*=\s*(-?\d+)/i, handler: (m, eli5) => {
+  { regex: /(-?\d*)x\s*([+-])\s*(\d*)y\s*=\s*(-?\d+)\s*(?:and|,)\s*(-?\d*)x\s*([+-])\s*(\d*)y\s*=\s*(-?\d+)/i, handler: (m, eli5) => {
     const a1 = parseInt(m[1] || "1") || 1, b1 = (m[2] === '-' ? -1 : 1) * (parseInt(m[3] || "1") || 1), c1 = parseInt(m[4]);
     const a2 = parseInt(m[5] || "1") || 1, b2 = (m[6] === '-' ? -1 : 1) * (parseInt(m[7] || "1") || 1), c2 = parseInt(m[8]);
     const det = a1 * b2 - a2 * b1;
@@ -178,12 +178,12 @@ const patterns: { regex: RegExp; handler: PatternHandler }[] = [
     return { answer: rem === 0 ? `${each} each` : `${Math.floor(each)} each, ${rem} remaining`, steps: [`${total} ÷ ${parts} = ${each.toFixed(2)} ${rem ? `(remainder ${rem})` : ''} ✨`] };
   }},
   // Algebraic ax + bx
-  { regex: /(\d+)x\s*([+\-])\s*(\d+)x/i, handler: (m) => {
+  { regex: /(\d+)x\s*([+-])\s*(\d+)x/i, handler: (m) => {
     const a = parseInt(m[1]), op = m[2], b = parseInt(m[3]), result = op === '+' ? a + b : a - b;
     return { answer: `${result}x`, steps: [`${a}x ${op} ${b}x = ${result}x ✨`] };
   }},
   // Basic arithmetic
-  { regex: /(\d+(?:\.\d+)?)\s*([+\-×÷*/^xX])\s*(\d+(?:\.\d+)?)/, handler: (m) => {
+  { regex: /(\d+(?:\.\d+)?)\s*([+-×÷*/^xX])\s*(\d+(?:\.\d+)?)/, handler: (m) => {
     const a = parseFloat(m[1]); let op = m[2]; const b = parseFloat(m[3]);
     if (op.toLowerCase() === 'x') op = '×';
     let result: number, sym: string;
