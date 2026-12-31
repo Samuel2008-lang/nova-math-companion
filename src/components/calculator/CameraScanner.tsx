@@ -184,7 +184,7 @@ export function CameraScanner({ onEquationDetected, onComplexEquation }: CameraS
     setIsScanning(false);
   }, []);
 
-  useEffect(() => { return () => { stopCamera(); }; }, [stopCamera]);
+  useEffect(() => { return () => { stopCamera(); }; }, [stopCamera, processImageWithAI]);
 
   const captureImage = useCallback(async () => {
     if (!videoRef.current || !canvasRef.current) return;
