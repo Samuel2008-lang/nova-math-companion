@@ -234,8 +234,8 @@ export function ExportShare({
           toast.success("Shared!");
           setIsOpen(false);
           return;
-        } catch (err: any) {
-          if (err?.name === "AbortError") { setIsOpen(false); return; }
+        } catch (err: unknown) {
+          if (err instanceof Error && err.name === "AbortError") { setIsOpen(false); return; }
         }
       }
       // Fallback
@@ -267,8 +267,8 @@ export function ExportShare({
         toast.success("Shared!");
         setIsOpen(false);
         return;
-      } catch (err: any) {
-        if (err?.name === "AbortError") { setIsOpen(false); return; }
+      } catch (err: unknown) {
+        if (err instanceof Error && err.name === "AbortError") { setIsOpen(false); return; }
         // Try text-only share
         try {
           await navigator.share({ title: "NovaCalc", text });
