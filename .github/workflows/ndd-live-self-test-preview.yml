@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - chatgpt-development
+      - claude-development
   workflow_dispatch:
 
 permissions:
@@ -16,7 +17,7 @@ jobs:
       - name: Checkout NovaCalc development branch
         uses: actions/checkout@v4
         with:
-          ref: chatgpt-development
+          ref: ${{ github.ref }}
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
@@ -33,7 +34,7 @@ jobs:
       - name: Verify NDD is included
         run: grep -R -E -l "Developer Diagnostics|Calculator Calculation Self-Test|novacalc-ndd-records" dist/assets
       - name: Deploy NovaCalc development preview
-        run: npx wrangler@4 pages deploy dist --project-name=nova-math-companion --branch=chatgpt-development
+        run: npx wrangler@4 pages deploy dist --project-name=nova-math-companion --branch=${{ github.ref_name }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
