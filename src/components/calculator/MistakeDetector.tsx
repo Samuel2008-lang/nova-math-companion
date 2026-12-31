@@ -40,7 +40,7 @@ export function detectMistakes(expression: string, result: string): Mistake[] {
   }
   
   // Check for potential operator precedence issues
-  const hasMultipleOps = /[+\-]\s*\d+\s*[×÷]/.test(expression);
+  const hasMultipleOps = /[+-]\s*\d+\s*[×÷]/.test(expression);
   if (hasMultipleOps && !expression.includes("(")) {
     mistakes.push({
       type: "info",
