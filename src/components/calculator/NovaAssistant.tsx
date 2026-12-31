@@ -144,7 +144,7 @@ const patterns: { regex: RegExp; handler: PatternHandler }[] = [
   // Unit conversion
   { regex: /(?:convert|how\s*many)\s*(\d+(?:\.\d+)?)\s*(km|miles?|m|ft|feet|cm|inches?|in|kg|lbs?|pounds?|g|oz|l|liters?|gallons?|gal|c|f|celsius|fahrenheit)\s*(?:to|in)\s*(km|miles?|m|ft|feet|cm|inches?|in|kg|lbs?|pounds?|g|oz|l|liters?|gallons?|gal|c|f|celsius|fahrenheit)/i, handler: (m) => {
     const val = parseFloat(m[1]);
-    let from = m[2].toLowerCase().replace(/s$/, ''), to = m[3].toLowerCase().replace(/s$/, '');
+    const from = m[2].toLowerCase().replace(/s$/, ''), to = m[3].toLowerCase().replace(/s$/, '');
     if ((from === 'c' || from === 'celsiu') && (to === 'f' || to === 'fahrenheit')) { const r = val * 9 / 5 + 32; return { answer: `${r.toFixed(2)}°F`, steps: [`${val}°C × 9/5 + 32 = ${r.toFixed(2)}°F 🌡️`] }; }
     if ((from === 'f' || from === 'fahrenheit') && (to === 'c' || to === 'celsiu')) { const r = (val - 32) * 5 / 9; return { answer: `${r.toFixed(2)}°C`, steps: [`(${val}°F - 32) × 5/9 = ${r.toFixed(2)}°C 🌡️`] }; }
     const toBase: Record<string, number> = { km: 1000, mile: 1609.34, m: 1, ft: 0.3048, feet: 0.3048, cm: 0.01, inch: 0.0254, in: 0.0254, kg: 1, lb: 0.4536, pound: 0.4536, g: 0.001, oz: 0.02835, l: 1, liter: 1, gallon: 3.785, gal: 3.785 };
@@ -219,7 +219,7 @@ export function NovaAssistant({ className, eli5Mode = false, onCalculation, init
       initialQueryProcessed.current = true;
       processQuery(initialQuery);
     }
-  }, [initialQuery]);
+  }, [initialQuery, processQuery]);
 
   const processQuery = useCallback(async (input: string) => {
     const trimmed = input.trim();
