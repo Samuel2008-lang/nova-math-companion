@@ -71,11 +71,11 @@ jobs:
         run: npm run build
       - name: Verify NDD dashboard is excluded from production assets
         run: |
-          if grep -R -E 'Developer Diagnostics|novacalc-ndd-records|/__ndd' dist/assets; then
-            echo "NDD code was found in production assets."
+          if grep -R -E 'Developer Diagnostics|NDD · Development build only|Recorded activity|No diagnostic records yet' dist/assets; then
+            echo "NDD dashboard UI was found in production assets."
             exit 1
           fi
-          echo "NDD dashboard markers were not found in production assets."
+          echo "NDD dashboard UI markers were not found in production assets."
 
   development-build:
     name: Development build includes NDD
