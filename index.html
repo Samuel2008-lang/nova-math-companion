@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>NovaCalc STEM — STEM Calculator &amp; Problem Solver</title>
     <meta name="description" content="NovaCalc STEM is an offline-first STEM calculator and problem solver for Mathematics and Physics, with clear step-by-step working." />
     <meta name="author" content="NovaCalc" />
@@ -23,7 +23,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
     <script>
-      if ('serviceWorker' in navigator) {
+      // Not on localhost: the Android app (Capacitor) bundles its own files, and a worker
+      // there would only get in the way of development.
+      if ('serviceWorker' in navigator && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
         window.addEventListener('load', () => {
           navigator.serviceWorker.register('/sw.js').catch(() => {});
         });
