@@ -168,7 +168,7 @@ export function Calculator() {
           actual = document.querySelector(".calc-display .text-5xl")?.textContent?.replace(/,/g, "").trim() || "";
           const parseNumericDisplay = (raw: string): number => {
             const normalized = raw.replace(/,/g, "").trim();
-            const fraction = normalized.match(/^(-?\\d+)\\/(\\d+)$/);
+            const fraction = normalized.match(/^(-?\d+)\/(\d+)$/);
             if (fraction) {
               const denominator = Number(fraction[2]);
               return denominator === 0 ? Number.NaN : Number(fraction[1]) / denominator;
