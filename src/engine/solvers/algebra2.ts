@@ -185,7 +185,7 @@ export function solvePolynomial(input: string, normalized: string): EngineResult
       const cur = g(x);
       if (prev === 0 || prev * cur < 0) {
         let a = x - 0.05, b = x;
-        for (let i = 0; i < 80; i++) { const m = (a + b) / 2; (g(a) * g(m) <= 0) ? (b = m) : (a = m); }
+        for (let i = 0; i < 80; i++) { const m = (a + b) / 2; if (g(a) * g(m) <= 0) { b = m; } else { a = m; } }
         extra.push(round((a + b) / 2, 8));
       }
       prev = cur;
@@ -236,7 +236,7 @@ export function solveInequality(input: string, normalized: string): EngineResult
       const cur = g(x);
       if (prev * cur <= 0) {
         let a = x - 0.05, b = x;
-        for (let i = 0; i < 80; i++) { const mm = (a + b) / 2; (g(a) * g(mm) <= 0) ? (b = mm) : (a = mm); }
+        for (let i = 0; i < 80; i++) { const mm = (a + b) / 2; if (g(a) * g(mm) <= 0) { b = mm; } else { a = mm; } }
         const root = round((a + b) / 2, 8);
         if (!crit.some((v) => close(v, root))) crit.push(root);
       }
