@@ -112,3 +112,28 @@ describe("equation-solver regressions", () => {
     expect(solve("x^2 + 1 = 0").result).toMatch(/no real/i);
   });
 });
+
+describe("compound exact rational expression evaluation", () => {
+  it("evaluates chained and parenthesized fraction operations exactly", () => {
+    expect(solve("1/2 + 1/3 + 1/6").result).toBe("1");
+    expect(solve("(1/2 + 1/3) * 3/5").result).toBe("1/2");
+    expect(solve("1/2 / (3/4)").result).toBe("2/3");
+    expect(solve("2/3 - 1/6 * 2").result).toBe("1/3");
+  });
+
+  it("keeps exact powers, factorials, and decimal fractions where supported", () => {
+    expect(solve("(2/3)^2").result).toBe("4/9");
+    expect(solve("3! / 4").result).toBe("3/2");
+    expect(solve("0.1 + 0.2").result).toBe("3/10");
+  });
+
+  it("preserves relative percentage semantics in exact evaluation", () => {
+    expect(solve("200 + 10%").values[0]).toBe(220);
+    expect(solve("200 - 10%").values[0]).toBe(180);
+  });
+
+  it("rejects a zero denominator and incomplete compound expressions", () => {
+    expect(solve("1/2 / (3/4 - 3/4)").ok).toBe(false);
+    expect(solve("(1/2 + )").ok).toBe(false);
+  });
+});

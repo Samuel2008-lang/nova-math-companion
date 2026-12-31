@@ -1,5 +1,7 @@
 // Runs the engine in a Web Worker with a 5-second watchdog so the UI never freezes.
 import type { EngineResult } from "./types";
+import type { SolveOptions } from "./index";
+import { getStoredAngleUnit } from "./angleSetting";
 
 export const ENGINE_TIMEOUT_MS = 5000;
 
@@ -34,11 +36,13 @@ const timeoutResult = (input: string): EngineResult => ({
   error: "This took too long (over 5 seconds) and was stopped. Try a simpler version.",
 });
 
-export async function solveAsync(input: string): Promise<EngineResult> {
+export async function solveAsync(input: string, options: SolveOptions = {}): Promise<EngineResult> {
+  // Same DEG/RAD choice as the calculator unless the caller says otherwise.
+  const opts: SolveOptions = { angleUnit: options.angleUnit ?? getStoredAngleUnit() };
   const w = getWorker();
   if (!w) {
     const { solve } = await import("./index");
-    return solve(input);
+    return solve(input, opts);
   }
   const id = nextId++;
   return new Promise((resolve) => {
@@ -48,6 +52,6 @@ export async function solveAsync(input: string): Promise<EngineResult> {
       resolve(timeoutResult(input));
     }, ENGINE_TIMEOUT_MS);
     pending.set(id, (r) => { clearTimeout(timer); resolve(r); });
-    w.postMessage({ id, input });
+    w.postMessage({ id, input, options: opts });
   });
 }

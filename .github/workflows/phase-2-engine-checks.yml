@@ -1,0 +1,121 @@
+name: Phase 2 Engine Checks
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - chatgpt-development
+      - claude-development
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  ndd-tests:
+    name: NDD diagnostic tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Test NDD storage and recording
+        env:
+          VITE_NDD_ENABLED: 'true'
+        run: npx vitest run src/diagnostics/ndd.test.ts
+
+  engine-tests:
+    name: Full application test suite
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Run tests
+        env:
+          VITE_NDD_ENABLED: 'true'
+        run: npm test
+
+  typecheck:
+    name: TypeScript project check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: TypeScript project check
+        run: npx tsc -b --pretty false
+
+  production-build:
+    name: Production build and NDD exclusion
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build production application
+        run: npm run build
+      - name: Verify NDD dashboard is excluded from production assets
+        run: |
+          if grep -R -E 'Developer Diagnostics|NDD · Development build only|Recorded activity|No diagnostic records yet' dist/assets; then
+            echo "NDD dashboard UI was found in production assets."
+            exit 1
+          fi
+          echo "NDD dashboard UI markers were not found in production assets."
+
+  development-build:
+    name: Development build includes NDD
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build development application
+        run: npm run build:dev
+      - name: Verify NDD dashboard is included
+        run: |
+          if ! grep -R -E 'Developer Diagnostics|novacalc-ndd-records' dist/assets; then
+            echo "NDD markers were not found in the development build."
+            exit 1
+          fi
+          echo "NDD markers are present in the development build."
+      - name: Upload NDD development build
+        uses: actions/upload-artifact@v4
+        with:
+          name: novacalc-ndd-development-build
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  lint:
+    name: Changed engine files lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Lint changed Phase 2 engine files
+        run: npx eslint src/engine/solvers/arithmetic.ts src/engine/__tests__/phase2.test.ts
+      - name: Report existing full-project lint baseline
+        continue-on-error: true
+        run: npm run lint

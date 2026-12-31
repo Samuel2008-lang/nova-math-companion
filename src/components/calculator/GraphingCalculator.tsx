@@ -1,6 +1,8 @@
 import { useState, useMemo, useCallback } from "react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, ResponsiveContainer, ReferenceLine, Tooltip } from "recharts";
 import { cn } from "@/lib/utils";
+import { normalize } from "@/engine";
+import { compile, evalRPN } from "@/engine/parser";
 import { Trash2, Info, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
 
 interface GraphingCalculatorProps {
@@ -29,38 +31,21 @@ export function GraphingCalculator({ className, onCalculation }: GraphingCalcula
   const xMin = parseFloat(xMinInput) || -10;
   const xMax = parseFloat(xMaxInput) || 10;
 
-  const evaluateEquation = useCallback((x: number, eq: string): number | null => {
+  // Compile once per equation with the shared engine parser (no eval / new Function).
+  const compiled = useMemo(() => {
     try {
-      let parsed = eq
-        .replace(/\^/g, "**")
-        .replace(/sin\s*\(/g, "Math.sin(")
-        .replace(/cos\s*\(/g, "Math.cos(")
-        .replace(/tan\s*\(/g, "Math.tan(")
-        .replace(/sqrt\s*\(/g, "Math.sqrt(")
-        .replace(/abs\s*\(/g, "Math.abs(")
-        .replace(/log\s*\(/g, "Math.log10(")
-        .replace(/ln\s*\(/g, "Math.log(")
-        .replace(/exp\s*\(/g, "Math.exp(")
-        .replace(/floor\s*\(/g, "Math.floor(")
-        .replace(/ceil\s*\(/g, "Math.ceil(")
-        .replace(/round\s*\(/g, "Math.round(")
-        .replace(/\bpi\b/gi, "Math.PI")
-        .replace(/\be\b(?!\w)/g, "Math.E")
-        .replace(/(\d)([a-zA-Z])/g, "$1*$2")
-        .replace(/(\))(\d)/g, "$1*$2")
-        .replace(/(\d)\(/g, "$1*(")
-        .replace(/\)([a-zA-Z])/g, ")*$1")
-        .replace(/([a-zA-Z])\(/g, "$1*(")
-        .replace(/\)\(/g, ")*(");
+      const text = normalize(equation);
+      return text && !text.includes("=") ? compile(text) : null;
+    } catch { return null; }
+  }, [equation]);
 
-      const func = new Function("x", `"use strict"; return ${parsed}`);
-      const result = func(x);
-      
-      if (typeof result === "number" && isFinite(result) && !isNaN(result)) return result;
-      return null;
-    } catch {
-      return null;
-    }
+  const evaluateEquation = useCallback((x: number, rpn: ReturnType<typeof compile> | null): number | null => {
+    if (!rpn) return null;
+    try {
+      // Graphs use radians, the standard convention for plotting sin(x) and cos(x).
+      const y = evalRPN(rpn, x, undefined, "rad");
+      return Number.isFinite(y) ? y : null;
+    } catch { return null; } // e.g. 1/x at 0 or sqrt of a negative: leave a gap in the line
   }, []);
 
   const data = useMemo(() => {
@@ -71,7 +56,7 @@ export function GraphingCalculator({ className, onCalculation }: GraphingCalcula
 
     for (let i = 0; i <= numPoints; i++) {
       const x = xMin + i * step;
-      const y = evaluateEquation(x, equation);
+      const y = evaluateEquation(x, compiled);
       points.push({ x: parseFloat(x.toFixed(6)), y });
     }
 
@@ -81,7 +66,7 @@ export function GraphingCalculator({ className, onCalculation }: GraphingCalcula
 
     onCalculation?.(`y = ${equation}`, `Graph [${xMin}, ${xMax}]`);
     return points;
-  }, [equation, xMin, xMax, evaluateEquation]);
+  }, [equation, xMin, xMax, compiled, evaluateEquation]);
 
   const toggleExplanation = () => {
     if (explanation) { setExplanation(null); return; }
@@ -109,7 +94,7 @@ export function GraphingCalculator({ className, onCalculation }: GraphingCalcula
       <div className="flex gap-2">
         <div className="flex-1 relative">
           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground font-mono">y =</span>
-          <input type="text" value={equation} onChange={(e) => setEquation(e.target.value)} placeholder="Enter equation" className="w-full bg-secondary/50 border-0 rounded-lg pl-12 pr-4 py-3 font-mono text-lg focus:ring-2 focus:ring-primary focus:outline-none" />
+          <input type="text" value={equation} onChange={(e) => setEquation(e.target.value)} placeholder="Enter equation" data-ndd-field="graph-equation" className="ndd-graph-equation w-full bg-secondary/50 border-0 rounded-lg pl-12 pr-4 py-3 font-mono text-lg focus:ring-2 focus:ring-primary focus:outline-none" />
         </div>
         <button onClick={toggleExplanation} className={cn("p-3 rounded-lg transition-colors", explanation ? "bg-primary text-primary-foreground" : "bg-calc-function hover:bg-calc-function-hover text-foreground")} title="Toggle explanation">
           <Info className="w-5 h-5" />
@@ -148,7 +133,7 @@ export function GraphingCalculator({ className, onCalculation }: GraphingCalcula
         </div>
       )}
 
-      <div className="glass-panel p-4 h-[300px]">
+      <div data-ndd-graph-output className="glass-panel p-4 h-[300px]">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.5} />

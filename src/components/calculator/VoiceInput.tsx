@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from "react";
 import { cn } from "@/lib/utils";
 import { Mic, MicOff, Edit2 } from "lucide-react";
 import { toast } from "sonner";
+import { solve } from "@/engine";
+import { getStoredAngleUnit } from "@/engine/angleSetting";
 
 interface VoiceInputProps {
   onResult: (text: string, calculatedResult?: string) => void;
@@ -36,44 +38,35 @@ declare global {
   }
 }
 
-// Calculate the expression safely
+// Calculate the spoken expression with the shared offline engine (never eval / new Function).
 const safeCalculate = (expression: string): string | null => {
   try {
-    // Normalize operators for calculation
+    // Keep only characters that make sense in a spoken sum. The engine understands × ÷ √ ^ and %.
     let sanitized = expression
-      .replace(/×/g, "*")
-      .replace(/÷/g, "/")
-      .replace(/\^/g, "**")
-      .replace(/√(\d+)/g, "Math.sqrt($1)")
-      .replace(/[^0-9+\-*/.()%\sxX]/g, "")
+      .replace(/[^0-9+\-*/.()%\s×÷√^xX]/g, "")
       .trim();
-    
+
     // Handle algebraic expressions (like 5x + 2x)
     const algebraMatch = sanitized.match(/^(\d+)\s*[xX]\s*([+\-])\s*(\d+)\s*[xX]$/);
     if (algebraMatch) {
       const a = parseInt(algebraMatch[1]);
       const op = algebraMatch[2];
       const b = parseInt(algebraMatch[3]);
-      const result = op === '+' ? a + b : a - b;
+      const result = op === "+" ? a + b : a - b;
       return `${result}x`;
     }
-    
-    // Remove x/X for pure numeric calculation
-    sanitized = sanitized.replace(/[xX]/g, "");
-    
+
+    // "3 x 4" spoken as a times sign
+    sanitized = sanitized.replace(/(\d)\s*[xX]\s*(\d)/g, "$1*$2").replace(/[xX]/g, "");
+
     if (!sanitized || !/\d/.test(sanitized)) return null;
-    
-    // Handle percentage patterns
-    sanitized = sanitized.replace(/(\d+(?:\.\d+)?)\s*%\s*\*?\s*(\d+(?:\.\d+)?)/g, (_, pct, val) => {
-      return `(${pct}/100*${val})`;
-    });
-    
-    const result = new Function(`return ${sanitized}`)();
-    
-    if (typeof result === "number" && isFinite(result)) {
-      return Number.isInteger(result) ? String(result) : result.toFixed(6).replace(/\.?0+$/, "");
-    }
-    return null;
+    // Two numbers with only a space between them ("3 4") are not a sum; do not join them into 34.
+    if (/\d\s+\d/.test(sanitized)) return null;
+
+    const r = solve(sanitized, { angleUnit: getStoredAngleUnit() });
+    if (!r.ok || !Number.isFinite(r.values[0])) return null;
+    const result = r.values[0];
+    return Number.isInteger(result) ? String(result) : result.toFixed(6).replace(/\.?0+$/, "");
   } catch {
     return null;
   }

@@ -1,6 +1,8 @@
 import { useState, useCallback, useEffect } from "react";
 import { HistoryItem } from "@/components/calculator/HistoryPanel";
 import { solve } from "@/engine";
+import { getStoredAngleUnit, storeAngleUnit, type AngleUnit } from "@/engine/angleSetting";
+import { recordDiagnosticEvent, recordEngineCalculation } from "@/diagnostics/ndd";
 
 interface Step {
   description: string;
@@ -20,17 +22,12 @@ interface CalculatorState {
 
 const MAX_HISTORY = 100;
 
-const factorial = (n: number): number => {
-  if (n < 0) return NaN;
-  if (n === 0 || n === 1) return 1;
-  let result = 1;
-  for (let i = 2; i <= n; i++) {
-    result *= i;
-  }
-  return result;
-};
-
 export function useCalculator() {
+  const [angleUnit, setAngleUnitState] = useState<AngleUnit>(getStoredAngleUnit);
+  const setAngleUnit = useCallback((unit: AngleUnit) => {
+    setAngleUnitState(unit);
+    storeAngleUnit(unit);
+  }, []);
   const [state, setState] = useState<CalculatorState>(() => {
     // Load history from localStorage
     let history: HistoryItem[] = [];
@@ -69,6 +66,10 @@ export function useCalculator() {
     };
   });
 
+  useEffect(() => {
+    recordDiagnosticEvent("calculator-session-started", { workspace: "mathematics" });
+  }, []);
+
   // Save history to localStorage whenever it changes
   useEffect(() => {
     try {
@@ -85,14 +86,16 @@ export function useCalculator() {
   // All keypad maths goes through the offline engine (verified result + steps).
   const calculate = useCallback((left: number, operator: string, right: number): { result: number; steps: Step[] } => {
     const expr = `(${left})${operator}(${right})`;
-    const r = solve(expr);
+    const startedAt = Date.now();
+    const r = solve(expr, { angleUnit });
+    recordEngineCalculation("basic-keypad", expr, r, { angleUnit, processingMs: Date.now() - startedAt });
     if (!r.ok || !r.values.length || !Number.isFinite(r.values[0])) {
       return { result: NaN, steps: [{ description: r.error || "Cannot calculate", result: "Error" }] };
     }
     const steps: Step[] = r.steps.map((s) => ({ description: s.description, result: s.expression }));
     if (r.verification.checked) steps.push({ description: "Check", result: r.verification.detail });
     return { result: r.values[0], steps };
-  }, []);
+  }, [angleUnit]);
 
   const inputNumber = useCallback((num: string) => {
     setState((prev) => {
@@ -133,6 +136,17 @@ export function useCalculator() {
 
       if (prev.pendingOperator && !prev.waitingForOperand) {
         const { result, steps } = calculate(prev.pendingValue, prev.pendingOperator, inputValue);
+        if (!Number.isFinite(result)) {
+          return {
+            ...prev,
+            display: "Error",
+            pendingOperator: null,
+            pendingValue: null,
+            expression: `${prev.pendingValue} ${prev.pendingOperator} ${inputValue} =`,
+            steps,
+            waitingForOperand: true,
+          };
+        }
 
         return {
           ...prev,
@@ -156,107 +170,35 @@ export function useCalculator() {
 
   const inputFunction = useCallback((fn: string) => {
     setState((prev) => {
-      const currentValue = parseFloat(prev.display);
-      let result: number;
-      let description: string;
-      let resultStr: string;
-
-      switch (fn) {
-        case "±":
-          result = -currentValue;
-          description = "Negate the value";
-          resultStr = `-(${currentValue}) = ${result}`;
-          break;
-        case "%":
-          result = currentValue / 100;
-          description = "Convert to percentage";
-          resultStr = `${currentValue}% = ${result}`;
-          break;
-        case "sin":
-          result = Math.sin(currentValue * Math.PI / 180);
-          description = `Calculate sine of ${currentValue}°`;
-          resultStr = `sin(${currentValue}°) = ${result}`;
-          break;
-        case "cos":
-          result = Math.cos(currentValue * Math.PI / 180);
-          description = `Calculate cosine of ${currentValue}°`;
-          resultStr = `cos(${currentValue}°) = ${result}`;
-          break;
-        case "tan":
-          result = Math.tan(currentValue * Math.PI / 180);
-          description = `Calculate tangent of ${currentValue}°`;
-          resultStr = `tan(${currentValue}°) = ${result}`;
-          break;
-        case "log":
-          result = Math.log10(currentValue);
-          description = `Calculate base-10 logarithm of ${currentValue}`;
-          resultStr = `log(${currentValue}) = ${result}`;
-          break;
-        case "ln":
-          result = Math.log(currentValue);
-          description = `Calculate natural logarithm of ${currentValue}`;
-          resultStr = `ln(${currentValue}) = ${result}`;
-          break;
-        case "x²":
-          result = currentValue * currentValue;
-          description = `Square ${currentValue}`;
-          resultStr = `${currentValue}² = ${result}`;
-          break;
-        case "√":
-          result = Math.sqrt(currentValue);
-          description = `Calculate square root of ${currentValue}`;
-          resultStr = `√${currentValue} = ${result}`;
-          break;
-        case "π":
-          result = Math.PI;
-          description = "Insert π (pi)";
-          resultStr = `π = ${result}`;
-          break;
-        case "e":
-          result = Math.E;
-          description = "Insert e (Euler's number)";
-          resultStr = `e = ${result}`;
-          break;
-        case "!":
-          result = factorial(Math.floor(currentValue));
-          description = `Calculate ${Math.floor(currentValue)} factorial`;
-          resultStr = `${Math.floor(currentValue)}! = ${result}`;
-          break;
-        case "1/x":
-          result = 1 / currentValue;
-          description = `Calculate reciprocal of ${currentValue}`;
-          resultStr = `1/${currentValue} = ${result}`;
-          break;
-        case "EXP":
-          result = Math.exp(currentValue);
-          description = `Calculate e raised to power ${currentValue}`;
-          resultStr = `e^${currentValue} = ${result}`;
-          break;
-        case "^":
-          return {
-            ...prev,
-            pendingOperator: "^",
-            pendingValue: currentValue,
-            expression: `${currentValue}^`,
-            waitingForOperand: true,
-          };
-        case "(":
-        case ")":
-          return prev;
-        default:
-          return prev;
-      }
-
-      const steps: Step[] = [{ description, result: resultStr }];
-
-      return {
-        ...prev,
-        display: String(result),
-        steps,
-        waitingForOperand: true,
+      const currentValue = Number(prev.display);
+      const expressions: Record<string, string> = {
+        "±": `-(${currentValue})`, "%": `${currentValue}%`,
+        sin: `sin(${currentValue})`, cos: `cos(${currentValue})`, tan: `tan(${currentValue})`,
+        log: `log(${currentValue})`, ln: `ln(${currentValue})`,
+        "x²": `(${currentValue})^2`, "√": `sqrt(${currentValue})`,
+        "!": `${currentValue}!`, "1/x": `1/(${currentValue})`, EXP: `e^(${currentValue})`,
       };
+      if (fn === "π" || fn === "e") {
+        const constantExpression = fn === "π" ? "pi" : "e";
+        const startedAt = Date.now();
+        const result = solve(constantExpression, { angleUnit });
+        recordEngineCalculation("scientific-keypad", constantExpression, result, { angleUnit, processingMs: Date.now() - startedAt });
+        if (!result.ok || !result.values.length) return { ...prev, steps: [{ description: "Calculation error", result: result.error || "Unable to calculate" }] };
+        return { ...prev, display: String(result.values[0]), steps: [{ description: "Insert constant", result: result.result }], waitingForOperand: true };
+      }
+      if (fn === "^") return { ...prev, pendingOperator: "^", pendingValue: currentValue, expression: `${currentValue}^`, waitingForOperand: true };
+      if (fn === "(" || fn === ")") return prev;
+      const expression = expressions[fn];
+      if (!expression) return prev;
+      const startedAt = Date.now();
+      const result = solve(expression, { angleUnit });
+      recordEngineCalculation("scientific-keypad", expression, result, { angleUnit, processingMs: Date.now() - startedAt });
+      if (!result.ok || !result.values.length || !Number.isFinite(result.values[0])) {
+        return { ...prev, steps: [{ description: "Calculation error", result: result.error || "Unable to calculate" }] };
+      }
+      return { ...prev, display: String(result.values[0]), steps: result.steps.map(step => ({ description: step.description, result: step.expression })), waitingForOperand: true };
     });
-  }, []);
+  }, [angleUnit]);
 
   const performEquals = useCallback(() => {
     setState((prev) => {
@@ -268,7 +210,7 @@ export function useCalculator() {
       const { result, steps } = calculate(prev.pendingValue, prev.pendingOperator, inputValue);
 
       const fullExpression = `${prev.pendingValue} ${prev.pendingOperator} ${inputValue}`;
-      const resultStr = String(result);
+      const resultStr = Number.isFinite(result) ? String(result) : "Error";
 
       const historyItem: HistoryItem = {
         id: Date.now().toString(),
@@ -293,6 +235,37 @@ export function useCalculator() {
       };
     });
   }, [calculate]);
+
+  const solveExpression = useCallback((rawExpression: string) => {
+    const expressionText = rawExpression.trim();
+    if (!expressionText) return;
+    const startedAt = Date.now();
+    const result = solve(expressionText, { angleUnit });
+    recordEngineCalculation("expression-entry", expressionText, result, { angleUnit, processingMs: Date.now() - startedAt });
+    const resultText = result.ok ? result.result : "Error";
+    const nextSteps: Step[] = result.ok
+      ? result.steps.map((step) => ({ description: step.description, result: step.expression }))
+      : [{ description: "Calculation error", result: result.error || "Invalid expression" }];
+    if (result.ok && result.verification.checked) nextSteps.push({ description: "Check", result: result.verification.detail });
+    const historyItem: HistoryItem = {
+      id: Date.now().toString(),
+      expression: expressionText,
+      result: resultText,
+      timestamp: new Date(),
+      isFavorite: false,
+    };
+    setState((prev) => ({
+      ...prev,
+      display: resultText,
+      expression: expressionText + " =",
+      pendingOperator: null,
+      pendingValue: null,
+      history: [historyItem, ...prev.history].slice(0, MAX_HISTORY),
+      steps: nextSteps,
+      waitingForOperand: true,
+    }));
+    recordDiagnosticEvent("expression-entry-submitted", { length: expressionText.length, success: result.ok, problemType: result.problemType });
+  }, [angleUnit]);
 
   const clear = useCallback(() => {
     setState((prev) => ({
@@ -328,7 +301,11 @@ export function useCalculator() {
           newMemory = 0;
           break;
         case "MR":
+        case "RCL":
           return { ...prev, display: String(prev.memory), waitingForOperand: true };
+        case "STO":
+          newMemory = currentValue;
+          break;
         case "M+":
           newMemory = prev.memory + currentValue;
           break;
@@ -399,9 +376,12 @@ export function useCalculator() {
     memory: state.memory,
     history: state.history,
     steps: state.steps,
+    angleUnit,
+    setAngleUnit,
     inputNumber,
     inputOperator,
     inputFunction,
+    solveExpression,
     performEquals,
     clear,
     backspace,

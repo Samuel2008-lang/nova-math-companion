@@ -305,10 +305,10 @@ export function AlgebraSolver({ className, onCalculation }: AlgebraSolverProps) 
           value={equation}
           onChange={(e) => setEquation(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && solve()}
-          placeholder="Enter equation: 2x + 4 = 10"
+          data-ndd-field="algebra-equation" placeholder="Enter equation: 2x + 4 = 10"
           className="flex-1 bg-secondary/50 border-0 rounded-lg px-4 py-3 font-mono focus:ring-2 focus:ring-primary focus:outline-none"
         />
-        <button onClick={solve} disabled={isSolving} className="px-4 py-3 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground transition-colors disabled:opacity-50 flex items-center gap-2">
+        <button data-ndd-action="solve-equation" onClick={solve} disabled={isSolving} className="px-4 py-3 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground transition-colors disabled:opacity-50 flex items-center gap-2">
           {isSolving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Sparkles className="w-5 h-5" />}
           Solve
         </button>
@@ -342,7 +342,7 @@ export function AlgebraSolver({ className, onCalculation }: AlgebraSolverProps) 
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-xs text-muted-foreground mb-1">Solution:</p>
-                  <p className="text-2xl font-mono font-bold text-primary">{solution}</p>
+                  <p data-ndd-result="algebra-solution" className="text-2xl font-mono font-bold text-primary">{solution}</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <button onClick={shareResult} className="p-2 rounded-lg hover:bg-secondary/50 text-muted-foreground hover:text-foreground transition-colors" title="Share">

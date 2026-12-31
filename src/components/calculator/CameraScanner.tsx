@@ -2,7 +2,6 @@ import { useState, useRef, useCallback, useEffect } from "react";
 import { Camera, X, Zap, RotateCcw, Loader2, Edit3, ImagePlus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
 
 interface CameraScannerProps {
   onEquationDetected: (equation: string) => void;
@@ -138,43 +137,11 @@ export function CameraScanner({ onEquationDetected, onComplexEquation }: CameraS
       }
       
       if (equation && equation.match(/\d/)) {
-        // Try AI verification for accuracy
-        try {
-          const { data: aiData } = await supabase.functions.invoke('solve-math', {
-            body: { 
-              expression: `Extract the math equation from this OCR text: "${text}". The original image likely contains a math equation. Return ONLY the clean equation with proper math symbols (use × for multiplication, ÷ for division). Nothing else.`,
-              type: 'ocr-extract'
-            }
-          });
-          if (aiData?.answer && aiData.answer.match(/[\d+\-×÷*/^().=x]/i) && aiData.answer !== "none") {
-            equation = aiData.answer.trim().replace(/\*/g, "×").replace(/\//g, "÷");
-          }
-        } catch {
-          // Use OCR result as fallback
-        }
-        
         setDetectedEquation(equation);
         toast.success("Equation detected!");
       } else {
-        // OCR failed, try AI
-        try {
-          const { data: aiData } = await supabase.functions.invoke('solve-math', {
-            body: { 
-              expression: `The OCR extracted this text from a math image: "${text}". Please identify and return ONLY the mathematical equation or expression. Use × for multiplication, ÷ for division. If no equation found, return "none".`,
-              type: 'ocr-extract'
-            }
-          });
-          if (aiData?.answer && aiData.answer !== "none" && aiData.answer.match(/\d/)) {
-            setDetectedEquation(aiData.answer.trim());
-            toast.success("Equation detected via AI!");
-          } else {
-            setDetectedEquation(null);
-            toast.info("No equation found. Try manual input or a clearer image.");
-          }
-        } catch {
-          setDetectedEquation(null);
-          toast.info("No equation found. Try manual input or a clearer image.");
-        }
+        setDetectedEquation(null);
+        toast.info("No equation found. Try manual input or a clearer image.");
       }
     } catch (err) {
       console.error("OCR error:", err);

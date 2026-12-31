@@ -28,7 +28,14 @@ export function classify(normalized: string): ProblemType {
   const [l, r] = parts;
   if (!l || !r) throw new EngineError("Both sides of '=' need something");
   if (!hasVar(compile(l)) && !hasVar(compile(r))) return "arithmetic";
-  const p = polyCoeffs(l, r);
+  // If x appears somewhere the sample points can't evaluate (1/x, sqrt(x), log(x)...),
+  // this is not a linear/quadratic equation. Say "unsupported" rather than showing
+  // a misleading divide-by-zero or square-root error from a probe value.
+  let p: ReturnType<typeof polyCoeffs>;
+  try { p = polyCoeffs(l, r); } catch (e) {
+    if (e instanceof EngineError) return "unsupported";
+    throw e;
+  }
   if (!p) return "unsupported";
   if (Math.abs(p.a) > 1e-12) return "quadratic_equation";
   return "linear_equation";

@@ -27,9 +27,9 @@ export function solveLinear(input: string, normalized: string): EngineResult {
   const [left, right] = normalized.split("=");
   const Lr = compile(left), Rr = compile(right);
   // Each side as ax + b
-  const la = round(evalRPN(Lr, 1) - evalRPN(Lr, 0)), lb = round(evalRPN(Lr, 0));
-  const ra = round(evalRPN(Rr, 1) - evalRPN(Rr, 0)), rb = round(evalRPN(Rr, 0));
-  const a = round(la - ra), b = round(rb - lb);
+  const la = evalRPN(Lr, 1) - evalRPN(Lr, 0), lb = evalRPN(Lr, 0);
+  const ra = evalRPN(Rr, 1) - evalRPN(Rr, 0), rb = evalRPN(Rr, 0);
+  const a = la - ra, b = rb - lb;
 
   const steps: Step[] = [
     { description: "Simplify each side", expression: `${lin(la, lb)} = ${lin(ra, rb)}`, eli5: "Tidy up both sides so each has just one x-group and one number." },
@@ -53,7 +53,7 @@ export function solveLinear(input: string, normalized: string): EngineResult {
 
   return {
     ok: true, input, normalized, problemType: "linear_equation",
-    result: `x = ${fmtNice(x)}`, values: [round(x)], steps,
+    result: `x = ${fmtNice(x)}`, values: [Object.is(x, -0) ? 0 : x], steps,
     verification: verify(left, right, [x]),
   };
 }
