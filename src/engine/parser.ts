@@ -5,7 +5,7 @@ export type Token =
   | { t: "num"; v: number }
   | { t: "var"; v: string }
   | { t: "op"; v: string }
-  | { t: "fn"; v: string }
+  | { t: "fn"; v: string; implicit?: boolean }
   | { t: "lp" }
   | { t: "rp" };
 
@@ -21,8 +21,11 @@ export function tokenize(s: string): Token[] {
     if (/[\d.]/.test(c)) {
       let j = i;
       while (j < s.length && /[\d.]/.test(s[j])) j++;
+      // Scientific notation: 1e5, 2.5e-3, 4e+2 (only when digits follow the "e").
+      const exp = /^e[+-]?\d+/.exec(s.slice(j));
+      if (exp) j += exp[0].length;
       const str = s.slice(i, j);
-      if ((str.match(/\./g) || []).length > 1 || str === ".") throw new EngineError(`Invalid number "${str}"`);
+      if ((str.split("e")[0].match(/\./g) || []).length > 1 || str === ".") throw new EngineError(`Invalid number "${str}"`);
       const n = Number(str);
       if (!Number.isFinite(n)) throw new EngineError(`Invalid number "${str}"`);
       out.push({ t: "num", v: n }); i = j;
@@ -60,9 +63,10 @@ const RIGHT = new Set(["^", "neg"]);
 export function toRPN(tokens: Token[]): Token[] {
   const out: Token[] = [], stack: Token[] = [];
   let prev: Token | null = null;
-  for (const tok of tokens) {
+  for (let idx = 0; idx < tokens.length; idx++) {
+    const tok = tokens[idx], next = tokens[idx + 1];
     if (tok.t === "num" || tok.t === "var") out.push(tok);
-    else if (tok.t === "fn") stack.push(tok);
+    else if (tok.t === "fn") stack.push(next && next.t === "lp" ? tok : { ...tok, implicit: true });
     else if (tok.t === "lp") stack.push(tok);
     else if (tok.t === "rp") {
       while (stack.length && stack[stack.length - 1].t !== "lp") out.push(stack.pop()!);
@@ -84,6 +88,9 @@ export function toRPN(tokens: Token[]): Token[] {
       if (op !== "neg") {
         while (stack.length) {
           const top = stack[stack.length - 1];
+          // A function written without brackets (sin30, log100) takes only the next
+          // value, so it is finished before any binary operator other than ^.
+          if (top.t === "fn" && top.implicit && op !== "^") { out.push(stack.pop()!); continue; }
           if (top.t !== "op") break;
           const pt = PREC[top.v], po = PREC[op];
           if (pt > po || (pt === po && !RIGHT.has(op))) out.push(stack.pop()!);
@@ -101,6 +108,8 @@ export function toRPN(tokens: Token[]): Token[] {
   }
   return out;
 }
+
+const fmtAngle = (n: number) => String(Number(n.toPrecision(10)));
 
 export interface TraceStep { a?: number; b: number; op: string; r: number }
 type StackValue = { n: number; percent?: boolean };
@@ -128,7 +137,9 @@ export function evalRPN(rpn: Token[], x = 0, trace?: TraceStep[], angleUnit: "de
         case "cbrt": r = Math.cbrt(a); break;
         case "sin": r = Math.sin(angle); break;
         case "cos": r = Math.cos(angle); break;
-        case "tan": r = Math.tan(angle); break;
+        case "tan":
+          if (Math.abs(Math.cos(angle)) < 1e-14) throw new EngineError(angleUnit === "deg" ? `tan is undefined at ${fmtAngle(a)}°` : "tan is undefined at this angle");
+          r = Math.tan(angle); break;
         case "asin": case "acos": case "atan": {
           const v = tok.v === "asin" ? Math.asin(a) : tok.v === "acos" ? Math.acos(a) : Math.atan(a);
           r = angleUnit === "deg" ? v * 180 / Math.PI : v; break;
@@ -138,6 +149,7 @@ export function evalRPN(rpn: Token[], x = 0, trace?: TraceStep[], angleUnit: "de
         case "abs": r = Math.abs(a); break;
         default: throw new EngineError(`Unknown function ${tok.v}`);
       }
+      if ((tok.v === "sin" || tok.v === "cos" || tok.v === "tan") && Math.abs(r) < 1e-14) r = 0;
       r = Number(r.toPrecision(15));
       trace?.push({ b: a, op: tok.v, r }); st.push({ n: r });
     } else if (tok.t === "op") {
