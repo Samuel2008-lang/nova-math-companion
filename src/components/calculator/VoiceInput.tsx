@@ -87,7 +87,7 @@ export function VoiceInput({ onResult, className }: VoiceInputProps) {
   }, []);
 
   const parseSpokenMath = (text: string): string => {
-    let parsed = text.toLowerCase()
+    const parsed = text.toLowerCase()
       // Remove question prefixes
       .replace(/what\s+is\s*/gi, "")
       .replace(/calculate\s*/gi, "")
