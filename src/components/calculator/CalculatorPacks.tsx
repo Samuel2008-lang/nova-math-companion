@@ -263,7 +263,7 @@ const packs: Pack[] = [
         inputs: [{ name: "Weight", unit: "kg" }, { name: "Height", unit: "m" }],
         calculate: ([w, h]) => {
           const bmi = w / (h * h);
-          let cat = bmi < 18.5 ? "Underweight" : bmi < 25 ? "Normal" : bmi < 30 ? "Overweight" : "Obese";
+          const cat = bmi < 18.5 ? "Underweight" : bmi < 25 ? "Normal" : bmi < 30 ? "Overweight" : "Obese";
           return {
             result: bmi,
             unit: `(${cat})`,
