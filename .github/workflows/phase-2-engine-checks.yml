@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - chatgpt-development
+      - claude-development
   pull_request:
     branches:
       - main

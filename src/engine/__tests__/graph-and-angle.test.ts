@@ -33,7 +33,7 @@ describe("graph evaluation uses the shared engine", () => {
     expect(plot("alert(1)", 1)).toBeNull();
     expect(plot("constructor", 1)).toBeNull();
     expect(plot("x);globalThis.pwned=1;(", 1)).toBeNull();
-    expect((globalThis as Record<string, unknown>).pwned).toBeUndefined();
+    expect((globalThis as unknown as Record<string, unknown>).pwned).toBeUndefined();
   });
 });
 
