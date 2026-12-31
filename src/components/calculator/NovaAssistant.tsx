@@ -11,6 +11,16 @@ interface NovaAssistantProps {
   initialQuery?: string;
 }
 
+interface SpeechRecognitionResultEvent { results: ArrayLike<ArrayLike<{ transcript: string }>>; }
+interface SpeechRecognitionInstance {
+  continuous: boolean; interimResults: boolean; lang: string;
+  onstart: (() => void) | null; onend: (() => void) | null;
+  onerror: (() => void) | null;
+  onresult: ((event: SpeechRecognitionResultEvent) => void) | null;
+  start: () => void;
+}
+type SpeechRecognitionConstructor = new () => SpeechRecognitionInstance;
+
 interface ChatMessage {
   role: "user" | "assistant";
   content: string;
@@ -219,7 +229,7 @@ export function NovaAssistant({ className, eli5Mode = false, onCalculation, init
       initialQueryProcessed.current = true;
       processQuery(initialQuery);
     }
-  }, [initialQuery, processQuery]);
+  }, [initialQuery]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const processQuery = useCallback(async (input: string) => {
     const trimmed = input.trim();
@@ -284,13 +294,15 @@ export function NovaAssistant({ className, eli5Mode = false, onCalculation, init
 
   const startVoiceInput = useCallback(() => {
     if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) { toast.error("Voice input not supported"); return; }
-    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    const speechWindow = window as Window & { SpeechRecognition?: SpeechRecognitionConstructor; webkitSpeechRecognition?: SpeechRecognitionConstructor };
+    const SpeechRecognition = speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
+    if (!SpeechRecognition) { toast.error("Voice input not supported"); return; }
     const recognition = new SpeechRecognition();
     recognition.continuous = false; recognition.interimResults = false; recognition.lang = 'en-US';
     recognition.onstart = () => setIsListening(true);
     recognition.onend = () => setIsListening(false);
     recognition.onerror = () => { setIsListening(false); toast.error("Voice failed"); };
-    recognition.onresult = (event: any) => { const t = event.results[0][0].transcript; setQuery(t); processQuery(t); };
+    recognition.onresult = (event: SpeechRecognitionResultEvent) => { const t = event.results[0][0].transcript; setQuery(t); processQuery(t); };
     recognition.start();
   }, [processQuery]);
 
