@@ -22,7 +22,7 @@ import { FeedbackDialog } from "./FeedbackDialog";
 import { NavigationMenuButton, WorkspaceNavigation, type Workspace } from "./WorkspaceNavigation";
 import { PhysicsWorkspace } from "./PhysicsWorkspace";
 import { recordDiagnosticEvent, recordManualCalculation } from "@/diagnostics/ndd";
-import { NDD_SELF_TEST_STEPS, NDD_SELF_TEST_RUNNABLE, readNativeSelfTest, writeNativeSelfTest, type NativeSelfTestResult } from "@/diagnostics/nddSelfTest";
+import { NDD_SELF_TEST_STEPS, NDD_SELF_TEST_RUNNABLE, parseNddNumericDisplay, readNativeSelfTest, writeNativeSelfTest, type NativeSelfTestResult } from "@/diagnostics/nddSelfTest";
 import { useCalculator } from "@/hooks/useCalculator";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -166,18 +166,9 @@ export function Calculator() {
         let passed = false;
         if (step.expectedKind === "number" || step.expectedKind === "error") {
           actual = document.querySelector(".calc-display .text-5xl")?.textContent?.replace(/,/g, "").trim() || "";
-          const parseNumericDisplay = (raw: string): number => {
-            const normalized = raw.replace(/,/g, "").trim();
-            const fraction = normalized.match(/^(-?\d+)\/(\d+)$/);
-            if (fraction) {
-              const denominator = Number(fraction[2]);
-              return denominator === 0 ? Number.NaN : Number(fraction[1]) / denominator;
-            }
-            return Number(normalized);
-          };
-          const numeric = parseNumericDisplay(actual);
+          const numeric = parseNddNumericDisplay(actual);
           if (step.expectedKind === "number") {
-            const expectedNumeric = parseNumericDisplay(step.expected);
+            const expectedNumeric = parseNddNumericDisplay(step.expected);
             const tolerance = (step.tolerance ?? 1e-9) * Math.max(1, Math.abs(expectedNumeric));
             passed = Number.isFinite(numeric) && Number.isFinite(expectedNumeric) && Math.abs(numeric - expectedNumeric) <= tolerance;
           } else {
