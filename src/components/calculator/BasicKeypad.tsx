@@ -8,16 +8,11 @@ interface BasicKeypadProps {
   onEquals: () => void;
   onClear: () => void;
   onBackspace: () => void;
-  onMemory: (action: string) => void;
 }
 
-export function BasicKeypad({ onNumber, onOperator, onFunction, onEquals, onClear, onBackspace, onMemory }: BasicKeypadProps) {
+export function BasicKeypad({ onNumber, onOperator, onFunction, onEquals, onClear, onBackspace }: BasicKeypadProps) {
   return (
     <div data-ndd-keypad="basic" className="grid grid-cols-4 gap-1.5 sm:gap-2">
-      <CalcButton data-ndd-key="MC" variant="memory" onClick={() => onMemory("MC")}>MC</CalcButton>
-      <CalcButton data-ndd-key="MR" variant="memory" onClick={() => onMemory("MR")}>MR</CalcButton>
-      <CalcButton data-ndd-key="M+" variant="memory" onClick={() => onMemory("M+")}>M+</CalcButton>
-      <CalcButton data-ndd-key="M-" variant="memory" onClick={() => onMemory("M-")}>M-</CalcButton>
       <CalcButton data-ndd-key="AC" variant="clear" onClick={onClear}>AC</CalcButton>
       <CalcButton data-ndd-key="±" variant="function" onClick={() => onFunction("±")}>±</CalcButton>
       <CalcButton data-ndd-key="%" variant="function" onClick={() => onFunction("%")}><Percent className="w-4 h-4 sm:w-5 sm:h-5" /></CalcButton>
