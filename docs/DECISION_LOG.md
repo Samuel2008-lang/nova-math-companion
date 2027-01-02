@@ -1,3 +1,13 @@
+## 2 January 2027 — ChatGPT follow-up cleanup and fresh verification on `chatgpt-development`
+**Status: Code changes committed; CI and preview deployment passed on commit `4e5acb7`; live browser NDD run still awaits the user.**
+- Removed the remaining stale memory callback prop from the scientific keypad integration. The basic and scientific keypad components no longer expose calculator memory controls; the calculator page no longer renders the Step-by-Step panel. Calculation steps remain part of the calculator's internal state for saved/exported calculations and are not removed from Nova Math Assistance.
+- Corrected React hook dependencies and effect placement in Camera Scanner, Currency Converter, Graphing Calculator, Unit Converter and Nova Math Assistant. Graphing Calculator's memoized data calculation is now pure; error state and calculation reporting are handled in an effect.
+- The first TypeScript run after this cleanup caught an omitted `steps` value still used by calculation export/history. Restored it in the `useCalculator` destructuring; did not restore the Step-by-Step panel. The subsequent TypeScript run passed.
+- **Fresh GitHub Actions verification:** Phase 2 Engine Checks run 162 (`53293975881`) passed all six jobs: NDD diagnostic tests, full application test suite, TypeScript, production build/NDD exclusion, development build/NDD inclusion, and lint job. Full application tests: 173 passed across 10 files; NDD diagnostic tests: 10 passed.
+- **Lint:** 0 errors and 10 remaining Fast Refresh export-structure warnings. The five prior React hook dependency warnings were resolved. The remaining Fast Refresh warnings are not suppressed and are not runtime/test failures.
+- **Preview deployment:** NDD Calculation Self-Test Preview run 94 (`53293975950`) passed its test, TypeScript, development build, NDD inclusion and Cloudflare deployment steps.
+- **Still not verified:** a human-run NDD session on the deployed preview in both manual and continuous/pause modes. Phase 2 must not be signed off until that report is reviewed.
+
 # NovaCalc — Product and Development Decision Log
 
 Record durable decisions here. Distinguish agreed product direction, implemented work and verified results.
