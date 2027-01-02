@@ -8,12 +8,11 @@ interface ScientificKeypadProps {
   onEquals: () => void;
   onClear: () => void;
   onBackspace: () => void;
-  onMemory: (action: string) => void;
   angleUnit: "deg" | "rad";
   onAngleUnitChange: (unit: "deg" | "rad") => void;
 }
 
-export function ScientificKeypad({ onNumber, onOperator, onFunction, onEquals, onClear, onBackspace, onMemory, angleUnit, onAngleUnitChange }: ScientificKeypadProps) {
+export function ScientificKeypad({ onNumber, onOperator, onFunction, onEquals, onClear, onBackspace, angleUnit, onAngleUnitChange }: ScientificKeypadProps) {
   return (
     <div data-ndd-keypad="scientific" className="space-y-3">
       <div className="glass-panel p-2">
@@ -45,30 +44,6 @@ export function ScientificKeypad({ onNumber, onOperator, onFunction, onEquals, o
           <CalcButton data-ndd-key="e" variant="function" onClick={() => onFunction("e")} className="text-xs py-2">e</CalcButton>
           <CalcButton data-ndd-key="(" variant="function" onClick={() => onFunction("(")} className="text-xs py-2">(</CalcButton>
           <CalcButton data-ndd-key=")" variant="function" onClick={() => onFunction(")")} className="text-xs py-2">)</CalcButton>
-        </div>
-      </div>
-      <div className="glass-panel p-2">
-        <div className="mb-2 flex items-center justify-between px-1">
-          <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Memory</p>
-          <span className="text-[10px] text-muted-foreground">Store · Recall · Add · Subtract</span>
-        </div>
-        <div className="grid grid-cols-2 gap-2">
-          <div className="space-y-1.5 rounded-lg bg-secondary/40 p-2">
-            <p className="px-1 text-[9px] uppercase tracking-wide text-muted-foreground">Storage</p>
-            <div className="grid grid-cols-2 gap-1.5">
-              <CalcButton data-ndd-key="STO" variant="memory" onClick={() => onMemory("STO")} className="text-xs py-2">STO</CalcButton>
-              <CalcButton data-ndd-key="RCL" variant="memory" onClick={() => onMemory("RCL")} className="text-xs py-2">RCL</CalcButton>
-            </div>
-          </div>
-          <div className="space-y-1.5 rounded-lg bg-secondary/40 p-2">
-            <p className="px-1 text-[9px] uppercase tracking-wide text-muted-foreground">Memory operations</p>
-            <div className="grid grid-cols-4 gap-1.5">
-              <CalcButton data-ndd-key="MC" variant="memory" onClick={() => onMemory("MC")} className="text-xs py-2 px-0">MC</CalcButton>
-              <CalcButton data-ndd-key="MR" variant="memory" onClick={() => onMemory("MR")} className="text-xs py-2 px-0">MR</CalcButton>
-              <CalcButton data-ndd-key="M+" variant="memory" onClick={() => onMemory("M+")} className="text-xs py-2 px-0">M+</CalcButton>
-              <CalcButton data-ndd-key="M-" variant="memory" onClick={() => onMemory("M-")} className="text-xs py-2 px-0">M−</CalcButton>
-            </div>
-          </div>
         </div>
       </div>
       <div className="grid grid-cols-4 gap-2">
