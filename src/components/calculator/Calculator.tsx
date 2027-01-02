@@ -4,7 +4,6 @@ import { BasicKeypad } from "./BasicKeypad";
 import { ScientificKeypad } from "./ScientificKeypad";
 import { HistoryPanel } from "./HistoryPanel";
 import type { CalculatorMode } from "./ModeToggle";
-import { StepByStep } from "./StepByStep";
 import { UnitConverter } from "./UnitConverter";
 import { GraphingCalculator } from "./GraphingCalculator";
 import { AlgebraSolver } from "./AlgebraSolver";
@@ -57,9 +56,9 @@ export function Calculator() {
   }, [eli5Mode]);
 
   const {
-    display, expression, memory, history, steps, angleUnit, setAngleUnit,
+    display, expression, history, angleUnit, setAngleUnit,
     inputNumber, inputOperator, inputFunction, solveExpression, performEquals,
-    clear, backspace, handleMemory, selectHistoryItem,
+    clear, backspace, selectHistoryItem,
     deleteHistoryItem, toggleHistoryFavorite, clearHistory, setDisplayValue,
   } = useCalculator();
 
@@ -571,7 +570,7 @@ export function Calculator() {
                         <Volume2 aria-hidden="true" className="h-4 w-4" />
                       </Button>
                     </div>
-                    <Display expression={expression} result={display} memory={memory} />
+                    <Display expression={expression} result={display} />
                     <form
                       className="flex flex-col gap-2 sm:flex-row"
                       onSubmit={(event) => {
@@ -594,7 +593,7 @@ export function Calculator() {
                     </form>
                     <MistakeDetector expression={expression} result={display} />
                     {mode === "basic" ? (
-                      <BasicKeypad onNumber={inputNumber} onOperator={inputOperator} onFunction={inputFunction} onEquals={performEquals} onClear={clear} onBackspace={backspace} onMemory={handleMemory} />
+                      <BasicKeypad onNumber={inputNumber} onOperator={inputOperator} onFunction={inputFunction} onEquals={performEquals} onClear={clear} onBackspace={backspace} />
                     ) : (
                       <ScientificKeypad onNumber={inputNumber} onOperator={inputOperator} onFunction={inputFunction} onEquals={performEquals} onClear={clear} onBackspace={backspace} onMemory={handleMemory} angleUnit={angleUnit} onAngleUnitChange={setAngleUnit} />
                     )}
@@ -609,9 +608,6 @@ export function Calculator() {
                 {mode === "packs" && <CalculatorPacks />}
               </div>
 
-              {showCalculator && steps.length > 0 && (
-                <div className="flex-shrink-0"><StepByStep steps={steps} /></div>
-              )}
             </div>
 
             <aside className="hidden w-80 flex-shrink-0 xl:block">
