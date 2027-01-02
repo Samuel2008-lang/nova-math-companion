@@ -111,7 +111,7 @@ export function UnitConverter({ className, onCalculation }: UnitConverterProps) 
         `${result} ${toLabel}`
       );
     }
-  }, [inputValue, fromUnit, toUnit, result]);
+  }, [inputValue, fromUnit, toUnit, result, fromLabel, toLabel, onCalculation]);
 
   return (
     <div className={cn("space-y-4", className)}>
