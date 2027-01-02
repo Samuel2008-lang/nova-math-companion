@@ -43,11 +43,11 @@ const safeCalculate = (expression: string): string | null => {
   try {
     // Keep only characters that make sense in a spoken sum. The engine understands × ÷ √ ^ and %.
     let sanitized = expression
-      .replace(/[^0-9+\-*/.()%\s×÷√^xX]/g, "")
+      .replace(/[^0-9-+*/.()%\s×÷√^xX]/g, "")
       .trim();
 
     // Handle algebraic expressions (like 5x + 2x)
-    const algebraMatch = sanitized.match(/^(\d+)\s*[xX]\s*([+\-])\s*(\d+)\s*[xX]$/);
+    const algebraMatch = sanitized.match(/^(\d+)\s*[xX]\s*([-+])\s*(\d+)\s*[xX]$/);
     if (algebraMatch) {
       const a = parseInt(algebraMatch[1]);
       const op = algebraMatch[2];
