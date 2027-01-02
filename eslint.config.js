@@ -19,7 +19,14 @@ export default tseslint.config(
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
-      "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
+      "react-refresh/only-export-components": ["warn", {
+        allowConstantExport: true,
+        allowExportNames: [
+          "detectMistakes", "useSpeakResult", "badgeVariants", "buttonVariants",
+          "useFormField", "navigationMenuTriggerStyle", "useSidebar", "toast",
+          "toggleVariants", "useTheme",
+        ],
+      }],
       "@typescript-eslint/no-unused-vars": "off",
     },
   },
