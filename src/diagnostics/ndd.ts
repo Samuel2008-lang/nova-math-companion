@@ -57,10 +57,27 @@ function writeRecord(record: DiagnosticRecord): void {
       bounded.pop();
       serialized = JSON.stringify(bounded);
     }
-    localStorage.setItem(STORAGE_KEY, serialized);
+    try {
+      localStorage.setItem(STORAGE_KEY, serialized);
+    } catch (initialError) {
+      // Browser storage quotas vary. Preserve the newest diagnostic and progressively
+      // compact this NDD key rather than silently losing every future record.
+      let saved = false;
+      for (const keepCount of [500, 100, 25, 1]) {
+        const compacted = JSON.stringify(bounded.slice(0, keepCount));
+        try {
+          localStorage.setItem(STORAGE_KEY, compacted);
+          saved = true;
+          break;
+        } catch {
+          // Try a smaller NDD history; never clear unrelated application storage.
+        }
+      }
+      if (!saved) throw initialError;
+    }
     if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("novacalc:ndd-updated"));
   } catch (error) {
-    console.warn("NDD could not save a diagnostic record", error);
+    console.warn("NDD could not save a diagnostic record after compacting its history", error);
   }
 }
 
