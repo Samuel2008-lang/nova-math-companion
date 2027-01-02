@@ -38,7 +38,7 @@ export function CameraScanner({ onEquationDetected, onComplexEquation }: CameraS
     // Try to extract math expression patterns
     const mathPatterns = [
       // Equations with variables
-      /[+-]?\d*x\s*[\^²]?\s*\d*\s*[+\-]\s*\d*x?\s*[+\-]?\s*\d*\s*=\s*\d+/i,
+      /[+-]?\d*x\s*[\^²]?\s*\d*\s*[-+]\s*\d*x?\s*[-+]?\s*\d*\s*=\s*\d+/i,
       // Multi-operator expressions: 7 × 100
       /(\d+(?:\.\d+)?)\s*([+\-×÷*/^])\s*(\d+(?:\.\d+)?)\s*([+\-×÷*/^])\s*(\d+(?:\.\d+)?)/,
       // Two-number expressions: 7 × 100
