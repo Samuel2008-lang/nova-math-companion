@@ -121,7 +121,7 @@ export function CurrencyConverter({ className, onCalculation }: CurrencyConverte
         `${getCurrencySymbol(toCurrency)}${result} ${toCurrency}`
       );
     }
-  }, [amount, fromCurrency, toCurrency, result]);
+  }, [amount, fromCurrency, toCurrency, result, onCalculation]);
 
   const filteredFrom = CURRENCIES.filter(c => c.code.toLowerCase().includes(searchFrom.toLowerCase()) || c.name.toLowerCase().includes(searchFrom.toLowerCase()));
   const filteredTo = CURRENCIES.filter(c => c.code.toLowerCase().includes(searchTo.toLowerCase()) || c.name.toLowerCase().includes(searchTo.toLowerCase()));
