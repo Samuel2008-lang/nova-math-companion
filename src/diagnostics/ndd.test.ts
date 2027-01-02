@@ -151,6 +151,31 @@ describe("NovaCalc Developer Diagnostics", () => {
     expect(report.interpretation.join(" ")).toMatch(/non-passing/);
   });
 
+  it("compacts old NDD history when the browser storage quota is reached", () => {
+    const stored = new Map<string, string>();
+    const quotaLimitedStorage = {
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        if (value.length > 700) throw new Error("Storage quota exceeded");
+        stored.set(key, value);
+      },
+      removeItem: (key: string) => stored.delete(key),
+    };
+    const oldRecords = Array.from({ length: 80 }, (_, index) => ({
+      id: String(index),
+      kind: "event",
+      timestamp: new Date(0).toISOString(),
+      source: "older-record",
+      status: "info",
+      details: { payload: "x".repeat(30), index },
+    }));
+    stored.set("novacalc-ndd-records", JSON.stringify(oldRecords));
+    vi.stubGlobal("localStorage", quotaLimitedStorage);
+
+    expect(() => recordDiagnosticEvent("latest-record", { saved: true })).not.toThrow();
+    expect(JSON.parse(stored.get("novacalc-ndd-records") ?? "[]")[0].source).toBe("latest-record");
+  });
+
   it("does not interrupt app operations when local storage writes fail", () => {
     vi.stubGlobal("localStorage", {
       getItem: () => "[]",
