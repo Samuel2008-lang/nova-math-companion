@@ -7,6 +7,7 @@ import {
   recordEngineCalculation,
   recordManualCalculation,
 } from "./ndd";
+import { parseNddNumericDisplay } from "./nddSelfTest";
 
 class MemoryStorage {
   private values = new Map<string, string>();
@@ -28,6 +29,21 @@ const successfulResult = {
   steps: [{ description: "Add", expression: "2 + 3 = 5" }],
   verification: { checked: true, passed: true, detail: "Substitution check passed." },
 };
+
+describe("NDD numeric display normalization", () => {
+  it("compares decimal, fraction, and approximate fraction displays by numeric value", () => {
+    expect(parseNddNumericDisplay("0.5")).toBe(0.5);
+    expect(parseNddNumericDisplay("1/2")).toBe(0.5);
+    expect(parseNddNumericDisplay("1/2 (≈ 0.5)")).toBe(0.5);
+    expect(parseNddNumericDisplay("1,000.25")).toBe(1000.25);
+    expect(parseNddNumericDisplay("−1/2 (≈ −0.5)")).toBe(-0.5);
+  });
+
+  it("rejects invalid and zero-denominator displays", () => {
+    expect(Number.isNaN(parseNddNumericDisplay("1/0"))).toBe(true);
+    expect(Number.isNaN(parseNddNumericDisplay("not a number"))).toBe(true);
+  });
+});
 
 describe("NovaCalc Developer Diagnostics", () => {
   beforeEach(() => {
