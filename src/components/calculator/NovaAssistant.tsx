@@ -223,14 +223,6 @@ export function NovaAssistant({ className, eli5Mode = false, onCalculation, init
 
   useEffect(() => { scrollToBottom(); }, [messages]);
 
-  // Process initial query once
-  useEffect(() => {
-    if (initialQuery && !initialQueryProcessed.current) {
-      initialQueryProcessed.current = true;
-      processQuery(initialQuery);
-    }
-  }, [initialQuery]); // eslint-disable-line react-hooks/exhaustive-deps
-
   const processQuery = useCallback(async (input: string) => {
     const trimmed = input.trim();
     if (!trimmed) return;
@@ -289,6 +281,14 @@ export function NovaAssistant({ className, eli5Mode = false, onCalculation, init
     setMessages(prev => [...prev, { role: "assistant", content: "I can't solve that offline yet. Try rephrasing, e.g.:\n• 'What is 15% of 200?'\n• 'x² + 7x + 10 = 0'\n• 'Split 1000 between 5 people'" }]);
     setIsCalculating(false);
   }, [eli5Mode, onCalculation, messages]);
+
+  // Process an initial query once; the ref prevents later callback changes from replaying it.
+  useEffect(() => {
+    if (initialQuery && !initialQueryProcessed.current) {
+      initialQueryProcessed.current = true;
+      void processQuery(initialQuery);
+    }
+  }, [initialQuery, processQuery]);
 
   const handleSubmit = () => { if (query.trim()) processQuery(query); };
 
