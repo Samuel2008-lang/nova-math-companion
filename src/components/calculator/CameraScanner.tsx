@@ -21,7 +21,7 @@ export function CameraScanner({ onEquationDetected, onComplexEquation }: CameraS
   const streamRef = useRef<MediaStream | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const parseEquationFromText = (text: string): string => {
+  const parseEquationFromText = useCallback((text: string): string => {
     let cleaned = text.replace(/\s+/g, " ").trim();
     
     // Replace common OCR misreadings
@@ -61,7 +61,7 @@ export function CameraScanner({ onEquationDetected, onComplexEquation }: CameraS
     // Return any numbers and operators found
     const mathOnly = cleaned.match(/[\d+\-×÷*/^().=\sx]+/gi);
     return mathOnly ? mathOnly.join("").trim() : "";
-  };
+  }, []);
 
   const isComplexEquation = (eq: string): boolean => {
     const hasHigherPower = /x\s*[\^²³]/.test(eq) || /x\^[3-9]/.test(eq);
@@ -71,7 +71,7 @@ export function CameraScanner({ onEquationDetected, onComplexEquation }: CameraS
   };
 
   // Preprocess image for better OCR - enhance contrast, sharpen
-  const preprocessImage = (imageData: string): Promise<string> => {
+  const preprocessImage = useCallback((imageData: string): Promise<string> => {
     return new Promise((resolve) => {
       const img = new Image();
       img.onload = () => {
@@ -103,9 +103,9 @@ export function CameraScanner({ onEquationDetected, onComplexEquation }: CameraS
       img.onerror = () => resolve(imageData); // fallback to original
       img.src = imageData;
     });
-  };
+  }, []);
 
-  const processImageWithAI = async (imageData: string) => {
+  const processImageWithAI = useCallback(async (imageData: string) => {
     setIsProcessing(true);
     
     try {
@@ -150,7 +150,7 @@ export function CameraScanner({ onEquationDetected, onComplexEquation }: CameraS
     }
     
     setIsProcessing(false);
-  };
+  }, [parseEquationFromText, preprocessImage]);
 
   const startCamera = useCallback(async () => {
     setCameraError(false);
@@ -184,7 +184,7 @@ export function CameraScanner({ onEquationDetected, onComplexEquation }: CameraS
     setIsScanning(false);
   }, []);
 
-  useEffect(() => { return () => { stopCamera(); }; }, [stopCamera, processImageWithAI]);
+  useEffect(() => { return () => { stopCamera(); }; }, [stopCamera]);
 
   const captureImage = useCallback(async () => {
     if (!videoRef.current || !canvasRef.current) return;
@@ -201,7 +201,7 @@ export function CameraScanner({ onEquationDetected, onComplexEquation }: CameraS
       stopCamera();
       await processImageWithAI(imageData);
     }
-  }, [stopCamera]);
+  }, [stopCamera, processImageWithAI]);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
