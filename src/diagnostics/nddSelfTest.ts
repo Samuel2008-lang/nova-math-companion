@@ -1,3 +1,19 @@
+export function parseNddNumericDisplay(raw: string): number {
+  const normalized = raw
+    .replace(/,/g, "")
+    .replace(/[−–]/g, "-")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/\s*\(≈.*\)$/u, "")
+    .trim();
+  const fraction = normalized.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (fraction) {
+    const denominator = Number(fraction[2]);
+    return denominator === 0 ? Number.NaN : Number(fraction[1]) / denominator;
+  }
+  return Number(normalized);
+}
+
 export type NativeSelfTestMode = "basic" | "scientific" | "graphing" | "algebra";
 export type NativeSelfTestAction =
   | { type: "key"; key: string }
