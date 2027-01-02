@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildConciseDiagnosticReport } from "./ndd";
 import {
+  NDD_RETIRED_TESTS,
   NDD_SELF_TEST_BLOCKED,
   NDD_SELF_TEST_RUNNABLE,
   NDD_SELF_TEST_STEPS,
@@ -8,7 +9,7 @@ import {
 
 describe("NDD calculation acceptance catalogue", () => {
   it("contains the full Phase One and Phase Two catalogue plus expression-entry regressions", () => {
-    expect(NDD_SELF_TEST_STEPS).toHaveLength(144);
+    expect(NDD_SELF_TEST_STEPS).toHaveLength(119);
   });
 
   it("uses unique, stable test IDs", () => {
@@ -17,7 +18,7 @@ describe("NDD calculation acceptance catalogue", () => {
   });
 
   it("accounts for every catalogue case as runnable or explicitly blocked", () => {
-    expect(NDD_SELF_TEST_RUNNABLE.length + NDD_SELF_TEST_BLOCKED.length).toBe(144);
+    expect(NDD_SELF_TEST_RUNNABLE.length + NDD_SELF_TEST_BLOCKED.length).toBe(119);
     expect(NDD_SELF_TEST_RUNNABLE.every((step) => step.actions.length > 0)).toBe(true);
     expect(NDD_SELF_TEST_BLOCKED.every((step) => Boolean(step.blockedReason))).toBe(true);
   });
@@ -30,13 +31,13 @@ describe("NDD calculation acceptance catalogue", () => {
 
   it("assigns the remaining advanced calculation cases to Phase Two", () => {
     const phaseTwo = NDD_SELF_TEST_STEPS.filter((step) => step.phase === "Phase Two");
-    expect(phaseTwo).toHaveLength(134);
+    expect(phaseTwo).toHaveLength(109);
   });
 
 
   it("runs every new expression-entry regression through visible calculator actions", () => {
     const expressionCases = NDD_SELF_TEST_STEPS.filter((step) => step.id.startsWith("expr-"));
-    expect(expressionCases).toHaveLength(36);
+    expect(expressionCases).toHaveLength(42);
     expect(expressionCases.every((step) =>
       step.runnable &&
       step.actions.some((action) => action.type === "expression") &&
@@ -58,12 +59,36 @@ describe("NDD calculation acceptance catalogue", () => {
     expect(errorTests.every((step) => step.expectedKind === "error" && step.runnable)).toBe(true);
   });
 
-  it("does not mark unsupported calculator operations as runnable", () => {
-    const unsupported = NDD_SELF_TEST_STEPS.filter((step) =>
-      /expression parser|modulo|nth-root|fraction simplification|parenthesis|error presentation|empty-input/i.test(step.blockedReason || ""),
-    );
-    expect(unsupported.length).toBeGreaterThan(0);
-    expect(unsupported.every((step) => !step.runnable)).toBe(true);
+  it("has no blocked tests: every Phase Two case is runnable through the real calculator", () => {
+    expect(NDD_SELF_TEST_BLOCKED).toHaveLength(0);
+    expect(NDD_SELF_TEST_RUNNABLE).toHaveLength(NDD_SELF_TEST_STEPS.length);
+  });
+
+  it("never uses calculator memory keys (M+, M-, MR, MC, STO, RCL) as a test workaround", () => {
+    const memoryKeys = new Set(["MC", "MR", "M+", "M-", "STO", "RCL"]);
+    const offenders = NDD_SELF_TEST_STEPS.filter((step) =>
+      step.actions.some((action) => action.type === "key" && memoryKeys.has(action.key)));
+    expect(offenders.map((step) => step.id)).toEqual([]);
+  });
+
+  it("traces every formerly blocked test to a runnable replacement or a documented engine test", () => {
+    const ids = new Set(NDD_SELF_TEST_STEPS.map((step) => step.id));
+    const entries = Object.entries(NDD_RETIRED_TESTS);
+    expect(entries).toHaveLength(31); // the 30 old BLOCKED entries + fraction-006 (memory-key duplicate)
+    for (const [oldId, replacement] of entries) {
+      expect(ids.has(oldId), `${oldId} should no longer be in the catalogue`).toBe(false);
+      if (/^(expr-|engine unit test)/.test(replacement) && !replacement.startsWith("engine")) {
+        expect(ids.has(replacement), `${oldId} -> ${replacement} must exist`).toBe(true);
+      }
+    }
+  });
+
+  it("drives the error and expression cases that used to be blocked", () => {
+    const byId = (id: string) => NDD_SELF_TEST_STEPS.find((step) => step.id === id);
+    expect(byId("expr-error-007")?.expectedKind).toBe("error");
+    expect(byId("expr-error-008")?.expectedKind).toBe("error");
+    expect(byId("expr-modulo-005")?.expected).toBe("2");
+    expect(byId("expr-precedence-009")?.expected).toBe("4294967296");
   });
 });
 

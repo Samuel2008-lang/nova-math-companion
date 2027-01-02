@@ -64,3 +64,42 @@ describe("Phase 2 close-out: honest errors for unsupported equations", () => {
 describe("Phase 2 close-out: absolute value bars", () => {
   it("evaluates |-3|+1", () => { expect(num("|-3|+1")).toBe(4); });
 });
+
+describe("Phase 2 close-out: input validation", () => {
+  it("rejects empty and blank input with a clear message", () => {
+    for (const input of ["", "   "]) {
+      const r = solve(input);
+      expect(r.ok).toBe(false);
+      expect(r.error).toMatch(/enter a problem/i);
+    }
+  });
+  it("rejects a leading operator and unmatched brackets", () => {
+    expect(solve("×5").ok).toBe(false);
+    expect(solve("(2+3").error).toMatch(/bracket/i);
+    expect(solve("2+3)").error).toMatch(/bracket/i);
+  });
+});
+
+describe("Phase 2 close-out: workings read correctly", () => {
+  it("perfect-square roots are exact, with no misleading approximation", () => {
+    expect(solve("sqrt(16)").result).toBe("4");
+    expect(solve("sqrt(0)").result).toBe("0");
+    expect(solve("sqrt(1)").result).toBe("1");
+    expect(solve("sqrt(8)").result).toContain("2√2");
+  });
+  it("whole-number sums use plain workings, not fraction workings", () => {
+    const text = solve("2+3*4").steps.map((s) => `${s.description}: ${s.expression}`).join(" | ");
+    expect(text).toContain("Multiply: 3 × 4 = 12");
+    expect(text).toContain("Add: 2 + 12 = 14");
+    expect(text).not.toMatch(/\/1\b/);
+  });
+  it("real fractions still show common-denominator and simplification workings", () => {
+    const text = solve("1/2+1/3").steps.map((s) => s.expression).join(" ");
+    expect(text).toMatch(/common denominator 6/i);
+    expect(text).toMatch(/simplif/i);
+  });
+  it("writes a negative b as (−5)² in the discriminant, never −5²", () => {
+    const d = solve("x^2-5x+6=0").steps.find((s) => s.description.startsWith("Discriminant"));
+    expect(d?.expression).toContain("(-5)²");
+  });
+});

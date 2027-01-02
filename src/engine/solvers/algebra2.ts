@@ -317,11 +317,19 @@ export function solveRadical(input: string, normalized: string): EngineResult {
   const n = parseInt(normalized.match(RADICAL)![1], 10);
   let out = 1, inside = n;
   for (let k = Math.floor(Math.sqrt(n)); k >= 2; k--) if (n % (k * k) === 0) { out = k; inside = n / (k * k); break; }
-  const result = inside === 1 ? `${out}` : out === 1 ? `√${n}` : `${out}√${inside}`;
+  // Perfect squares (including 0 and 1) have an exact whole-number root: no "≈" needed.
+  if (n === 0 || inside === 1) {
+    const root = n === 0 ? 0 : out;
+    const step: Step = n <= 1
+      ? { description: "Square root", expression: `√${n} = ${root}` }
+      : { description: "Perfect square", expression: `√${n} = ${root}`, eli5: `${root} × ${root} = ${n}, so the square root of ${n} is exactly ${root}.` };
+    return ok(input, normalized, "radical", `${root}`, [root], [step, { description: "Answer", expression: `${root}` }], true, `${root} × ${root} = ${root * root} ✓`);
+  }
+  const result = out === 1 ? `√${n}` : `${out}√${inside}`;
   const steps: Step[] = [];
   if (out > 1) {
     steps.push({ description: `Find the biggest perfect square that divides ${n}`, expression: `${n} = ${out * out} × ${inside}`, eli5: `${out * out} is ${out} × ${out}, a "perfect square" that can come out of the root.` });
-    steps.push({ description: "Split the root", expression: `√${n} = √${out * out} × √${inside} = ${out}${inside === 1 ? "" : "√" + inside}` });
+    steps.push({ description: "Split the root", expression: `√${n} = √${out * out} × √${inside} = ${out}√${inside}` });
   } else steps.push({ description: "No perfect square factor — already simplest form", expression: `√${n}` });
   steps.push({ description: "Answer", expression: `${result} (≈ ${fmt(Math.sqrt(n))})` });
   const passed = close(out * Math.sqrt(inside), Math.sqrt(n));

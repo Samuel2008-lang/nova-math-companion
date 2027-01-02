@@ -43,8 +43,6 @@ const solve = (): NativeSelfTestAction => ({ type: "click", action: "solve-equat
 const expr = (value: string): NativeSelfTestAction[] => [{ type: "expression", value }, { type: "click", action: "solve-expression" }];
 const num = (id: string, category: string, label: string, mode: NativeSelfTestMode, actions: NativeSelfTestAction[], expected: string, tolerance = 1e-9): NativeSelfTestStep =>
   ({ id, category, phase: category === "Basic arithmetic" ? "Phase One" : "Phase Two", label, mode, actions, expected, expectedKind: "number", tolerance, runnable: true });
-const blocked = (id: string, category: string, label: string, mode: NativeSelfTestMode, expected: string, reason: string): NativeSelfTestStep =>
-  ({ id, category, phase: category === "Basic arithmetic" ? "Phase One" : "Phase Two", label, mode, actions: [], expected, expectedKind: "number", runnable: false, blockedReason: reason });
 const algebra = (id: string, label: string, equation: string, expected: string): NativeSelfTestStep =>
   ({ id, category: "Equation solving", phase: "Phase Two", label, mode: "algebra", actions: [field("algebra-equation", equation), solve()], expected, expectedKind: "contains", runnable: true });
 const graph = (id: string, label: string, equation: string): NativeSelfTestStep =>
@@ -52,10 +50,10 @@ const graph = (id: string, label: string, equation: string): NativeSelfTestStep 
 
 /**
  * Phase One + Phase Two calculation acceptance catalogue.
- * Runnable entries use the real calculator screen and its existing keypad handlers.
- * Blocked entries remain visible in the catalogue but are not falsely counted as passed:
- * they require expression-entry, modulo, inverse-root, or error-display functionality
- * that the current UI does not yet expose.
+ * Every entry drives the real calculator screen (keypad keys, or the typed-expression box plus
+ * Calculate) and checks what is displayed. Nothing uses calculator memory keys (M+, M-, MR, MC, STO, RCL).
+ * Entries that cannot be run are not allowed to pass silently: give them `runnable: false` and a
+ * `blockedReason`, and they will be reported as BLOCKED.
  */
 export const NDD_SELF_TEST_STEPS: NativeSelfTestStep[] = [
   // 1. Basic arithmetic — 10
@@ -77,30 +75,26 @@ export const NDD_SELF_TEST_STEPS: NativeSelfTestStep[] = [
   num("negative-004", "Negative numbers", "−24 ÷ −6", "basic", k("AC", "2", "4", "±", "÷", "6", "±", "="), "4"),
   num("negative-005", "Negative numbers", "8 − (−4)", "basic", k("AC", "8", "-", "4", "±", "="), "12"),
   num("negative-006", "Negative numbers", "(−3) × (−3)", "basic", k("AC", "3", "±", "×", "3", "±", "="), "9"),
-  blocked("negative-007", "Negative numbers", "−3²", "scientific", "-9", "The current keypad evaluates unary square on the displayed value; it does not parse the conventional −3² precedence expression."),
   num("negative-008", "Negative numbers", "(−3)²", "scientific", k("AC", "3", "±", "x²"), "9"),
-  num("negative-009", "Negative numbers", "5 + (−2 × 3)", "basic", k("MC", "AC", "2", "±", "×", "3", "=", "M+", "AC", "5", "+", "MR", "="), "-1"),
+  num("negative-009", "Negative numbers", "(−2 × 3) + 5", "basic", k("AC", "2", "±", "×", "3", "=", "+", "5", "="), "-1"),
   num("negative-010", "Negative numbers", "−2³", "scientific", k("AC", "2", "±", "^", "3", "="), "-8"),
 
-  // 3. Fractions — 10 (division and memory-based fraction arithmetic are runnable)
+  // 3. Fractions — 7 keypad/expression tests (more fraction cases are in the expr-fraction set below)
   num("fraction-001", "Fractions", "1/2", "basic", k("AC", "1", "÷", "2", "="), "0.5"),
   num("fraction-002", "Fractions", "1/3", "basic", k("AC", "1", "÷", "3", "="), "0.3333333333333333", 1e-8),
   num("fraction-003", "Fractions", "3/4", "basic", k("AC", "3", "÷", "4", "="), "0.75"),
   num("fraction-004", "Fractions", "5/6", "basic", k("AC", "5", "÷", "6", "="), "0.8333333333333334", 1e-8),
   num("fraction-005", "Fractions", "7/8", "basic", k("AC", "7", "÷", "8", "="), "0.875"),
-  num("fraction-006", "Fractions", "1/2 + 1/3 (decimal result)", "basic", k("MC", "AC", "1", "÷", "2", "=", "M+", "AC", "1", "÷", "3", "=", "M+", "MR"), "0.8333333333333333", 1e-8),
-  num("fraction-007", "Fractions", "3/4 − 1/4 (decimal result)", "basic", k("MC", "AC", "3", "÷", "4", "=", "M+", "AC", "1", "÷", "4", "=", "M-", "MR"), "0.5"),
-  num("fraction-008", "Fractions", "2/3 × 3/4 (decimal result)", "basic", k("MC", "AC", "2", "÷", "3", "=", "M+", "AC", "3", "÷", "4", "=", "×", "MR", "="), "0.5", 1e-8),
-  blocked("fraction-009", "Fractions", "3/4 ÷ 1/2", "basic", "1.5", "The current keypad cannot retain an exact fractional operand while entering a second fraction without an additional expression-entry workflow."),
-  blocked("fraction-010", "Fractions", "12/18 simplified to 2/3", "basic", "2/3", "The current calculator displays decimal values and has no fraction simplification/display control."),
+  num("fraction-007", "Fractions", "3/4 − 1/4 (decimal result)", "scientific", expr("3/4-1/4"), "0.5"),
+  num("fraction-008", "Fractions", "2/3 × 3/4 (decimal result)", "scientific", expr("(2/3)*(3/4)"), "0.5", 1e-8),
 
   // 4. Percentages — 10
   num("percent-001", "Percentages", "25%", "basic", k("AC", "2", "5", "%"), "0.25"),
   num("percent-002", "Percentages", "50% of 200", "basic", k("AC", "2", "0", "0", "×", "5", "0", "%", "="), "100"),
   num("percent-003", "Percentages", "15% of 240", "basic", k("AC", "2", "4", "0", "×", "1", "5", "%", "="), "36"),
   num("percent-004", "Percentages", "10% of 850", "basic", k("AC", "8", "5", "0", "×", "1", "0", "%", "="), "85"),
-  num("percent-005", "Percentages", "200 increased by 10%", "basic", k("MC", "AC", "2", "0", "0", "×", "1", "0", "%", "=", "M+", "AC", "2", "0", "0", "+", "MR", "="), "220"),
-  num("percent-006", "Percentages", "200 decreased by 10%", "basic", k("MC", "AC", "2", "0", "0", "×", "1", "0", "%", "=", "M+", "AC", "2", "0", "0", "-", "MR", "="), "180"),
+  num("percent-005", "Percentages", "200 increased by 10%", "scientific", expr("200+10%"), "220"),
+  num("percent-006", "Percentages", "200 decreased by 10%", "scientific", expr("200-10%"), "180"),
   num("percent-007", "Percentages", "20 is what percentage of 80?", "basic", k("AC", "2", "0", "÷", "8", "0", "=", "×", "1", "0", "0", "="), "25"),
   num("percent-008", "Percentages", "45 is what percentage of 90?", "basic", k("AC", "4", "5", "÷", "9", "0", "=", "×", "1", "0", "0", "="), "50"),
   num("percent-009", "Percentages", "150% of 60", "basic", k("AC", "6", "0", "×", "1", "5", "0", "%", "="), "90"),
@@ -114,19 +108,6 @@ export const NDD_SELF_TEST_STEPS: NativeSelfTestStep[] = [
   num("power-005", "Powers and roots", "2⁻³", "scientific", k("AC", "2", "^", "3", "±", "="), "0.125"),
   num("power-006", "Powers and roots", "√144", "scientific", k("AC", "1", "4", "4", "√x"), "12"),
   num("power-007", "Powers and roots", "√225", "scientific", k("AC", "2", "2", "5", "√x"), "15"),
-  blocked("power-008", "Powers and roots", "∛27", "scientific", "3", "The current scientific keypad does not expose an nth-root operation."),
-  blocked("power-009", "Powers and roots", "∛−27", "scientific", "-3", "The current scientific keypad does not expose an nth-root operation."),
-  blocked("power-010", "Powers and roots", "⁴√16", "scientific", "2", "The current scientific keypad does not expose an nth-root operation."),
-  blocked("power-011", "Powers and roots", "⁵√32", "scientific", "2", "The current scientific keypad does not expose an nth-root operation."),
-  blocked("power-012", "Powers and roots", "⁴√625", "scientific", "5", "The current scientific keypad does not expose an nth-root operation."),
-
-  // 6. Order of operations and expression parsing — 10
-  ...[
-    ["2 + 3 × 4", "14"], ["(2 + 3) × 4", "20"], ["2 + 3 × 4²", "50"],
-    ["(2 + 3)²", "25"], ["20 ÷ 5 × 2", "8"], ["18 − 6 ÷ 3", "16"],
-    ["2³²", "4294967296"], ["2^(3²)", "512"], ["2^(−3)", "0.125"],
-    ["3 + 4 × (5 − 2)²", "39"],
-  ].map(([expression, expected], i) => blocked(`precedence-${String(i + 1).padStart(3, "0")}`, "Order of operations", expression, "scientific", expected, "The current keypad performs immediate binary operations and does not yet provide a full editable expression parser with working parentheses.")),
 
   // 7. Factorials and modulo — 10
   num("factorial-001", "Factorials and modulo", "0!", "scientific", k("AC", "0", "n!"), "1"),
@@ -135,10 +116,6 @@ export const NDD_SELF_TEST_STEPS: NativeSelfTestStep[] = [
   num("factorial-004", "Factorials and modulo", "5!", "scientific", k("AC", "5", "n!"), "120"),
   num("factorial-005", "Factorials and modulo", "6!", "scientific", k("AC", "6", "n!"), "720"),
   num("factorial-006", "Factorials and modulo", "10!", "scientific", k("AC", "1", "0", "n!"), "3628800"),
-  blocked("modulo-007", "Factorials and modulo", "10 mod 3", "scientific", "1", "Modulo is not exposed as a calculator keypad operation."),
-  blocked("modulo-008", "Factorials and modulo", "25 mod 4", "scientific", "1", "Modulo is not exposed as a calculator keypad operation."),
-  blocked("modulo-009", "Factorials and modulo", "100 mod 9", "scientific", "1", "Modulo is not exposed as a calculator keypad operation."),
-  blocked("modulo-010", "Factorials and modulo", "17 mod 5", "scientific", "2", "Modulo is not exposed as a calculator keypad operation."),
 
   // 8. Trigonometry — 13
   num("trig-001", "Trigonometry", "sin(30°)", "scientific", [...k("AC", "3", "0"), angle("deg"), ...k("sin")], "0.5", 1e-8),
@@ -158,14 +135,6 @@ export const NDD_SELF_TEST_STEPS: NativeSelfTestStep[] = [
   // 9. Error and invalid-input handling — 10
   { id: "error-001", category: "Error handling", phase: "Phase Two", label: "10 ÷ 0", mode: "basic", actions: k("AC", "1", "0", "÷", "0", "="), expected: "error", expectedKind: "error", runnable: true },
   { id: "error-002", category: "Error handling", phase: "Phase Two", label: "0 ÷ 0", mode: "basic", actions: k("AC", "0", "÷", "0", "="), expected: "error", expectedKind: "error", runnable: true },
-  blocked("error-003", "Error handling", "√(−9)", "scientific", "Domain error", "The current calculator does not expose a dedicated visible error state for invalid real-domain results."),
-  blocked("error-004", "Error handling", "0⁰", "scientific", "Undefined/domain error", "Undefined-power error presentation needs a dedicated result state."),
-  blocked("error-005", "Error handling", "Incomplete expression: 5 +", "basic", "Input error", "The keypad's immediate-operation model does not expose an editable incomplete expression."),
-  blocked("error-006", "Error handling", "Expression beginning with × 5", "basic", "Input error", "The keypad does not accept a full expression string."),
-  blocked("error-007", "Error handling", "Unmatched parenthesis", "scientific", "Input error", "Parenthesis keys are currently non-operative."),
-  blocked("error-008", "Error handling", "5 ÷ (2 − 2)", "scientific", "Division-by-zero error", "Nested expression entry is not yet supported by the keypad."),
-  blocked("error-009", "Error handling", "Invalid operator sequence 3^^2", "scientific", "Input error", "The keypad does not expose arbitrary operator-sequence parsing."),
-  blocked("error-010", "Error handling", "Empty input", "basic", "No calculation", "Empty-input validation needs a dedicated expression-entry control."),
 
   // 10. Linear and quadratic equations — 10
   algebra("equation-001", "2x + 3 = 11", "2x + 3 = 11", "4"),
@@ -192,7 +161,7 @@ export const NDD_SELF_TEST_STEPS: NativeSelfTestStep[] = [
     ["expr-precedence-004", "(2 + 3)²", "(2+3)^2", "25"],
     ["expr-precedence-005", "20 ÷ 5 × 2", "20/5*2", "8"],
     ["expr-precedence-006", "18 − 6 ÷ 3", "18-6/3", "16"],
-    ["expr-precedence-007", "2³²", "2^3^2", "512"],
+    ["expr-precedence-007", "2^3^2 (powers group right to left)", "2^3^2", "512"],
     ["expr-precedence-008", "3 + 4 × (5 − 2)²", "3+4*(5-2)^2", "39"],
     ["expr-negative-001", "−3² follows conventional precedence", "-3^2", "-9"],
     ["expr-negative-002", "(−3)²", "(-3)^2", "9"],
@@ -217,6 +186,12 @@ export const NDD_SELF_TEST_STEPS: NativeSelfTestStep[] = [
     ["expr-error-004", "Division by zero in brackets", "5/(2-2)", "domain"],
     ["expr-error-005", "Incomplete expression", "5+", "syntax"],
     ["expr-error-006", "Invalid operator sequence", "3^^2", "syntax"],
+    ["expr-precedence-009", "2³² (superscript exponent)", "2³²", "4294967296"],
+    ["expr-precedence-010", "2^(3²)", "2^(3²)", "512"],
+    ["expr-precedence-011", "2^(−3)", "2^(−3)", "0.125"],
+    ["expr-modulo-005", "17 mod 5", "17 mod 5", "2"],
+    ["expr-error-007", "Leading operator: × 5", "×5", "syntax"],
+    ["expr-error-008", "Unmatched parenthesis", "(2+3", "syntax"],
     ["expr-trig-001", "sin(30°)", "sin(30)", "0.5"],
     ["expr-trig-002", "cos(60°)", "cos(60)", "0.5"],
     ["expr-trig-003", "tan(45°)", "tan(45)", "1"],
@@ -232,6 +207,47 @@ export const NDD_SELF_TEST_STEPS: NativeSelfTestStep[] = [
 
 export const NDD_SELF_TEST_RUNNABLE = NDD_SELF_TEST_STEPS.filter((step) => step.runnable);
 export const NDD_SELF_TEST_BLOCKED = NDD_SELF_TEST_STEPS.filter((step) => !step.runnable);
+
+/**
+ * The 30 entries that used to be BLOCKED (their reasons predate the typed-expression box), plus the one
+ * memory-key test that duplicated a better one. Each is now either replaced by a runnable test (value is
+ * that test's id) or explained. Kept so older reports and IDs can still be traced.
+ */
+export const NDD_RETIRED_TESTS: Record<string, string> = {
+  "negative-007": "expr-negative-001",
+  "fraction-006": "expr-fraction-001",
+  "fraction-009": "expr-fraction-002",
+  "fraction-010": "expr-fraction-003",
+  "power-008": "expr-root-001",
+  "power-009": "expr-root-002",
+  "power-010": "expr-root-003",
+  "power-011": "expr-root-004",
+  "power-012": "expr-root-005",
+  "precedence-001": "expr-precedence-001",
+  "precedence-002": "expr-precedence-002",
+  "precedence-003": "expr-precedence-003",
+  "precedence-004": "expr-precedence-004",
+  "precedence-005": "expr-precedence-005",
+  "precedence-006": "expr-precedence-006",
+  "precedence-007": "expr-precedence-009",
+  "precedence-008": "expr-precedence-010",
+  "precedence-009": "expr-precedence-011",
+  "precedence-010": "expr-precedence-008",
+  "modulo-007": "expr-modulo-001",
+  "modulo-008": "expr-modulo-002",
+  "modulo-009": "expr-modulo-003",
+  "modulo-010": "expr-modulo-005",
+  "error-003": "expr-error-001",
+  "error-004": "expr-error-002",
+  "error-005": "expr-error-005",
+  "error-006": "expr-error-007",
+  "error-007": "expr-error-008",
+  "error-008": "expr-error-004",
+  "error-009": "expr-error-006",
+  // Empty input is a UI guard (the Calculate button is disabled until something is typed), not an engine gap.
+  // The engine side is covered by the unit test "rejects empty input" in phase2-closeout.test.ts.
+  "error-010": "engine unit test: rejects empty input",
+};
 
 export type NativeSelfTestResult = {
   id: string;

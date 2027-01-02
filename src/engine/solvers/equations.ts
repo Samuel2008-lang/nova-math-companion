@@ -64,11 +64,13 @@ export function solveQuadratic(input: string, normalized: string): EngineResult 
   if (!p) throw new EngineError("Not a quadratic");
   const a = round(p.a), b = round(p.b), c = round(p.c);
   const D = round(b * b - 4 * a * c);
-  const std = `${fmt(a)}x² ${b < 0 ? "−" : "+"} ${fmt(Math.abs(b))}x ${c < 0 ? "−" : "+"} ${fmt(Math.abs(c))} = 0`;
+  const coef = (n: number) => (Math.abs(n) === 1 ? "" : fmt(Math.abs(n)));
+  const std = `${a < 0 ? "−" : ""}${coef(a)}x² ${b < 0 ? "−" : "+"} ${coef(b)}x ${c < 0 ? "−" : "+"} ${fmt(Math.abs(c))} = 0`;
+  const bracketNeg = (n: number) => (n < 0 ? `(${fmt(n)})` : fmt(n)); // write (−5)², never −5² (which reads as −25)
   const steps: Step[] = [
     { description: "Write in standard form ax² + bx + c = 0", expression: std, eli5: "Move everything to one side so the other side is zero." },
     { description: "Identify a, b, c", expression: `a = ${fmt(a)}, b = ${fmt(b)}, c = ${fmt(c)}` },
-    { description: "Discriminant D = b² − 4ac", expression: `D = ${fmt(b)}² − 4(${fmt(a)})(${fmt(c)}) = ${fmt(D)}`, eli5: "D tells us how many answers there are: positive = 2, zero = 1, negative = none (real)." },
+    { description: "Discriminant D = b² − 4ac", expression: `D = ${bracketNeg(b)}² − 4(${bracketNeg(a)})(${bracketNeg(c)}) = ${fmt(D)}`, eli5: "D tells us how many answers there are: positive = 2, zero = 1, negative = none (real)." },
   ];
   if (D < 0) {
     const re = -b / (2 * a), im = Math.sqrt(-D) / (2 * a);

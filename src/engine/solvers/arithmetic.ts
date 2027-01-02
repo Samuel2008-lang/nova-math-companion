@@ -89,8 +89,17 @@ function exactRationalResult(expression: string, original: string): { text: stri
     if (!entry) throw new Error("Incomplete expression");
     return entry;
   };
-  const pushOperation = (description: string, operation: { value: Rational; steps: string[] }) => {
-    steps.push(...operation.steps.map((line) => ({ description, expression: line })));
+  // Whole numbers get plain workings ("3 × 4 = 12"); fraction workings are kept for real fractions.
+  const pushOperation = (
+    description: string,
+    operation: { value: Rational; steps: string[] },
+    plain?: { word: string; symbol: string; a: Rational; b: Rational },
+  ) => {
+    if (plain && plain.a.denominator === 1n && plain.b.denominator === 1n) {
+      steps.push({ description: plain.word, expression: `${formatRational(plain.a)} ${plain.symbol} ${formatRational(plain.b)} = ${formatRational(operation.value)}` });
+    } else {
+      steps.push(...operation.steps.map((line) => ({ description, expression: line })));
+    }
     stack.push({ value: operation.value });
   };
 
@@ -123,15 +132,19 @@ function exactRationalResult(expression: string, original: string): { text: stri
     const left = leftEntry.value;
     const right = rightEntry.value;
     switch (token.v) {
-      case "+":
-        pushOperation("Add fractions", add(left, rightEntry.percent ? multiply(left, right).value : right));
+      case "+": {
+        const term = rightEntry.percent ? multiply(left, right).value : right;
+        pushOperation("Add fractions", add(left, term), { word: "Add", symbol: "+", a: left, b: term });
         break;
-      case "-":
-        pushOperation("Subtract fractions", add(left, rightEntry.percent ? multiply(left, right).value : right, true));
+      }
+      case "-": {
+        const term = rightEntry.percent ? multiply(left, right).value : right;
+        pushOperation("Subtract fractions", add(left, term, true), { word: "Subtract", symbol: "−", a: left, b: term });
         break;
-      case "*": pushOperation("Multiply fractions", multiply(left, right)); break;
-      case "/": pushOperation("Divide fractions", divide(left, right)); break;
-      case "%": pushOperation("Find the remainder", remainder(left, right)); break;
+      }
+      case "*": pushOperation("Multiply fractions", multiply(left, right), { word: "Multiply", symbol: "×", a: left, b: right }); break;
+      case "/": pushOperation("Divide fractions", divide(left, right), { word: "Divide", symbol: "÷", a: left, b: right }); break;
+      case "%": pushOperation("Find the remainder", remainder(left, right), { word: "Remainder", symbol: "mod", a: left, b: right }); break;
       case "^": {
         if (left.numerator === 0n && right.numerator === 0n) throw new Error("0^0 is indeterminate");
         if (left.numerator === 0n && right.numerator < 0n) throw new Error("Zero cannot be raised to a negative power");
