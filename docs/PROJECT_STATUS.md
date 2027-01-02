@@ -30,13 +30,18 @@ The live GitHub branch listing also contains `claude-development`, so the reposi
 - Phase 3 — Calculator and Math Tools: not started. User wants to review the web preview before beginning Phase 3.
 - Phase 11 — deferred final Casio-inspired calculator layout refinement; do not start until scheduled.
 
-## Latest verified state — 2 January 2027 (commit `b0bfdd8`, before the close-out changes below)
-- **Why CI showed failures with no logs (24–31 Dec):** GitHub refused to start the jobs because of an account billing/spending-limit block. No code ran. The block is cleared: runs on `chatgpt-development` now execute and pass.
-- **Green on `b0bfdd8` (read from GitHub, not assumed):** Phase 2 Engine Checks — NDD diagnostic tests, full test suite (117 tests, 9 files), TypeScript, production build with NDD excluded, development build with NDD included, changed-engine lint; NDD Preview deploy; Cloudflare Pages.
-- **Full-project ESLint:** 0 errors, 15 warnings (was 29 errors and 16 warnings). The warnings are React hook dependency and fast-refresh notices; they were left alone on purpose because "fixing" the hook dependencies can cause render loops.
-- **Preview:** https://chatgpt-development.nova-math-companion.pages.dev (branch preview, NDD included). Each deployment also gets its own address; see the Cloudflare Pages check on the commit.
-- **Close-out changes in the commit that follows:** the 30 stale BLOCKED NDD tests are resolved (see `docs/DECISION_LOG.md`), NDD no longer uses calculator memory keys, exact perfect-square roots no longer show a misleading approximation, quadratic workings write (−5)² correctly, and whole-number workings are plain ("3 × 4 = 12").
-- **Still required before Phase 2 can be signed off:** a fresh NDD run (manual and continuous) on the preview with the report reviewed. Claude cannot run NDD itself because it needs a real browser session on the deployed preview.
+## Latest verified state — 2 January 2027 (commit `4e5acb7`)
+- **Branch:** `chatgpt-development`. This branch includes the Phase 2 close-out commit `3cbfef4` and the follow-up fixes documented below. Do not merge into `main` without user approval.
+- **Phase 2 workflow:** GitHub Actions run 162 (`53293975881`) completed successfully. NDD diagnostic tests, full application test suite, TypeScript project check, production build/NDD exclusion, development build/NDD inclusion and the lint job all passed.
+- **Test counts:** full application suite: 173 passed across 10 files; NDD diagnostic unit tests: 10 passed.
+- **NDD catalogue:** 119 runnable tests, 0 blocked in the close-out catalogue. This catalogue result is separate from the user's required manual and continuous on-screen NDD run on the deployed preview.
+- **Full-project ESLint:** 0 errors and 10 warnings. The previous five React hook-dependency warnings were addressed in Camera Scanner, Currency Converter, Graphing Calculator, Unit Converter and Nova Math Assistant. The remaining 10 are Fast Refresh export-structure notices in UI/context modules; they are non-blocking and have not been suppressed.
+- **Interface decisions implemented:** calculator memory controls (M+, M−, MR, MC, STO and RCL) are absent from the basic and scientific keypad; the Step-by-Step panel is absent from calculator pages. Calculation steps remain available to calculation history/export and Nova Math Assistance.
+- **Follow-up TypeScript issue:** the first run after the UI cleanup identified that the `steps` value was still needed for saved/exported calculations. It was restored to the calculator hook destructuring without restoring the removed panel. The subsequent full run passed.
+- **Cloudflare:** the NDD preview workflow run 94 (`53293975950`) completed successfully, including tests, TypeScript, development build, NDD inclusion and deployment.
+- **Preview:** https://chatgpt-development.nova-math-companion.pages.dev
+- **Still required before Phase 2 sign-off:** user runs NDD manually and continuously on the preview and shares the concise report; inspect any real on-screen failures. Do not mark device interaction as verified before that report.
+
 
 ## Phase 2 completion evidence and boundary
 Historical evidence: GitHub Actions run 49495702892 (run 95) passed six configured jobs with 86 tests across 6 files. This does not establish the current branch state. The 19 December 2026 run 50473903968 failed all six jobs. A fresh run on 24 December 2026 from `chatgpt-development` also failed all six jobs; job logs could not be retrieved through the available GitHub connection, so the precise CI failure causes remain unconfirmed. Do not sign off Phase 2 until these failures are diagnosed and a current clean run is obtained.
