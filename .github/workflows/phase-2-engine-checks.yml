@@ -116,6 +116,5 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Lint changed Phase 2 engine files
         run: npx eslint src/engine/solvers/arithmetic.ts src/engine/__tests__/phase2.test.ts
-      - name: Report existing full-project lint baseline
-        continue-on-error: true
+      - name: Enforce full-project lint check
         run: npm run lint
