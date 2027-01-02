@@ -68,11 +68,10 @@ The Phase 2 and NDD preview workflows now target `chatgpt-development`. Cloudfla
 - These changes are committed to `chatgpt-development`; current CI still fails and Phase 2 remains unverified.
 
 ## Next steps
-1. User opens the preview, runs NDD in manual mode, then continuous mode (with pause), and exports the concise report. The catalogue now has 119 tests and none blocked, so every entry should pass or fail on its own merit.
-2. Review any failures from that report; fix real engine or display problems with a golden test for each.
-3. If the report is clean, record the sign-off in `docs/DECISION_LOG.md` with the report numbers and commit ID, then wait for user approval before starting Phase 3.
-4. Do not start Phase 3 or change `main` until the user approves.
-5. Open product questions for the user: (a) calculator memory keys — the Project description says to remove them from every screen, but STO/RCL were added on 19 December; (b) whether to remove the step-by-step panel from the calculator page in favour of Nova Math Assistance.
+1. User opens the current preview and runs NDD in manual mode, then continuous mode with pause/resume, and shares the concise report. The catalogue has 119 runnable tests and 0 blocked in the automated catalogue.
+2. Review any on-screen failures and fix genuine defects with regression tests; do not infer browser success from CI alone.
+3. If the report is clean, record final Phase 2 sign-off evidence in `docs/DECISION_LOG.md` and request user approval before starting Phase 3.
+4. Do not merge into `main` or start Phase 3 until the user approves.
 
 ## Documentation protocol
-After substantial work, update `roadmap.md`, this file and `docs/DECISION_LOG.md` on `phase-2-core-engine`. Report the exact branch, files, commit, tests actually run, results and remaining limitations.
+After substantial work, update `roadmap.md`, this file and `docs/DECISION_LOG.md` on `chatgpt-development`. Report the exact branch, files, commit, tests actually run, results and remaining limitations.
