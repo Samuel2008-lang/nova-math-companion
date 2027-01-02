@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, ResponsiveContainer, ReferenceLine, Tooltip } from "recharts";
 import { cn } from "@/lib/utils";
 import { normalize } from "@/engine";
@@ -49,7 +49,6 @@ export function GraphingCalculator({ className, onCalculation }: GraphingCalcula
   }, []);
 
   const data = useMemo(() => {
-    setError(null);
     const points: { x: number; y: number | null }[] = [];
     const numPoints = 300;
     const step = (xMax - xMin) / numPoints;
@@ -60,13 +59,15 @@ export function GraphingCalculator({ className, onCalculation }: GraphingCalcula
       points.push({ x: parseFloat(x.toFixed(6)), y });
     }
 
-    if (points.every((p) => p.y === null)) {
-      setError("Invalid equation. Try: x^2, sin(x), 2*x+1");
-    }
-
-    onCalculation?.(`y = ${equation}`, `Graph [${xMin}, ${xMax}]`);
     return points;
-  }, [equation, xMin, xMax, compiled, evaluateEquation]);
+  }, [xMin, xMax, compiled, evaluateEquation]);
+
+  useEffect(() => {
+    setError(data.every((point) => point.y === null)
+      ? "Invalid equation. Try: x^2, sin(x), 2*x+1"
+      : null);
+    onCalculation?.(`y = ${equation}`, `Graph [${xMin}, ${xMax}]`);
+  }, [data, equation, xMin, xMax, onCalculation]);
 
   const toggleExplanation = () => {
     if (explanation) { setExplanation(null); return; }
